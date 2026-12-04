@@ -68,11 +68,30 @@ jobs:
           gh release upload neuester-build Restzeit.ipa --clobber
           gh release edit neuester-build --notes "Restzeit.ipa herunterladen und mit SideStore installieren. $STAND"
 
+      # Prüft zusätzlich die Debug-Variante (wird in Xcode mit ⌘R gebaut und enthält
+      # Entwickler-Code wie „iCloud-Schema anlegen“). Ein Fehler hier blockiert die IPA nicht.
+      - name: Debug-Build prüfen
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          xcodebuild build -quiet \
+            -project Restzeit.xcodeproj \
+            -scheme Restzeit \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            2>&1 | tee debug-build.log
+
       - name: Build-Protokoll sichern
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-log
-          path: build.log
+          path: |
+            build.log
+            debug-build.log
           if-no-files-found: ignore
           retention-days: 14

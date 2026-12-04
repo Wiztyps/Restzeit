@@ -52,6 +52,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: Restzeit
+        TARGETED_DEVICE_FAMILY: "1"  # nur iPhone (XcodeGen setzt sonst "1,2")
         PRODUCT_BUNDLE_IDENTIFIER: $(RZ_APP_BUNDLE_ID)
         INFOPLIST_FILE: App/Info.plist
         GENERATE_INFOPLIST_FILE: NO
@@ -74,6 +75,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: RestzeitWidgets
+        TARGETED_DEVICE_FAMILY: "1"  # nur iPhone (XcodeGen setzt sonst "1,2")
         PRODUCT_BUNDLE_IDENTIFIER: $(RZ_WIDGET_BUNDLE_ID)
         INFOPLIST_FILE: Widgets/Info.plist
         GENERATE_INFOPLIST_FILE: NO
