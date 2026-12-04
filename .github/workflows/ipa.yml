@@ -22,7 +22,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # Festes Abbild statt macos-latest: dort kam am 04.12.2026 kein Rechner online.
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - name: Code holen
