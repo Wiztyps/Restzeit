@@ -1,0 +1,13 @@
+# Vorübergehender Test: Laufen GitHub-Actions-Rechner für dieses Konto überhaupt an?
+name: Runner-Test
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "Linux-Rechner läuft"
