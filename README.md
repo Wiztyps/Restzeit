@@ -250,7 +250,7 @@ Restzeit/
 │   │                           Statistik, Erinnerungsplanung, Widget-Daten, Symbolvorschläge
 │   └── Tests/                  56 Tests
 ├── Config/Restzeit.xcconfig    Eigene Einstellungen (Kennung, Team, App Group, iCloud, Version)
-├── .github/workflows/ipa.yml   GitHub baut bei jedem Push eine IPA-Datei (für SideStore)
+├── .github/workflows/ipa.yml   GitHub baut bei jedem Code-Push eine IPA-Datei (für SideStore)
 ├── docs/
 │   ├── Kostenlos-aufs-iPhone.md  Ohne Developer Program und ohne Mac aufs eigene iPhone
 │   ├── Launch-Anleitung.md     Veröffentlichen Schritt für Schritt

@@ -30,6 +30,8 @@ Damit Claude die App später ändern kann, muss der Code an einem festen Ort lie
 - **GitHub:** Auf github.com kostenlos registrieren → oben rechts **„+“ → New repository** → Name z. B. `restzeit`,
   **Private** wählen, sonst nichts anhaken → **Create repository**. Gib Claude den Namen (z. B. `deinname/restzeit`),
   dann lädt Claude den Code hoch. Auf den Mac holst du ihn mit der kostenlosen App **GitHub Desktop**.
+  Hast du schon ein Repository aus [`Kostenlos-aufs-iPhone.md`](Kostenlos-aufs-iPhone.md) (auch Public), nimm einfach
+  das; dieser Schritt ist dann erledigt.
 - **Ohne GitHub:** Die ZIP-Datei gut aufbewahren und für Änderungen wieder hochladen.
 
 ## 2. Apple Developer Program beitreten

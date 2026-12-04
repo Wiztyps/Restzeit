@@ -1,4 +1,5 @@
-# Baut Restzeit bei jedem Push auf „main“ als unsignierte IPA-Datei.
+# Baut Restzeit bei jedem Push auf „main“ als unsignierte IPA-Datei. Ändert ein Push nur Texte
+# (docs/ oder .md-Dateien), wird nicht neu gebaut; von Hand starten geht über „Run workflow“.
 # Die Datei lässt sich mit SideStore und einem kostenlosen Apple Account auf das eigene iPhone
 # installieren (siehe docs/Kostenlos-aufs-iPhone.md). Sie erscheint unter
 # „Releases → Neuester Build“. Für den App Store wird dieser Weg nicht gebraucht
@@ -11,6 +12,9 @@ name: IPA bauen
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
   workflow_dispatch:
 
 permissions:

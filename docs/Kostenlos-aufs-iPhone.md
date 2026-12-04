@@ -26,10 +26,14 @@ Für den App Store (für andere Menschen) gibt es keinen kostenlosen Weg, dafür
 ## Teil 1: GitHub (am iPhone, ca. 5 Minuten)
 
 1. In Safari **github.com** öffnen → **Sign up** → Konto anlegen.
-2. Oben rechts **„+“ → New repository** → Name `restzeit` → **Private** → **Create repository**.
-3. Claude den Namen nennen (z. B. `deinname/restzeit`). Claude lädt den Code hoch.
-4. GitHub baut die App automatisch, das dauert etwa 10–20 Minuten. Fertig ist sie, wenn im Repository unter
-   **Releases** der Eintrag **„Neuester Build“** mit der Datei `Restzeit.ipa` steht.
+2. Oben rechts **„+“ → New repository** → Name `restzeit` → **Public** → **Create repository**.
+   Public heißt: Jeder kann den Code sehen. Er enthält keine persönlichen Daten.
+   **Private** geht auch; dann zählt jeder Bau gegen das monatliche Freikontingent von GitHub.
+3. Claude den Namen nennen (z. B. `deinname/restzeit`). Fehlt Claude noch der Zugriff, sagt es dir, was zu tun ist
+   (GitHub mit Claude verbinden und der Claude-App das Repository freigeben). Dann lädt Claude den Code hoch.
+4. GitHub baut die App automatisch. Der Bau selbst dauert nur wenige Minuten; manchmal wartet er vorher eine Weile
+   auf einen freien Mac-Server. Fertig ist sie, wenn im Repository unter **Releases** der Eintrag
+   **„Neuester Build“** mit der Datei `Restzeit.ipa` steht.
    Schlägt der Bau fehl, sieht Claude die Fehlermeldungen und korrigiert den Code.
 
 ## Teil 2: SideStore einrichten (einmalig, ca. 30 Minuten, mit Computer)
@@ -55,8 +59,9 @@ Ab jetzt brauchst du den Computer nicht mehr.
 
 ## Teil 3: Restzeit installieren
 
-1. **iPhone:** In Safari dein Repository auf github.com öffnen (angemeldet) → **Releases** → **Neuester Build** →
-   `Restzeit.ipa` antippen und laden. Die Datei liegt dann in der App *Dateien* unter *Downloads*.
+1. **iPhone:** In Safari `github.com/deinname/restzeit/releases` öffnen (bei einem privaten Repository vorher
+   anmelden) → **Neuester Build** → `Restzeit.ipa` antippen und laden. Die Datei liegt dann in der App *Dateien*
+   unter *Downloads*.
 2. LocalDevVPN verbinden.
 3. **SideStore** → **My Apps** → **„+“** → `Restzeit.ipa` auswählen. SideStore installiert die App.
 4. Restzeit öffnen, Mitteilungen erlauben, mit Beispielen oder leer starten.
@@ -77,6 +82,9 @@ Neue Datei laden und in SideStore wieder über **„+“** installieren. Deine D
 ## Wenn etwas schiefgeht
 
 - **Bau auf GitHub fehlgeschlagen** (rotes ✗ unter *Actions*): Claude Bescheid sagen, Claude liest die Meldungen selbst.
+- **Bau wartet sehr lange** („Waiting for a runner …“ unter *Actions*): Die Mac-Server von GitHub sind zeitweise
+  ausgelastet, das kann auch mal eine halbe Stunde und mehr dauern. Einmal half es, ein privates Repository auf
+  **Public** umzustellen (*Settings → General → Danger Zone → Change visibility*).
 - **iloader- oder SideStore-Fehler:** die Meldung kopieren oder abfotografieren und Claude schicken. Hilfe gibt es auch
   bei den [iloader-Issues](https://github.com/nab138/iloader/issues).
 - **Datenverlust vermeiden:** Die automatische Sicherung (Teil 3, Schritt 5) ist dein Netz. Nach einer Neuinstallation
