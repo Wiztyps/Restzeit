@@ -1,0 +1,118 @@
+# XcodeGen-Projektbeschreibung für Restzeit.
+#
+# Das fertige Restzeit.xcodeproj liegt bereits bei. Wer Dateien hinzufügt oder
+# Einstellungen hier ändert, erzeugt das Projekt neu mit:  xcodegen generate
+# (Installation: brew install xcodegen)
+#
+# Eigene Werte (Bundle-ID, Team, App Group, iCloud) stehen in Config/Restzeit.xcconfig.
+
+name: Restzeit
+
+options:
+  developmentLanguage: de
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  generateEmptyDirectories: false
+  localPackagesGroup: Packages
+
+configFiles:
+  Debug: Config/Restzeit.xcconfig
+  Release: Config/Restzeit.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+    CODE_SIGN_STYLE: Automatic
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+packages:
+  RestzeitCore:
+    path: Packages/RestzeitCore
+
+targets:
+  Restzeit:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared
+    dependencies:
+      - package: RestzeitCore
+      - target: RestzeitWidgets
+    settings:
+      base:
+        PRODUCT_NAME: Restzeit
+        PRODUCT_BUNDLE_IDENTIFIER: $(RZ_APP_BUNDLE_ID)
+        INFOPLIST_FILE: App/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: $(RZ_APP_ENTITLEMENTS)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+
+  RestzeitWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Shared
+    dependencies:
+      - package: RestzeitCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_NAME: RestzeitWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(RZ_WIDGET_BUNDLE_ID)
+        INFOPLIST_FILE: Widgets/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: $(RZ_WIDGET_ENTITLEMENTS)
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME: WidgetBackground
+        SKIP_INSTALL: YES
+        ENABLE_PREVIEWS: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+
+schemes:
+  Restzeit:
+    build:
+      targets:
+        Restzeit: all
+        RestzeitWidgets: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - package: RestzeitCore/RestzeitCoreTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+
+  RestzeitWidgets:
+    build:
+      targets:
+        RestzeitWidgets: all
+        Restzeit: all
+    run:
+      config: Debug
+      askForAppToLaunch: true
+      environmentVariables:
+        _XCWidgetKind: CountdownWidget
+        _XCWidgetFamily: systemSmall
+    archive:
+      config: Release

@@ -1,0 +1,55 @@
+// =============================================================================
+// Restzeit – Projekteinstellungen
+//
+// Nur die Werte im ersten Abschnitt anpassen. Nach einer Änderung in Xcode
+// einmal „Product → Clean Build Folder“ wählen.
+// =============================================================================
+
+// Präfix der Bundle-IDs in umgekehrter Domain-Schreibweise, z. B. de.meinname.
+// Muss weltweit eindeutig sein. „com.example“ funktioniert NICHT zum Signieren.
+RZ_BUNDLE_PREFIX = com.example
+
+// Team-ID (10 Zeichen). Leer lassen und in Xcode unter „Signing & Capabilities“
+// das Team wählen – oder hier eintragen (developer.apple.com → Account → Membership).
+DEVELOPMENT_TEAM =
+
+// Widgets mit Daten versorgen (App Group). YES = empfohlen.
+// Falls das Signieren mit einem kostenlosen Apple-Account an der App Group scheitert:
+// NO eintragen – die App läuft dann vollständig, nur die Widgets bleiben leer.
+RZ_ENABLE_APP_GROUP = YES
+
+// iCloud-Synchronisation (CloudKit). Benötigt das kostenpflichtige Apple Developer Program.
+// YES = Daten kommen nach Neuinstallation automatisch zurück (gleiche Apple-ID).
+RZ_ENABLE_CLOUDKIT = NO
+
+// Versionsnummer im App Store. Für jedes Update erhöhen, z. B. 1.1 oder 2.0.
+// Nur hier ändern (nicht im Reiter „General“ von Xcode), damit App und Widgets gleich bleiben.
+MARKETING_VERSION = 1.0
+
+// Build-Nummer. Xcode zählt sie beim Hochladen normalerweise selbst hoch.
+// Meldet Xcode, dass die Nummer schon vergeben ist: hier um 1 erhöhen.
+CURRENT_PROJECT_VERSION = 1
+
+// =============================================================================
+// Ab hier nichts ändern.
+// =============================================================================
+
+RZ_APP_BUNDLE_ID = $(RZ_BUNDLE_PREFIX).restzeit
+RZ_WIDGET_BUNDLE_ID = $(RZ_APP_BUNDLE_ID).widgets
+
+RZ_APP_GROUP_ID_YES = group.$(RZ_APP_BUNDLE_ID)
+RZ_APP_GROUP_ID_NO =
+RZ_APP_GROUP_ID = $(RZ_APP_GROUP_ID_$(RZ_ENABLE_APP_GROUP))
+
+RZ_CLOUDKIT_CONTAINER = iCloud.$(RZ_APP_BUNDLE_ID)
+
+// Berechtigungen (Entitlements) passend zu den Schaltern oben.
+RZ_APP_ENTITLEMENTS_NO_NO =
+RZ_APP_ENTITLEMENTS_YES_NO = App/Entitlements/Restzeit-AppGroup.entitlements
+RZ_APP_ENTITLEMENTS_NO_YES = App/Entitlements/Restzeit-iCloud.entitlements
+RZ_APP_ENTITLEMENTS_YES_YES = App/Entitlements/Restzeit-AppGroup-iCloud.entitlements
+RZ_APP_ENTITLEMENTS = $(RZ_APP_ENTITLEMENTS_$(RZ_ENABLE_APP_GROUP)_$(RZ_ENABLE_CLOUDKIT))
+
+RZ_WIDGET_ENTITLEMENTS_YES = Widgets/Entitlements/RestzeitWidgets-AppGroup.entitlements
+RZ_WIDGET_ENTITLEMENTS_NO =
+RZ_WIDGET_ENTITLEMENTS = $(RZ_WIDGET_ENTITLEMENTS_$(RZ_ENABLE_APP_GROUP))
