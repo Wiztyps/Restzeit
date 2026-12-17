@@ -283,6 +283,15 @@ struct AboutView: View {
             Section("Datenschutz") {
                 Text("Restzeit speichert alle Daten auf deinem Gerät und – falls eingerichtet – in deiner privaten iCloud. Es gibt keine Konten, keine Werbung, kein Tracking und keine Analyse-Dienste. Kalenderzugriff wird nur zum Übernehmen von Terminen genutzt.")
                     .font(.footnote)
+                Link(destination: AppLinks.privacy) {
+                    Label("Datenschutzerklärung", systemImage: "hand.raised")
+                }
+            }
+
+            Section("Hilfe") {
+                Link(destination: AppLinks.support) {
+                    Label("Support & Kontakt", systemImage: "questionmark.circle")
+                }
             }
         }
         .navigationTitle("Über Restzeit")

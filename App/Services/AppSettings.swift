@@ -116,3 +116,11 @@ enum AppInfo {
         return "\(short) (\(build))"
     }
 }
+
+/// Öffentliche Seiten zur App. Apple verlangt den Link zur Datenschutzerklärung auch in der App
+/// (Richtlinie 5.1.1) und eine einfache Kontaktmöglichkeit (Richtlinie 1.5). Die Seiten liegen im
+/// Zweig `gh-pages` dieses Repositorys und kommen über GitHub Pages (docs/Launch-Anleitung.md, Phase 7).
+enum AppLinks {
+    static let privacy = URL(string: "https://wiztyps.github.io/Restzeit/datenschutz.html")!
+    static let support = URL(string: "https://wiztyps.github.io/Restzeit/support.html")!
+}
