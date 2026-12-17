@@ -7,11 +7,11 @@
 
 // Präfix der Bundle-IDs in umgekehrter Domain-Schreibweise, z. B. de.meinname.
 // Muss weltweit eindeutig sein. „com.example“ funktioniert NICHT zum Signieren.
-RZ_BUNDLE_PREFIX = com.example
+RZ_BUNDLE_PREFIX = wiztyps
 
 // Team-ID (10 Zeichen). Leer lassen und in Xcode unter „Signing & Capabilities“
 // das Team wählen – oder hier eintragen (developer.apple.com → Account → Membership).
-DEVELOPMENT_TEAM =
+DEVELOPMENT_TEAM = DXLUP4D5XB
 
 // Widgets mit Daten versorgen (App Group). YES = empfohlen.
 // Falls das Signieren mit einem kostenlosen Apple-Account an der App Group scheitert:
