@@ -96,6 +96,16 @@ termin,erinnerung,tage,wiederkehrend,widget,deadline,wartung,zähler,kalender,ge
 Im Fragebogen jede Frage mit „Nein“ bzw. „Keine“ beantworten. Die App enthält keine solchen Inhalte und hat
 keinen Browser, keinen Chat, keine nutzergenerierten Inhalte und keine Werbung. Ergebnis: **4+**.
 
+## Adressen (Support und Datenschutz)
+
+Die Seiten liegen im Zweig `gh-pages` dieses Repositorys und kommen über GitHub Pages
+(Einrichtung: [`Launch-Anleitung.md`](Launch-Anleitung.md), Phase 7). Dieselben Adressen stehen in der App
+unter *Einstellungen → Über Restzeit*.
+
+- **Support URL:** `https://wiztyps.github.io/Restzeit/support.html`
+- **Privacy Policy URL:** `https://wiztyps.github.io/Restzeit/datenschutz.html`
+- **Marketing URL:** leer lassen
+
 ## Copyright
 
 ```

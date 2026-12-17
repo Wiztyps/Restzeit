@@ -158,6 +158,19 @@ Link kopieren. GitHub Pages geht auch, mit einem kostenlosen GitHub-Konto aber n
 Dafür ein eigenes öffentliches Repository nur mit diesen zwei Seiten anlegen, nicht das mit dem Code. Claude kann
 die Seiten vorbereiten.
 
+**In diesem Projekt:** Das Repository ist öffentlich, deshalb liegen die fertigen Seiten (Start, Support,
+Datenschutz) im eigenen Zweig `gh-pages` und nicht neben dem Code. Sie nennen nur Name und E-Mail, keine Anschrift.
+Das ist eine bewusste Entscheidung für die kostenlose Version ohne Werbung und In-App-Käufe: Einstufung als
+Nicht-Trader (Phase 8) und kein Impressum. Rechtlich ist das eine Grauzone, im Zweifel beraten lassen. Wird die App
+später verkauft oder mit Werbung oder In-App-Käufen versehen, bist du voraussichtlich Trader. Dann zeigt Apple deine
+Anschrift (oder ein Postfach mit Nachweis) im Store, und auf den Seiten wird ein Impressum mit ladungsfähiger
+Anschrift nötig. Ein Postfach genügt dort nicht.
+
+Einschalten: auf GitHub im Repository **Settings → Pages**, bei **Source** „Deploy from a branch“, **Branch**
+`gh-pages` mit Ordner `/ (root)`, dann **Save**. Nach ein bis zwei Minuten sind die Seiten erreichbar unter
+`https://wiztyps.github.io/Restzeit/support.html` und `https://wiztyps.github.io/Restzeit/datenschutz.html`.
+Dieselben Adressen stehen in der App (*Einstellungen → Über Restzeit*) und in [`AppStore-Texte.md`](AppStore-Texte.md).
+
 Tipp: Die E-Mail-Adresse wird öffentlich. Eine eigene Adresse nur für die App hält dein privates Postfach frei.
 
 ## 8. App in App Store Connect anlegen
