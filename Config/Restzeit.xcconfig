@@ -20,7 +20,7 @@ RZ_ENABLE_APP_GROUP = YES
 
 // iCloud-Synchronisation (CloudKit). Benötigt das kostenpflichtige Apple Developer Program.
 // YES = Daten kommen nach Neuinstallation automatisch zurück (gleiche Apple-ID).
-RZ_ENABLE_CLOUDKIT = NO
+RZ_ENABLE_CLOUDKIT = YES
 
 // Versionsnummer im App Store. Für jedes Update erhöhen, z. B. 1.1 oder 2.0.
 // Nur hier ändern (nicht im Reiter „General“ von Xcode), damit App und Widgets gleich bleiben.
