@@ -19,6 +19,7 @@ struct ListsSections: View {
         let entries = items.map(\.overviewEntry)
         let counts = OverviewPlanner.counts(entries, now: now, calendar: AppFormat.calendar)
         Section {
+        } header: {
             VStack(spacing: 10) {
                 HStack(spacing: 10) {
                     ScopeTile(scope: .today, value: counts.today, isHighlighted: true)
@@ -29,7 +30,7 @@ struct ListsSections: View {
                     ScopeTile(scope: .all, value: counts.active)
                 }
             }
-            .bareRow()
+            .bareHeader()
         }
         Section {
             let active = activeCounts
@@ -148,7 +149,7 @@ private struct ScopeTile: View {
     var isHighlighted = false
 
     var body: some View {
-        // Schaltfläche statt NavigationLink: Zwei Links in einer Listenzeile würden gemeinsam auslösen.
+        // Schaltfläche statt NavigationLink: Der Weg führt über den Router, wie bei Widgets und Mitteilungen.
         Button {
             router.overviewPath.append(.list(scope))
         } label: {
@@ -176,7 +177,7 @@ private struct ScopeTile: View {
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
-        .background(isHighlighted ? theme.main : theme.card, in: RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous))
+        .background(isHighlighted ? theme.main : theme.card, in: RoundedRectangle(cornerRadius: theme.listRadius, style: .continuous))
         .accessibilityLabel("\(scope.title), \(AppText.entries(value))")
     }
 

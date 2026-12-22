@@ -72,12 +72,13 @@ struct OverviewScreen: View {
                 Group {
                     if searchText.isEmpty {
                         Section {
-                            SegmentBar(OverviewMode.allCases.map { ($0, $0.title) }, selection: $mode)
-                                .bareRow(top: 2, bottom: mode == .all ? 0 : 6)
                             if mode == .time {
                                 SummaryBar(entries: visible.map(\.overviewEntry), now: now)
-                                    .bareRow(top: 6)
+                                    .mainRow(theme, insets: SummaryBar.insets)
                             }
+                        } header: {
+                            SegmentBar(OverviewMode.allCases.map { ($0, $0.title) }, selection: $mode)
+                                .bareHeader(top: 2, bottom: 12)
                         }
                     }
                     if !searchText.isEmpty {
@@ -297,8 +298,10 @@ struct MoreRow: View {
     }
 }
 
-/// Kennzahlen als ruhiger Block in der Themenfarbe.
+/// Kennzahlen als ruhiger Block in der Themenfarbe. Gehört in eine `mainRow`, die Karte zeichnet iOS.
 struct SummaryBar: View {
+    static let insets = EdgeInsets(top: 13, leading: 0, bottom: 13, trailing: 0)
+
     @Environment(\.theme) private var theme
     let entries: [OverviewEntry]
     let now: Date
@@ -312,8 +315,6 @@ struct SummaryBar: View {
             divider
             cell(counts.week, L("In 7 Tagen", "Next 7 days"))
         }
-        .padding(.vertical, 13)
-        .background(theme.main, in: RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous))
     }
 
     private var divider: some View {

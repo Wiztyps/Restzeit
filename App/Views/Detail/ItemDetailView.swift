@@ -57,7 +57,7 @@ struct ItemDetailView: View {
                 Group {
                     Section {
                         DetailHero(item: item, now: now, style: CountdownStyle(rawValue: styleRaw) ?? .days)
-                            .bareRow(top: 4, bottom: 4)
+                            .mainRow(theme, insets: EdgeInsets(top: 18, leading: 18, bottom: 18, trailing: 18))
                     }
                     actionSection(now: now)
                     checklistSection
@@ -127,11 +127,6 @@ struct ItemDetailView: View {
     private func taskActions(now: Date) -> some View {
         let schedule = item.schedule
         return Section {
-            Button(L("Erledigt", "Done")) {
-                ItemFeedback.complete(item, context: context, toasts: toasts)
-            }
-            .buttonStyle(MainButtonStyle())
-            .bareRow(bottom: 10)
             Button {
                 sheet = .completeAt
             } label: {
@@ -163,6 +158,12 @@ struct ItemDetailView: View {
                     )
                 }
             }
+        } header: {
+            Button(L("Erledigt", "Done")) {
+                ItemFeedback.complete(item, context: context, toasts: toasts)
+            }
+            .buttonStyle(MainButtonStyle())
+            .bareHeader(bottom: 10)
         } footer: {
             if let next = schedule.nextDueIfCompleted(at: now, calendar: calendar) {
                 let text = AppFormat.dates.dueText(next, isAllDay: schedule.isAllDay)
@@ -412,7 +413,7 @@ struct ItemDetailView: View {
 
 // MARK: - Kopfbereich
 
-/// Titel, große Zahl und die Zeitskala bis zum Termin.
+/// Titel, große Zahl und die Zeitskala bis zum Termin. Gehört in eine `mainRow`.
 private struct DetailHero: View {
     @Environment(\.theme) private var theme
     let item: CountdownItem
@@ -455,9 +456,7 @@ private struct DetailHero: View {
                 .foregroundStyle(theme.onMain)
             }
         }
-        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.main, in: RoundedRectangle(cornerRadius: theme.cardRadius + 2, style: .continuous))
     }
 
     private var subtitle: String {
