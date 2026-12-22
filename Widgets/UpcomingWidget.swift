@@ -144,12 +144,12 @@ private struct LargeList: View {
                 WidgetListPlanner.groups(entry.items, now: entry.date, calendar: WidgetData.calendar),
                 height: proxy.size.height, header: gap, row: rowHeight
             )
-            let height = height(for: groups, in: proxy.size.height)
+            let rowSize = height(for: groups, in: proxy.size.height)
             VStack(spacing: 0) {
                 ForEach(groups) { group in
                     WidgetRule().frame(height: gap)
                     ForEach(group.items) { item in
-                        WidgetListRow(info: CountdownInfo(item: item, now: entry.date, style: entry.style), height: height)
+                        WidgetListRow(info: CountdownInfo(item: item, now: entry.date, style: entry.style), height: rowSize)
                     }
                 }
             }
@@ -195,10 +195,10 @@ private struct WidgetListRow: View {
     let height: CGFloat
     @ScaledMetric(relativeTo: .subheadline) private var markSize: CGFloat = 16
     /// Feste Breite, damit Kreise und Titel untereinander stehen.
-    @ScaledMetric(relativeTo: .caption) private var whenWidth: CGFloat = 52
+    @ScaledMetric(relativeTo: .caption) private var whenWidth: CGFloat = 48
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 7) {
             Text(info.when)
                 .font(.caption)
                 .monospacedDigit()
