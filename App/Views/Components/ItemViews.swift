@@ -16,14 +16,6 @@ struct EntryRow: View {
     var canComplete = true
 
     var body: some View {
-        if theme.layout == .work && !typeSize.isAccessibilitySize {
-            WorkRow(item: item, now: now, canComplete: canComplete)
-        } else {
-            standard
-        }
-    }
-
-    private var standard: some View {
         let schedule = item.schedule
         return HStack(alignment: .center, spacing: 12) {
             EntryMark(item: item, canComplete: canComplete)
@@ -61,11 +53,10 @@ struct EntryRow: View {
 struct EntryTitle: View {
     @Environment(\.theme) private var theme
     let item: CountdownItem
-    var font: Font = .body
 
     var body: some View {
         text
-            .font(font.weight(.semibold))
+            .font(.body.weight(.semibold))
             .foregroundStyle(item.isCompleted ? theme.ink2 : theme.ink)
             .strikethrough(item.isCompleted, color: theme.ink2)
             .lineLimit(2)
@@ -122,7 +113,6 @@ struct EntryMeta: View {
 
 /// Kreis (Aufgabe) oder Symbol (Ereignis) am Anfang der Zeile.
 struct EntryMark: View {
-    @Environment(\.theme) private var theme
     let item: CountdownItem
     var canComplete = true
     @ScaledMetric(relativeTo: .body) private var size: CGFloat = 24
@@ -167,8 +157,8 @@ struct CompleteButton: View {
             }
         } label: {
             ZStack {
-                shape.strokeBorder(Color.list(item.displayColorHex), lineWidth: 1.75)
-                shape.fill(Color.list(item.displayColorHex)).opacity(isDone ? 1 : 0)
+                Circle().strokeBorder(Color.list(item.displayColorHex), lineWidth: 1.75)
+                Circle().fill(Color.list(item.displayColorHex)).opacity(isDone ? 1 : 0)
                 Image(systemName: "checkmark")
                     .font(.system(size: size * 0.5, weight: .bold))
                     .foregroundStyle(theme.card)
@@ -185,10 +175,6 @@ struct CompleteButton: View {
         .padding(.horizontal, (size - 32) / 2)
         .sensoryFeedback(.success, trigger: isChecking) { _, newValue in newValue }
         .accessibilityLabel(item.isCompleted ? L("Wieder öffnen", "Reopen") : L("Als erledigt markieren", "Mark as done"))
-    }
-
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: theme.layout == .work ? size * 0.18 : size / 2, style: .continuous)
     }
 }
 
@@ -246,84 +232,6 @@ struct RestText {
             unit = ""
         default:
             break
-        }
-    }
-}
-
-/// Zeile der Arbeitsansicht: Frist, Vorgang, Rest – wie in einer Tabelle.
-private struct WorkRow: View {
-    @Environment(\.theme) private var theme
-    let item: CountdownItem
-    let now: Date
-    let canComplete: Bool
-
-    var body: some View {
-        let schedule = item.schedule
-        let calendar = AppFormat.calendar
-        let state = schedule.state(now: now, calendar: calendar)
-        HStack(spacing: 12) {
-            Text(dateText(schedule, calendar: calendar))
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(state == .overdue ? theme.over : theme.ink2)
-                .frame(width: 50, alignment: .leading)
-            VStack(alignment: .leading, spacing: 1) {
-                EntryTitle(item: item, font: .callout)
-                Text(subtitle(schedule))
-                    .font(.caption)
-                    .foregroundStyle(theme.ink2)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Text(restText(schedule, state: state, calendar: calendar))
-                .font(.callout.monospacedDigit().weight(.semibold))
-                .foregroundStyle(theme.tint(state))
-                .lineLimit(1)
-            if item.kind == .task {
-                CompleteButton(item: item, size: 20)
-                    .disabled(!canComplete)
-                    .opacity(canComplete ? 1 : 0.35)
-            } else {
-                Image(systemName: item.symbolName)
-                    .font(.footnote)
-                    .foregroundStyle(Color.list(item.displayColorHex))
-                    .frame(width: 20)
-                    .accessibilityHidden(true)
-            }
-        }
-        .padding(.vertical, 3)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-    }
-
-    private func dateText(_ schedule: ItemSchedule, calendar: Calendar) -> String {
-        guard schedule.hasDueDate else { return L("ohne", "none") }
-        let c = calendar.dateComponents([.day, .month], from: schedule.effectiveDueDate(now: now, calendar: calendar))
-        return L10n.language == .de
-            ? String(format: "%02d.%02d.", c.day ?? 0, c.month ?? 0)
-            : String(format: "%02d/%02d", c.day ?? 0, c.month ?? 0)
-    }
-
-    private func subtitle(_ schedule: ItemSchedule) -> String {
-        var parts = [item.category?.name ?? L("Ohne Liste", "No list")]
-        if schedule.hasDueDate && !schedule.isAllDay {
-            parts.append(AppFormat.dates.time(schedule.effectiveDueDate(now: now, calendar: calendar)))
-        }
-        if schedule.rule.isRepeating { parts.append(AppText.ruleDescription(schedule.rule)) }
-        if !item.location.isEmpty { parts.append(item.location) }
-        return parts.joined(separator: ", ")
-    }
-
-    private var calendar: Calendar { AppFormat.calendar }
-
-    /// „7 T“, „−3 T“, „heute“
-    private func restText(_ schedule: ItemSchedule, state: DueState, calendar: Calendar) -> String {
-        switch state {
-        case .unscheduled: return "–"
-        case .completed: return "✓"
-        case .today: return L("heute", "today")
-        default:
-            let days = schedule.dayDelta(now: now, calendar: calendar)
-            return (days < 0 ? "−\(-days)" : "\(days)") + L(" T", " d")
         }
     }
 }
@@ -515,7 +423,7 @@ struct EntryLink: View {
             EntryRow(item: item, now: now, style: style)
         }
         .listRowInsets(EdgeInsets(top: 4, leading: 14, bottom: 4, trailing: 14))
-        .alignmentGuide(.listRowSeparatorLeading) { _ in theme.layout == .work ? 0 : 36 }
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 36 }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             if !item.isCompleted && (item.kind == .task || !item.rule.isRepeating) {
                 Button {

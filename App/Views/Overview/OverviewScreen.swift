@@ -35,6 +35,7 @@ struct OverviewScreen: View {
 
     @AppStorage(SettingsKey.showCompleted, store: AppGroup.defaults) private var showCompleted = false
     @AppStorage(SettingsKey.countdownStyle, store: AppGroup.defaults) private var styleRaw = CountdownStyle.days.rawValue
+    @AppStorage(SettingsKey.undatedExpanded, store: AppGroup.defaults) private var undatedExpanded = false
     @AppStorage(SettingsKey.workspacesEnabled, store: AppGroup.defaults) private var workspacesEnabled = false
     @AppStorage(SettingsKey.workspace, store: AppGroup.defaults) private var workspaceRaw = Workspace.personal.rawValue
 
@@ -113,6 +114,7 @@ struct OverviewScreen: View {
             .themedList()
             .pullToSync()
             .animation(.default, value: fresh.ids)
+            .animation(.default, value: undatedExpanded)
         }
     }
 
@@ -125,9 +127,10 @@ struct OverviewScreen: View {
         if groups.isEmpty { nothingFound }
         ForEach(groups) { group in
             Section {
-                ForEach(group.ids.compactMap { byID[$0] }) { item in
+                ForEach(group.visibleIDs(isExpanded: undatedExpanded).compactMap { byID[$0] }) { item in
                     EntryLink(item: item, now: now, style: style) { editingItem = $0 }
                 }
+                if group.isCollapsible { MoreRow(hidden: group.hiddenCount, isExpanded: $undatedExpanded) }
             } header: {
                 SectionTitle(
                     title: group.kind.title,
@@ -260,6 +263,34 @@ struct RouteDestination: View {
         case .item(let id): ItemDetailLoader(itemID: id)
         case .list(let scope): ListScreen(scope: scope)
         }
+    }
+}
+
+/// Letzte Zeile eines zugeklappten Abschnitts.
+struct MoreRow: View {
+    @Environment(\.theme) private var theme
+    let hidden: Int
+    @Binding var isExpanded: Bool
+
+    var body: some View {
+        Button {
+            isExpanded.toggle()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                    .font(.footnote.weight(.semibold))
+                    .frame(width: 24)
+                Text(isExpanded ? L("Weniger anzeigen", "Show less") : L("\(hidden) weitere anzeigen", "Show \(hidden) more"))
+                    .font(.subheadline.weight(.medium))
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(theme.accent)
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets(top: 2, leading: 14, bottom: 2, trailing: 14))
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 36 }
     }
 }
 

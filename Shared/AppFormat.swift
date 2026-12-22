@@ -8,6 +8,8 @@ enum SharedKey {
     static let countdownStyle = "countdownStyle"
     /// Versteckter Modus ist eingeschaltet.
     static let hannahActive = "hannahActive"
+    /// Farbe des versteckten Modus: `ThemeID.hannahconda` (Pink) oder `.hannahmarine`.
+    static let hannahColor = "hannahColor"
     /// Umschalter Privat/Arbeit eingeschaltet und gewählter Bereich.
     static let workspacesEnabled = "workspacesEnabled"
     static let workspace = "workspace"

@@ -153,11 +153,7 @@ struct ItemIcon: View {
     }
 
     private var shape: AnyShape {
-        switch theme.layout {
-        case .standard: return AnyShape(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
-        case .work: return AnyShape(RoundedRectangle(cornerRadius: size * 0.16, style: .continuous))
-        case .playful: return AnyShape(Circle())
-        }
+        theme.layout == .playful ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
     }
 }
 

@@ -35,7 +35,7 @@ struct CalendarScreen: View {
     private var calendar: Calendar { AppFormat.calendar }
 
     private var items: [CountdownItem] {
-        guard workspacesEnabled else { return allItems }
+        guard workspacesEnabled && !AppSettings.hannahActive else { return allItems }
         let workspace = Workspace(rawValue: workspaceRaw) ?? .personal
         return allItems.filter { workspace.contains($0.workspaceRaw) }
     }

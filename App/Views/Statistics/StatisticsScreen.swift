@@ -114,8 +114,9 @@ struct StatisticsContent: View {
 
     private var statsItems: [StatsItem] {
         let workspace = Workspace(rawValue: workspaceRaw) ?? .personal
+        let isSeparated = workspacesEnabled && !AppSettings.hannahActive
         return allItems
-            .filter { !workspacesEnabled || workspace.contains($0.workspaceRaw) }
+            .filter { !isSeparated || workspace.contains($0.workspaceRaw) }
             .map { item in
                 StatsItem(
                     id: item.id, title: item.title, categoryID: item.category?.id, schedule: item.schedule,

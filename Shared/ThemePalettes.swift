@@ -71,11 +71,11 @@ extension ThemeID {
             return (
                 light: ThemeShades(
                     page: 0xF1F4F5, card: 0xFFFFFF, raised: 0xFFFFFF, fill: 0xE3E8EB, line: 0xD6DCE0, ink: 0x1A2228, ink2: 0x55626D,
-                    main: 0x23404A, onMain: 0xFFFFFF, main2: 0x3A5963, accent: 0x1C5D69, onAccent: 0xFFFFFF, soft: 0xDCEBEE, signal: 0xA9D6DE, over: 0xA32E1C, good: 0x2C6E49
+                    main: 0x23404A, onMain: 0xFFFFFF, main2: 0x3A5963, accent: 0x1C5D69, onAccent: 0xFFFFFF, soft: 0xDCEBEE, signal: 0xF5B498, over: 0xA32E1C, good: 0x2C6E49
                 ),
                 dark: ThemeShades(
                     page: 0x0E1316, card: 0x181F24, raised: 0x3A474F, fill: 0x242E34, line: 0x313D45, ink: 0xEAEFF2, ink2: 0xA0AEB8,
-                    main: 0x1F3A43, onMain: 0xFFFFFF, main2: 0x34525C, accent: 0x7EC3CF, onAccent: 0x0B1B1F, soft: 0x1D343A, signal: 0xA9D6DE, over: 0xF2917F, good: 0x7CCB9B
+                    main: 0x1F3A43, onMain: 0xFFFFFF, main2: 0x34525C, accent: 0x7EC3CF, onAccent: 0x0B1B1F, soft: 0x1D343A, signal: 0xF5B498, over: 0xF2917F, good: 0x7CCB9B
                 )
             )
         case .hannahconda:
@@ -87,6 +87,17 @@ extension ThemeID {
                 dark: ThemeShades(
                     page: 0x210817, card: 0x34112A, raised: 0x6B2B52, fill: 0x4A1A3A, line: 0x5A2247, ink: 0xFFEAF3, ink2: 0xEBA9C6,
                     main: 0xB92468, onMain: 0xFFFFFF, main2: 0xD2477F, accent: 0xFF7DB2, onAccent: 0x2A0718, soft: 0x5A1D42, signal: 0xFFD3E4, over: 0xFF9C8A, good: 0x6FE0BF
+                )
+            )
+        case .hannahmarine:
+            return (
+                light: ThemeShades(
+                    page: 0xECF1F9, card: 0xFFFFFF, raised: 0xFFFFFF, fill: 0xDEE4EE, line: 0xD7DCE4, ink: 0x151C26, ink2: 0x58606A,
+                    main: 0x1C4172, onMain: 0xFFFFFF, main2: 0x345685, accent: 0x1C4172, onAccent: 0xFFFFFF, soft: 0xDDEAFC, signal: 0xFA987A, over: 0xC01E24, good: 0x2C7F44
+                ),
+                dark: ThemeShades(
+                    page: 0x090C12, card: 0x171B22, raised: 0x3B424B, fill: 0x222831, line: 0x2D333B, ink: 0xEEF0F4, ink2: 0xA3AAB3,
+                    main: 0x27528C, onMain: 0xFFFFFF, main2: 0x3F6CA8, accent: 0x94BBF3, onAccent: 0x071324, soft: 0x202E43, signal: 0xFA987A, over: 0xF97F7A, good: 0x76CF8A
                 )
             )
         }

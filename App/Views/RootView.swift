@@ -13,6 +13,7 @@ struct RootView: View {
     @AppStorage(SharedKey.colorTheme, store: AppGroup.defaults) private var colorTheme = ThemeID.standard.rawValue
     @AppStorage(SharedKey.language, store: AppGroup.defaults) private var language = LanguageChoice.system.rawValue
     @AppStorage(SharedKey.hannahActive, store: AppGroup.defaults) private var hannahActive = false
+    @AppStorage(SharedKey.hannahColor, store: AppGroup.defaults) private var hannahColor = ThemeID.hannahconda.rawValue
     @AppStorage(SettingsKey.appearance, store: AppGroup.defaults) private var appearance = AppearanceChoice.system.rawValue
     @AppStorage(SettingsKey.workspacesEnabled, store: AppGroup.defaults) private var workspacesEnabled = false
     @AppStorage(SettingsKey.workspace, store: AppGroup.defaults) private var workspace = Workspace.personal.rawValue
@@ -24,7 +25,7 @@ struct RootView: View {
     @State private var deletion = DeletionPrompt.shared
 
     private var theme: AppTheme {
-        if hannahActive { return .theme(.hannahconda) }
+        if hannahActive { return .playful(raw: hannahColor) }
         if workspacesEnabled && workspace == Workspace.work.rawValue { return .theme(.arbeit) }
         return .theme(raw: colorTheme)
     }
@@ -73,6 +74,7 @@ struct RootView: View {
             .onChange(of: router.selectedTab) { FreshItems.shared.settle() }
             // Widgets übernehmen die neuen Farben. Das App-Symbol folgt beim Verlassen der Seite „Darstellung“.
             .onChange(of: colorTheme) { DataCoordinator.shared.dataChanged() }
+            .onChange(of: hannahColor) { DataCoordinator.shared.dataChanged() }
             .onChange(of: hannahActive) { _, isActive in
                 AppIconService.hannahChanged(isActive: isActive)
                 DataCoordinator.shared.dataChanged()

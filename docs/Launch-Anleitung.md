@@ -32,8 +32,9 @@ liegen meist an derselben Stelle.
 **Voraussetzung:** Die vorige Version ist „Bereit für den Vertrieb“, sonst lässt sich in App Store Connect keine neue anlegen.
 Bei 1.0 ist das erledigt.
 
-1. **Neuen Stand holen:** GitHub Desktop → **Fetch origin** → oben bei *Current Branch* den Zweig **`version-1.1`** wählen →
-   **Pull origin**. Danach `Restzeit.xcodeproj` öffnen.
+1. **Neuen Stand holen:** Ist das Projekt über Xcode geladen (*Clone Git Repository…*, Zweig **`version-1.1`**), genügt oben im
+   Menü **Integrate → Pull…** → **Pull**. Mit GitHub Desktop: **Fetch origin** → bei *Current Branch* den Zweig
+   **`version-1.1`** wählen → **Pull origin**, danach `Restzeit.xcodeproj` öffnen.
 2. **Signing prüfen** (Phase 4, Schritt 4): Neu ist das dritte Target **RestzeitShare** (die Teilen-Funktion). Xcode meldet
    dafür die Kennung `kayu.restzeit.share` selbst an. Bei einem roten Fehler auf **Try Again** klicken.
 3. **Vorher sichern:** in der App auf dem iPhone eine Sicherung exportieren und in „Dateien“ ablegen.
@@ -46,7 +47,7 @@ Bei 1.0 ist das erledigt.
      Nach unten ziehen gleicht sofort ab.
    - Schreibfeld: „Zahnarzt am 5. Januar 10 Uhr“. Danach das Mikrofon.
    - In Safari eine Seite und in Fotos ein Bild mit einem Datum an Takt teilen.
-   - Farbthema, hell und dunkel, App-Symbol, Sprache und Arbeitsansicht umschalten.
+   - Farbthema, hell und dunkel, App-Symbol und Sprache umschalten, dann Privat und Arbeit trennen.
    - Widgets neu hinzufügen, vor allem „Ablaufende Zeit“, und eine Aufgabe im Widget abhaken.
 5. **iCloud-Schema neu übertragen** (Phase 6 komplett wiederholen). 1.1 bringt neue Felder und zwei neue Datentypen mit.
    **Ohne diesen Schritt synchronisiert die App-Store-Version nicht mehr richtig.** Der Weg in der App heißt jetzt

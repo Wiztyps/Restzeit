@@ -77,10 +77,10 @@ enum ColorPalette {
 /// Farbthemen der App. Die Kennungen werden gespeichert und dürfen sich nicht ändern.
 enum ThemeID: String, CaseIterable, Identifiable, Sendable {
     case marine, tanne, pflaume, graphit
-    /// Eigene Darstellung für den Bereich „Arbeit“.
+    /// Eigene Farben für den Bereich „Arbeit“. Der Aufbau bleibt derselbe, damit beim Umschalten nichts springt.
     case arbeit
-    /// Versteckter Spielmodus.
-    case hannahconda
+    /// Versteckter Spielmodus in Pink und in Marine.
+    case hannahconda, hannahmarine
 
     var id: String { rawValue }
 
@@ -89,6 +89,9 @@ enum ThemeID: String, CaseIterable, Identifiable, Sendable {
 
     /// Auswahl in den Einstellungen.
     static let selectable: [ThemeID] = [.marine, .tanne, .pflaume, .graphit]
+
+    /// Auswahl im Spielmodus.
+    static let playful: [ThemeID] = [.hannahconda, .hannahmarine]
 
     /// Leitfarbe als „#RRGGBB“.
     var mainHex: String { String(format: "#%06X", shades.light.main) }
@@ -100,7 +103,8 @@ enum ThemeID: String, CaseIterable, Identifiable, Sendable {
         case .pflaume: return L("Pflaume", "Plum")
         case .graphit: return L("Graphit", "Graphite")
         case .arbeit: return L("Arbeit", "Work")
-        case .hannahconda: return HannahInfo.name
+        case .hannahconda: return L("Pink", "Pink")
+        case .hannahmarine: return L("Marine", "Navy")
         }
     }
 }
@@ -114,7 +118,7 @@ enum HannahInfo {
 
 /// Grundaufbau der Oberfläche.
 enum LayoutKind: Sendable {
-    case standard, work, playful
+    case standard, playful
 }
 
 /// Farben, Rundungen und Schriftschnitt der Oberfläche.
@@ -180,34 +184,29 @@ struct AppTheme: Equatable, Hashable {
     /// Aktuelles Aussehen: der Spielmodus, falls eingeschaltet, sonst das gewählte Farbthema.
     static var selected: AppTheme {
         let defaults = AppGroup.defaults
-        if defaults.bool(forKey: SharedKey.hannahActive) { return theme(.hannahconda) }
+        if defaults.bool(forKey: SharedKey.hannahActive) { return playful(raw: defaults.string(forKey: SharedKey.hannahColor)) }
         return theme(raw: defaults.string(forKey: SharedKey.colorTheme))
     }
 
-    var layout: LayoutKind {
-        switch id {
-        case .arbeit: return .work
-        case .hannahconda: return .playful
-        default: return .standard
-        }
+    /// Farbe des Spielmodus, ohne Auswahl Pink.
+    static func playful(raw: String?) -> AppTheme {
+        theme(raw == ThemeID.hannahmarine.rawValue ? .hannahmarine : .hannahconda)
     }
 
-    var cardRadius: CGFloat {
-        switch layout {
-        case .standard: return 14
-        case .work: return 6
-        case .playful: return 24
-        }
-    }
+    var layout: LayoutKind { ThemeID.playful.contains(id) ? .playful : .standard }
+
+    var cardRadius: CGFloat { layout == .playful ? 24 : 14 }
 
     /// Schaltflächen, Felder, Symbole.
-    var controlRadius: CGFloat {
-        switch layout {
-        case .standard: return 11
-        case .work: return 5
-        case .playful: return 20
-        }
+    var controlRadius: CGFloat { layout == .playful ? 20 : 11 }
+
+    /// Erledigter Teil der Schlange. Deckend, damit sich überlappende Stücke nicht abzeichnen.
+    var faded: Color {
+        id == .hannahmarine ? Color(light: 0xB3C7E3, dark: 0x2A3C57) : Color(light: 0xF7B5CF, dark: 0x6E2A52)
     }
+
+    /// Pupille der Schlange.
+    var pupil: Color { Color(rgb: id == .hannahmarine ? 0x0F1B2D : 0x3B0F27) }
 
     var fontDesign: Font.Design { layout == .playful ? .rounded : .default }
 

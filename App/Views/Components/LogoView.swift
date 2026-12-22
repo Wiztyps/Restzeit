@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Vorschau eines App-Symbols, wie iOS es gerade hell oder dunkel zeigt.
 struct AppIconPreview: View {
+    @AppStorage(SharedKey.hannahColor, store: AppGroup.defaults) private var hannahColor = ThemeID.hannahconda.rawValue
     let design: AppIconDesign
     let size: CGFloat
 
@@ -11,7 +12,7 @@ struct AppIconPreview: View {
         case .treppe: LogoView(size: size)
         case .uhr: ClockLogo(size: size)
         case .schlange:
-            Image("LogoSchlange")
+            Image(hannahColor == ThemeID.hannahmarine.rawValue ? "LogoSchlangeMarine" : "LogoSchlange")
                 .resizable()
                 .frame(width: size, height: size)
                 .clipShape(iconShape(size))

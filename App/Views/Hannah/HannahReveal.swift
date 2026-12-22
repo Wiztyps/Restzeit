@@ -19,7 +19,8 @@ struct HannahReveal: View {
             VStack(spacing: 14) {
                 Button(L("Los geht’s", "Let’s go")) { dismiss() }
                     .buttonStyle(MainButtonStyle())
-                Text(L("Ausschalten geht jederzeit in den Einstellungen.", "You can turn it off in Settings at any time."))
+                Text(L("Unter „Mehr“ gibt es die Schlange auch in Marine. Ausschalten kannst du den Modus dort jederzeit.",
+                       "Under “More” the snake also comes in navy. You can turn the mode off there at any time."))
                     .font(.footnote)
                     .foregroundStyle(theme.ink2)
                     .multilineTextAlignment(.center)

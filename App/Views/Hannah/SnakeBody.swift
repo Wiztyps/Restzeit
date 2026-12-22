@@ -21,8 +21,6 @@ enum SnakeMetrics {
     /// Platz für die Zunge zwischen Kopf und Rand.
     static let tongue: CGFloat = 30
     static let tailHeight: CGFloat = 88
-    /// Erledigter Teil.
-    static let doneColor = Color(light: 0xF7B5CF, dark: 0x6E2A52)
 
     /// Rauten am Hals: in gleichem Abstand entlang des Körpers, von der ersten Kehre bis kurz vor das Auge.
     /// Die Raute in der Kehre selbst zeichnet die folgende Zeile.
@@ -50,7 +48,7 @@ struct SnakeRow<Content: View>: View {
         let runsRight = index.isMultiple(of: 2)
         ZStack {
             SnakeSegment(runsRight: runsRight)
-                .stroke(isDone ? SnakeMetrics.doneColor : theme.main, lineWidth: SnakeMetrics.thickness)
+                .stroke(isDone ? theme.faded : theme.main, lineWidth: SnakeMetrics.thickness)
                 .id(runsRight)
                 .transition(.opacity)
             content
@@ -134,7 +132,7 @@ struct SnakeHead: View {
                 Circle().fill(.white)
                     .frame(width: 30, height: 30)
                     .position(eye)
-                Circle().fill(Color(rgb: 0x3B0F27))
+                Circle().fill(theme.pupil)
                     .frame(width: 17, height: 17)
                     .position(x: eye.x + 3.5, y: eye.y + 1)
                 ForEach(Array(SnakeMetrics.neckBeads(width: width, y: line).enumerated()), id: \.offset) { _, point in
@@ -213,11 +211,12 @@ private struct SnakeTongue: Shape {
 
 /// Auslaufender Schwanz, immer in der Farbe des erledigten Teils.
 struct SnakeTail: View {
+    @Environment(\.theme) private var theme
     let index: Int
 
     var body: some View {
         SnakeTailShape(startsRight: !index.isMultiple(of: 2))
-            .fill(SnakeMetrics.doneColor)
+            .fill(theme.faded)
             .frame(height: SnakeMetrics.tailHeight)
             .accessibilityHidden(true)
     }

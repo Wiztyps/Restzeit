@@ -49,8 +49,13 @@ public struct WidgetItem: Codable, Sendable, Identifiable, Hashable {
     public var categoryID: UUID?
     public var isPinned: Bool
     public var schedule: ItemSchedule
+    /// Fehlt in älteren Schnappschüssen.
+    public var priorityRaw: Int?
 
-    public init(id: UUID, title: String, symbolName: String, colorHex: String, categoryID: UUID?, isPinned: Bool, schedule: ItemSchedule) {
+    public init(
+        id: UUID, title: String, symbolName: String, colorHex: String, categoryID: UUID?, isPinned: Bool, schedule: ItemSchedule,
+        priority: ItemPriority = .none
+    ) {
         self.id = id
         self.title = title
         self.symbolName = symbolName
@@ -58,6 +63,13 @@ public struct WidgetItem: Codable, Sendable, Identifiable, Hashable {
         self.categoryID = categoryID
         self.isPinned = isPinned
         self.schedule = schedule
+        priorityRaw = priority == .none ? nil : priority.rawValue
+    }
+
+    public var priority: ItemPriority { priorityRaw.flatMap(ItemPriority.init(rawValue:)) ?? .none }
+
+    public var overviewEntry: OverviewEntry {
+        OverviewEntry(id: id, title: title, schedule: schedule, isPinned: isPinned, priority: priority)
     }
 }
 
@@ -238,8 +250,9 @@ public struct InboxEntry: Codable, Equatable, Sendable, Identifiable {
 }
 
 /// Abschnitte der Listen-Widgets. Gröber als in der App, damit jede Zeile dem Inhalt gehört.
+/// Wie dort steht „Ohne Termin“ gleich nach „Heute“.
 public enum WidgetGroupKind: String, CaseIterable, Sendable {
-    case overdue, today, week, later, unscheduled
+    case overdue, today, unscheduled, week, later
 
     public var title: String {
         switch self {
@@ -264,8 +277,27 @@ public struct WidgetGroup: Identifiable, Sendable, Equatable {
 }
 
 public enum WidgetListPlanner {
-    /// Teilt eine nach Dringlichkeit sortierte Liste in Abschnitte.
-    public static func groups(_ items: [WidgetItem], now: Date, calendar: Calendar) -> [WidgetGroup] {
+    /// Holt bis zu `undated` Aufgaben ohne Termin vor die kommenden Termine, Wichtiges und Neues zuerst.
+    /// Ist Platz übrig, folgt der Rest am Ende.
+    public static func arranged(_ items: [WidgetItem], now: Date, calendar: Calendar, undated: Int) -> [WidgetItem] {
+        var urgent: [WidgetItem] = [], open: [WidgetItem] = [], later: [WidgetItem] = []
+        for item in items {
+            switch item.schedule.state(now: now, calendar: calendar) {
+            case .overdue, .today: urgent.append(item)
+            case .unscheduled: open.append(item)
+            default: later.append(item)
+            }
+        }
+        open.sort { lhs, rhs in
+            if lhs.priority != rhs.priority { return lhs.priority.rawValue > rhs.priority.rawValue }
+            return lhs.schedule.createdAt > rhs.schedule.createdAt
+        }
+        return urgent + Array(open.prefix(undated)) + later + Array(open.dropFirst(undated))
+    }
+
+    /// Teilt eine nach Dringlichkeit sortierte Liste in Abschnitte. Höchstens `undated` Zeilen gehen an Aufgaben
+    /// ohne Termin, damit das Widget auch Kommendes zeigt.
+    public static func groups(_ items: [WidgetItem], now: Date, calendar: Calendar, undated: Int = .max) -> [WidgetGroup] {
         var buckets: [WidgetGroupKind: [WidgetItem]] = [:]
         for item in items {
             let kind: WidgetGroupKind
@@ -276,6 +308,7 @@ public enum WidgetListPlanner {
             case .unscheduled: kind = .unscheduled
             case .past, .completed: continue
             }
+            if kind == .unscheduled && (buckets[kind]?.count ?? 0) >= undated { continue }
             buckets[kind, default: []].append(item)
         }
         return WidgetGroupKind.allCases.compactMap { kind in

@@ -8,6 +8,7 @@ struct AppearanceView: View {
     @AppStorage(SharedKey.colorTheme, store: AppGroup.defaults) private var colorTheme = ThemeID.standard.rawValue
     @AppStorage(SharedKey.countdownStyle, store: AppGroup.defaults) private var styleRaw = CountdownStyle.days.rawValue
     @AppStorage(SharedKey.hannahActive, store: AppGroup.defaults) private var hannahActive = false
+    @AppStorage(SharedKey.hannahColor, store: AppGroup.defaults) private var hannahColor = ThemeID.hannahconda.rawValue
     @AppStorage(SettingsKey.iconDesign, store: AppGroup.defaults) private var iconDesign = AppIconDesign.treppe.rawValue
     @AppStorage(SettingsKey.matchIcon, store: AppGroup.defaults) private var matchIcon = true
     @AppStorage(SettingsKey.appearance, store: AppGroup.defaults) private var appearance = AppearanceChoice.system.rawValue
@@ -19,14 +20,11 @@ struct AppearanceView: View {
         Form {
             Group {
                 if hannahActive {
-                    Section {
-                        Text(L("Der Spielmodus bringt eigene Farben mit. Farbthemen und Arbeitsansicht gelten wieder, sobald du ihn ausschaltest.",
-                               "The playful mode comes with its own colors. Color themes and the work view apply again once you turn it off."))
-                            .font(.footnote)
-                            .foregroundStyle(theme.ink2)
-                    }
+                    themeSection(ThemeID.playful, selection: $hannahColor,
+                                 footer: L("Die übrigen Farbthemen und die Trennung von Privat und Arbeit gelten wieder, sobald du den Spielmodus ausschaltest.",
+                                           "The other color themes and the separation of personal and work apply again once you turn the playful mode off."))
                 } else {
-                    themeSection
+                    themeSection(ThemeID.selectable, selection: $colorTheme)
                 }
                 iconSection
                 Section {
@@ -58,8 +56,8 @@ struct AppearanceView: View {
                             }
                         }
                     } footer: {
-                        Text(L("Die Arbeitsansicht zeigt deine Einträge als schlichte Tabelle mit Frist, Vorgang und Rest. Jede Liste gehört zu Privat, Arbeit oder beidem.",
-                               "The work view shows your entries as a plain table with due date, task and time left. Every list belongs to personal, work or both."))
+                        Text(L("Arbeit hat eigene, ruhigere Farben. Der Aufbau bleibt gleich. Jede Liste gehört zu Privat, Arbeit oder beidem.",
+                               "Work has its own, calmer colors. The layout stays the same. Every list belongs to personal, work or both."))
                     }
                 }
                 Section {
@@ -85,24 +83,27 @@ struct AppearanceView: View {
         .onChange(of: styleRaw) { DataCoordinator.shared.dataChanged() }
     }
 
-    private var themeSection: some View {
-        Section {
+    private func themeSection(_ choices: [ThemeID], selection: Binding<String>, footer: String? = nil) -> some View {
+        let selected = choices.first { $0.rawValue == selection.wrappedValue } ?? choices[0]
+        return Section {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 14) {
-                ForEach(ThemeID.selectable) { id in
+                ForEach(choices) { id in
                     Button {
-                        withAnimation { colorTheme = id.rawValue }
+                        withAnimation { selection.wrappedValue = id.rawValue }
                     } label: {
-                        ThemeSwatch(theme: .theme(id), isSelected: colorTheme == id.rawValue)
+                        ThemeSwatch(theme: .theme(id), isSelected: id == selected)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(id.name)
-                    .accessibilityAddTraits(colorTheme == id.rawValue ? .isSelected : [])
+                    .accessibilityAddTraits(id == selected ? .isSelected : [])
                 }
             }
             .padding(.vertical, 6)
-            .sensoryFeedback(.selection, trigger: colorTheme)
+            .sensoryFeedback(.selection, trigger: selected)
         } header: {
-            SectionTitle(title: L("Farbthema", "Color theme"), detail: AppTheme.theme(raw: colorTheme).id.name)
+            SectionTitle(title: L("Farbthema", "Color theme"), detail: selected.name)
+        } footer: {
+            if let footer { Text(footer) }
         }
     }
 

@@ -12,17 +12,18 @@ struct LaunchPreview: View {
     private let items: [UUID: WidgetItem]
     private let lists: [UUID: String]
     private let now = Date.now
+    private let undatedExpanded = AppSettings.defaults.bool(forKey: SettingsKey.undatedExpanded)
 
     init() {
-        let isWork = !AppSettings.hannahActive && AppSettings.workspace == .work
-        theme = isWork ? .theme(.arbeit) : .selected
+        // Privat und Arbeit unterscheiden sich nur in den Farben.
+        theme = AppSettings.workspace == .work ? .theme(.arbeit) : .selected
         let mode = OverviewMode(rawValue: AppSettings.defaults.string(forKey: SettingsKey.startMode) ?? "") ?? .time
         // Nur die Standardansicht vorwegnehmen; für die anderen Aufbauten fehlen im Schnappschuss Angaben.
         let showsList = mode == .time && !AppSettings.workspacesEnabled && !AppSettings.hannahActive
         let snapshot = showsList ? SharedStore.loadSnapshot() : .empty
         items = Dictionary(snapshot.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         lists = Dictionary(snapshot.categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        entries = snapshot.items.map { OverviewEntry(id: $0.id, title: $0.title, schedule: $0.schedule, isPinned: $0.isPinned) }
+        entries = snapshot.items.map(\.overviewEntry)
         groups = OverviewPlanner.groups(entries, now: now, calendar: AppFormat.calendar, showCompleted: false)
     }
 
@@ -63,7 +64,8 @@ struct LaunchPreview: View {
                     }
                     ForEach(groups.prefix(4)) { group in
                         Section {
-                            ForEach(group.ids.prefix(8).compactMap { items[$0] }) { row($0) }
+                            ForEach(group.visibleIDs(isExpanded: undatedExpanded).prefix(8).compactMap { items[$0] }) { row($0) }
+                            if group.isCollapsible && !undatedExpanded { MoreRow(hidden: group.hiddenCount, isExpanded: .constant(false)) }
                         } header: {
                             SectionTitle(title: group.kind.title, detail: "\(group.ids.count)", tint: group.kind == .overdue ? theme.over : nil)
                         }

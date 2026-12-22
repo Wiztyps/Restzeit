@@ -8,8 +8,11 @@ struct HannahTabs: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            Tab(L("Schlange", "Snake"), systemImage: "lizard.fill", value: TabID.overview) {
+            Tab(value: TabID.overview) {
                 SnakeScreen()
+            } label: {
+                // SF Symbols kennt keine Schlange, deshalb ein eigenes Bild.
+                Label(L("Schlange", "Snake"), image: "TabSchlange")
             }
             Tab(L("Kalender", "Calendar"), systemImage: "calendar", value: TabID.calendar) {
                 CalendarScreen()

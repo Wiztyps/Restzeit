@@ -3,7 +3,7 @@ import UIKit
 
 /// Auswahl für das App-Symbol. Die Kennungen werden gespeichert und dürfen sich nicht ändern.
 ///
-/// Treppe und Uhr gibt es in jedem Farbthema, die Schlange nur in Pink. Die Bilder liegen als
+/// Treppe und Uhr gibt es in jedem Farbthema, die Schlange in den beiden Farben des Spielmodus. Die Bilder liegen als
 /// `AppIcon…` in `Assets.xcassets`, das Standardsymbol ist die Treppe in Marine.
 enum AppIconDesign: String, CaseIterable, Identifiable {
     case treppe, uhr, schlange
@@ -23,11 +23,14 @@ enum AppIconDesign: String, CaseIterable, Identifiable {
     /// Name in `Assets.xcassets`, `nil` = Standardsymbol.
     func assetName(theme: ThemeID) -> String? {
         switch self {
-        case .schlange: return "AppIcon-schlange"
-        case .treppe where theme == .standard: return nil
-        case .treppe, .uhr: return "AppIcon-\(rawValue)-\(theme.rawValue)"
+        case .schlange: return Self.snakeIsNavy ? "AppIcon-schlange-marine" : "AppIcon-schlange"
+        case .treppe where theme == .standard || theme == .hannahmarine: return nil
+        case .treppe, .uhr: return "AppIcon-\(rawValue)-\(theme == .hannahmarine ? ThemeID.marine.rawValue : theme.rawValue)"
         }
     }
+
+    /// Die Schlange behält ihre Farbe auch dann, wenn der Spielmodus gerade aus ist.
+    static var snakeIsNavy: Bool { AppSettings.defaults.string(forKey: SharedKey.hannahColor) == ThemeID.hannahmarine.rawValue }
 
     static var current: AppIconDesign {
         AppIconDesign(rawValue: AppSettings.defaults.string(forKey: SettingsKey.iconDesign) ?? "") ?? .treppe

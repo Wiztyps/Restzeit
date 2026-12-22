@@ -15,7 +15,7 @@ struct SummaryEntry: TimelineEntry {
     static func make(at date: Date, snapshot: WidgetSnapshot, isAvailable: Bool) -> SummaryEntry {
         let calendar = WidgetData.calendar
         let counts = OverviewPlanner.counts(
-            snapshot.items.map { OverviewEntry(id: $0.id, title: $0.title, schedule: $0.schedule, isPinned: $0.isPinned) },
+            snapshot.items.map(\.overviewEntry),
             now: date, calendar: calendar
         )
         // Als „Nächstes“ zählt der nächste Termin, der noch nicht überfällig ist.

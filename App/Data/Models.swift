@@ -270,7 +270,7 @@ extension CountdownItem {
     var isMirrored: Bool { MirrorKey.kind(of: sourceIdentifier) != nil }
 
     var overviewEntry: OverviewEntry {
-        OverviewEntry(id: id, title: title, schedule: schedule, isPinned: isPinned)
+        OverviewEntry(id: id, title: title, schedule: schedule, isPinned: isPinned, priority: priority)
     }
 
     /// Verlauf, neueste zuerst.

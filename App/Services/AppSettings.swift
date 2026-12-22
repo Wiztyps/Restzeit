@@ -37,6 +37,8 @@ enum SettingsKey {
     static let workspace = SharedKey.workspace
     /// Ansicht, mit der die Übersicht startet.
     static let startMode = "startMode"
+    /// „Ohne Termin“ in der Übersicht ganz aufgeklappt.
+    static let undatedExpanded = "undatedExpanded"
     /// Beim Öffnen sofort ein Schreibfeld zeigen.
     static let quickEntryOnLaunch = "quickEntryOnLaunch"
     /// Verbundene Kalender und Erinnerungslisten (gilt nur für dieses Gerät).
@@ -96,7 +98,8 @@ enum AppSettings {
 
     // MARK: Ab Version 1.1
 
-    static var workspacesEnabled: Bool { defaults.bool(forKey: SettingsKey.workspacesEnabled) }
+    /// Im Spielmodus gibt es keinen Umschalter, deshalb gilt die Trennung dort nicht. Sonst fehlten Einträge ohne ersichtlichen Grund.
+    static var workspacesEnabled: Bool { !hannahActive && defaults.bool(forKey: SettingsKey.workspacesEnabled) }
 
     /// Gewählter Bereich; ohne Umschalter immer Privat.
     static var workspace: Workspace {

@@ -131,14 +131,44 @@ final class Version11Tests: XCTestCase {
         let all = [far, idea, late, soon, pinned]
 
         let calm = OverviewPlanner.groups(all, now: now, calendar: cal, showCompleted: false)
-        XCTAssertEqual(calm.map(\.kind), [.pinned, .overdue, .month, .later, .unscheduled])
+        XCTAssertEqual(calm.map(\.kind), [.pinned, .overdue, .unscheduled, .month, .later])
         let fresh = OverviewPlanner.groups(all, fresh: [far.id, idea.id], now: now, calendar: cal, showCompleted: false)
         XCTAssertEqual(fresh.map(\.kind), [.fresh, .pinned, .overdue, .month])
         XCTAssertEqual(fresh[0].ids, [idea.id, far.id], "zuletzt Angelegtes zuerst")
 
         XCTAssertEqual(OverviewPlanner.flat(all, now: now, calendar: cal, showCompleted: false),
-                       [late.id, soon.id, far.id, pinned.id, idea.id])
+                       [late.id, idea.id, soon.id, far.id, pinned.id], "ohne Termin gleich nach Fälligem, vor allem Kommenden")
         XCTAssertEqual(OverviewPlanner.flat(all, fresh: [far.id], now: now, calendar: cal, showCompleted: false).first, far.id)
+    }
+
+    /// Aufgaben ohne Termin dürfen unter vielen Kalenderterminen nicht verschwinden.
+    func testUndatedTasksStayVisible() {
+        let today = entry("Heute", ItemSchedule(kind: .task, dueDate: T.date(2026, 12, 22)))
+        let events = (1...60).map { entry("Termin \($0)", ItemSchedule(kind: .event, dueDate: T.date(2027, 1, 1 + $0 % 28))) }
+        func idea(_ title: String, _ day: Int, _ priority: ItemPriority = .none) -> OverviewEntry {
+            OverviewEntry(id: UUID(), title: title, schedule: .unscheduled(createdAt: T.date(2026, 12, day)), isPinned: false, priority: priority)
+        }
+        let old = idea("Alt", 1), new = idea("Neu", 20), urgent = idea("Wichtig", 5, .high), low = idea("Niedrig", 21, .low)
+        let all = events + [old, new, urgent, low, today]
+
+        let groups = OverviewPlanner.groups(all, now: now, calendar: cal, showCompleted: false)
+        XCTAssertEqual(groups.prefix(2).map(\.kind), [.today, .unscheduled])
+        XCTAssertEqual(groups[1].ids, [urgent.id, low.id, new.id, old.id], "Wichtiges zuerst, dann das Neueste")
+        XCTAssertFalse(groups[1].isCollapsible)
+        XCTAssertEqual(OverviewPlanner.flat(all, now: now, calendar: cal, showCompleted: false).prefix(5),
+                       [today.id, urgent.id, low.id, new.id, old.id])
+
+        // Fünf Zeilen passen noch, ab sechs bleiben vier stehen.
+        let many = OverviewPlanner.groups(all + [idea("5", 2)], now: now, calendar: cal, showCompleted: false)[1]
+        XCTAssertEqual(many.visibleIDs(isExpanded: false).count, 5)
+        XCTAssertEqual(many.hiddenCount, 0)
+        let more = OverviewPlanner.groups(all + [idea("5", 2), idea("6", 3)], now: now, calendar: cal, showCompleted: false)[1]
+        XCTAssertTrue(more.isCollapsible)
+        XCTAssertEqual(more.visibleIDs(isExpanded: false), Array(more.ids.prefix(4)))
+        XCTAssertEqual(more.hiddenCount, 2)
+        XCTAssertEqual(more.visibleIDs(isExpanded: true), more.ids)
+        // Andere Abschnitte bleiben immer vollständig.
+        XCTAssertFalse(OverviewGroup(kind: .later, ids: events.map(\.id)).isCollapsible)
     }
 
     func testOverviewCompletedAndCounts() {
@@ -332,17 +362,42 @@ final class Version11Tests: XCTestCase {
         }
         let items = [item(-3), item(0), item(0), item(2), item(7), item(8), item(30), item(nil)]
         let groups = WidgetListPlanner.groups(items, now: now, calendar: T.calendar)
-        XCTAssertEqual(groups.map(\.kind), [.overdue, .today, .week, .later, .unscheduled])
-        XCTAssertEqual(groups.map(\.items.count), [1, 2, 2, 2, 1])
+        XCTAssertEqual(groups.map(\.kind), [.overdue, .today, .unscheduled, .week, .later])
+        XCTAssertEqual(groups.map(\.items.count), [1, 2, 1, 2, 2])
         XCTAssertEqual(WidgetListPlanner.groups([item(-3, .event)], now: now, calendar: T.calendar), [])
 
         // Alles passt: 5 × 24 + 8 × 25 = 320
         XCTAssertEqual(WidgetListPlanner.fitting(groups, height: 320, header: 24, row: 25), groups)
         // Weniger Platz: Die letzte Gruppe wird gekürzt, keine Überschrift ohne Zeile.
-        let short = WidgetListPlanner.fitting(groups, height: 200, header: 24, row: 25)
-        XCTAssertEqual(short.map(\.items.count), [1, 2, 2])
-        let shorter = WidgetListPlanner.fitting(groups, height: 180, header: 24, row: 25)
+        let short = WidgetListPlanner.fitting(groups, height: 230, header: 24, row: 25)
+        XCTAssertEqual(short.map(\.items.count), [1, 2, 1, 1])
+        let shorter = WidgetListPlanner.fitting(groups, height: 200, header: 24, row: 25)
         XCTAssertEqual(shorter.map(\.items.count), [1, 2, 1])
         XCTAssertEqual(WidgetListPlanner.fitting(groups, height: 40, header: 24, row: 25), [])
+
+        // Auch bei vielen Terminen ist eine Aufgabe ohne Termin dabei, die übrigen folgen am Ende.
+        func open(_ title: String, _ day: Int, _ priority: ItemPriority = .none) -> WidgetItem {
+            WidgetItem(id: UUID(), title: title, symbolName: "star", colorHex: "#5042CE", categoryID: nil, isPinned: false,
+                       schedule: .unscheduled(createdAt: T.date(2026, 12, day)), priority: priority)
+        }
+        let mixed = [item(-3), item(0), item(2), item(30), open("alt", 1), open("neu", 20), open("wichtig", 3, .high)]
+        let arranged = WidgetListPlanner.arranged(mixed, now: now, calendar: T.calendar, undated: 1)
+        XCTAssertEqual(arranged.map(\.title), ["-3", "0", "wichtig", "2", "30", "neu", "alt"])
+        let limited = WidgetListPlanner.groups(arranged, now: now, calendar: T.calendar, undated: 2)
+        XCTAssertEqual(limited.map(\.kind), [.overdue, .today, .unscheduled, .week, .later])
+        XCTAssertEqual(limited[2].items.map(\.title), ["wichtig", "neu"])
+    }
+
+    /// Schnappschüsse aus der vorigen Version kennen keine Priorität.
+    func testWidgetItemPrioritySurvivesOldSnapshots() throws {
+        let item = WidgetItem(id: UUID(), title: "Test", symbolName: "star", colorHex: "#5042CE", categoryID: nil, isPinned: false,
+                              schedule: .unscheduled(createdAt: now), priority: .high)
+        let data = try JSONEncoder().encode(item)
+        XCTAssertEqual(try JSONDecoder().decode(WidgetItem.self, from: data).priority, .high)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        object["priorityRaw"] = nil
+        let older = try JSONDecoder().decode(WidgetItem.self, from: JSONSerialization.data(withJSONObject: object))
+        XCTAssertEqual(older.priority, .none)
+        XCTAssertEqual(older.id, item.id)
     }
 }

@@ -32,7 +32,8 @@ enum DerivedData {
                     colorHex: $0.displayColorHex,
                     categoryID: $0.category?.id,
                     isPinned: $0.isPinned,
-                    schedule: $0.schedule
+                    schedule: $0.schedule,
+                    priority: $0.priority
                 )
             }
         let widgetCategories = categories.map {

@@ -57,7 +57,7 @@ How much time is left? Takt shows you – for tasks, deadlines and events. Autom
 Takt zeigt dir auf einen Blick, wie viel Zeit bis zu deinen Aufgaben, Fristen und Terminen bleibt.
 
 NICHTS GEHT VERLOREN
-Was du nicht rechtzeitig schaffst, bleibt als überfällig stehen, bis du es erledigst. Wiederkehrende Aufgaben können ab dem Tag der Erledigung neu starten: „Wasserfilter alle 6 Wochen“ oder „Ölwechsel 12 Monate nach dem letzten“. Feste Rhythmen wie Geburtstage, Miete und Jahrestage gehen natürlich auch. Und was keinen Termin hat, steht einfach unter „Ohne Termin“.
+Was du nicht rechtzeitig schaffst, bleibt als überfällig stehen, bis du es erledigst. Wiederkehrende Aufgaben können ab dem Tag der Erledigung neu starten: „Wasserfilter alle 6 Wochen“ oder „Ölwechsel 12 Monate nach dem letzten“. Feste Rhythmen wie Geburtstage, Miete und Jahrestage gehen natürlich auch. Und was keinen Termin hat, steht gleich nach „Heute“ unter „Ohne Termin“.
 
 SCHNELL NOTIERT
 • Schreib „Zahnarzt am 5. Januar 10 Uhr“, den Rest erkennt die App
@@ -78,7 +78,7 @@ WIDGETS
 „Ablaufende Zeit“ zeigt einen Strich für jeden Tag, der noch bleibt, und zählt die Stunden live herunter. Groß wird daraus ein Kalenderblatt. Dazu Countdown, Anstehend und Überblick für Home- und Sperrbildschirm. Aufgaben hakst du direkt im Widget ab.
 
 DEIN AUSSEHEN
-Vier Farbthemen, hell und dunkel, drei App-Symbole. Mit der Arbeitsansicht trennst du Privates und Berufliches und schaltest mit einem Tipp um. Oberfläche auf Deutsch und Englisch.
+Vier Farbthemen, hell und dunkel, drei App-Symbole. Privates und Berufliches lassen sich trennen, umgeschaltet wird mit einem Tipp. Oberfläche auf Deutsch und Englisch.
 
 MITTEILUNGEN, SIRI UND KURZBEFEHLE
 Mitteilungen vor dem Termin, mit „Erledigt“ und „Morgen erinnern“ direkt in der Mitteilung. Sag „Neuer Eintrag in Takt“ oder frag „Was steht an in Takt?“.
@@ -96,7 +96,7 @@ Englisch:
 Takt shows you at a glance how much time remains until your tasks, deadlines and events.
 
 NOTHING GETS LOST
-Whatever you don't finish in time stays overdue until you do. Repeating tasks can restart on the day you complete them: “water filter every 6 weeks” or “oil change 12 months after the last one”. Fixed rhythms such as birthdays, rent and anniversaries work too. And anything without a date simply waits under “No date”.
+Whatever you don't finish in time stays overdue until you do. Repeating tasks can restart on the day you complete them: “water filter every 6 weeks” or “oil change 12 months after the last one”. Fixed rhythms such as birthdays, rent and anniversaries work too. And anything without a date is listed right after “Today” under “No date”.
 
 QUICKLY NOTED
 • Type “dentist on January 5 at 10 am” and the app works out the rest
@@ -117,7 +117,7 @@ WIDGETS
 “Running out” shows one mark for each day left and counts down the hours live. The large size turns into a calendar page. Plus Countdown, Coming up and Overview for the Home Screen and Lock Screen. Check off tasks right in the widget.
 
 YOUR LOOK
-Four color themes, light and dark, three app icons. The work view separates private and professional entries, and you switch with one tap. Available in English and German.
+Four color themes, light and dark, three app icons. Keep private and professional entries apart and switch with one tap. Available in English and German.
 
 NOTIFICATIONS, SIRI AND SHORTCUTS
 Notifications before the date, with “Done” and “Remind me tomorrow” right in the notification. Say “New entry in Takt” or ask “What's coming up in Takt?”.
@@ -155,7 +155,7 @@ Restzeit heißt jetzt Takt. Deine Einträge bleiben, wie sie sind.
 • Teile Texte, Webseiten, Bilder und Tickets an Takt
 • Aufgaben ohne Termin, dazu Felder für Ort, Link, Person, Dauer, Priorität und Unterliste
 • Listen mit Kacheln, eine Gesamtliste und eine klarere Statistik
-• Arbeitsansicht zum Umschalten zwischen Privat und Arbeit
+• Privat und Arbeit trennen und mit einem Tipp umschalten
 • PDF-Export und einfachere automatische Sicherung
 • Jetzt auch auf Englisch
 • Für Neugierige: Unter „Über Takt“ wartet ein verspielter Modus mit Belohnungen
@@ -173,7 +173,7 @@ Restzeit is now called Takt. Your entries stay just as they are.
 • Share text, web pages, images and tickets to Takt
 • Tasks without a date, plus fields for place, link, person, duration, priority and checklist
 • Lists with tiles, one combined list and clearer statistics
-• Work view to switch between personal and work
+• Separate personal and work, and switch with one tap
 • PDF export and simpler automatic backup
 • Now in English, too
 • For the curious: a playful mode with rewards is waiting under “About Takt”
@@ -200,7 +200,7 @@ NEW IN 1.1
 1. Two-way sync with Calendar and Reminders. Off until the user taps "Connect" (offered once after launch, and any time in Settings > Calendar and Reminders) and allows access in iOS. The app then creates one calendar and one reminder list named "Takt" and keeps copies of the user's own entries there: tasks in Reminders, events in Calendar. Other reminder lists and calendars appear in the app as lists, and changes go both ways. Full access is needed because the app reads events and reminders and writes back new entries, edits and completed tasks. Completed calendar events get a "✓" in front of their title. Each list and calendar can be turned off individually. Before anything is deleted from other calendars, the app asks.
 2. Quick entry and dictation: tap "New entry" at the bottom of the Overview, or the microphone. Speech is recognized on the device only; recordings are not stored.
 3. Share extension: in Safari, Mail, Photos or Files, share text, a web page, an image, a PDF or an .ics file to Takt. The app proposes an entry. Text in images is recognized on the device.
-4. Work view: Settings > Appearance > "Separate personal and work". A switch then appears at the top of the Overview.
+4. Personal and work: Settings > Appearance > "Separate personal and work". A switch then appears at the top of the Overview; work has its own colors.
 5. Color themes, light/dark and three app icons: Settings > Appearance.
 6. PDF export: Overview > "..." > Export as PDF.
 7. Automatic backup: Settings > Backup and iCloud. Files are saved to the app's folder in the Files app or to a folder chosen by the user.
@@ -256,4 +256,4 @@ englischen Eintrag noch einmal mit *Einstellungen → Sprache → English*.
 5. Statistik
 6. Kalender mit verbundenen Terminen
 7. Übersicht dunkel oder in einem anderen Farbthema
-8. Arbeitsansicht
+8. Übersicht im Bereich „Arbeit“

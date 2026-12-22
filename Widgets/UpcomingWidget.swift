@@ -63,7 +63,8 @@ struct UpcomingProvider: AppIntentTimelineProvider {
         return UpcomingEntry(
             date: date,
             title: title,
-            items: list,
+            // Eine Aufgabe ohne Termin ist immer dabei, sonst verdrängen viele Kalendertermine sie ganz.
+            items: WidgetListPlanner.arranged(list, now: date, calendar: WidgetData.calendar, undated: 1),
             style: snapshot.countdownStyle,
             isAvailable: AppGroup.isAvailable,
             relevance: WidgetData.relevance(for: list.first, now: date)
@@ -141,7 +142,7 @@ private struct LargeList: View {
     var body: some View {
         GeometryReader { proxy in
             let groups = WidgetListPlanner.fitting(
-                WidgetListPlanner.groups(entry.items, now: entry.date, calendar: WidgetData.calendar),
+                WidgetListPlanner.groups(entry.items, now: entry.date, calendar: WidgetData.calendar, undated: undatedRows(in: proxy.size.height)),
                 height: proxy.size.height, header: gap, row: rowHeight
             )
             let rowSize = height(for: groups, in: proxy.size.height)
@@ -155,6 +156,12 @@ private struct LargeList: View {
             }
         }
         .padding(.top, 2)
+    }
+
+    /// Drei Zeilen für Aufgaben ohne Termin, mehr nur, wenn die Termine das Widget nicht füllen.
+    private func undatedRows(in total: CGFloat) -> Int {
+        let dated = entry.items.filter(\.schedule.hasDueDate).count
+        return max(3, Int(total / rowHeight) - dated - 4)
     }
 
     /// Zeilen wachsen ein wenig, damit unten kein Loch bleibt.

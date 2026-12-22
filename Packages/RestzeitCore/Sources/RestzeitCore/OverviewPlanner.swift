@@ -6,20 +6,26 @@ public struct OverviewEntry: Identifiable, Sendable, Equatable {
     public var title: String
     public var schedule: ItemSchedule
     public var isPinned: Bool
+    /// Ordnet Aufgaben ohne Termin: Wichtiges zuerst.
+    public var priority: ItemPriority
 
-    public init(id: UUID, title: String, schedule: ItemSchedule, isPinned: Bool) {
+    public init(id: UUID, title: String, schedule: ItemSchedule, isPinned: Bool, priority: ItemPriority = .none) {
         self.id = id
         self.title = title
         self.schedule = schedule
         self.isPinned = isPinned
+        self.priority = priority
     }
 }
 
 /// Abschnitte der Übersicht „Zeit“, in dieser Reihenfolge.
+///
+/// „Ohne Termin“ steht gleich nach „Heute“: Diese Aufgaben gehen jederzeit und gingen am Ende unter,
+/// sobald viele Kalendertermine davor stehen.
 public enum OverviewSectionKind: String, CaseIterable, Sendable {
     /// Gerade angelegt – bleibt oben, bis die Ansicht gewechselt wird.
     case fresh
-    case pinned, overdue, today, tomorrow, week, month, later, unscheduled, past, completed
+    case pinned, overdue, today, unscheduled, tomorrow, week, month, later, past, completed
 
     public var title: String {
         switch self {
@@ -47,6 +53,19 @@ public struct OverviewGroup: Identifiable, Sendable, Equatable {
         self.kind = kind
         self.ids = ids
     }
+
+    /// So viele Aufgaben ohne Termin sind zu sehen, solange der Abschnitt zugeklappt ist.
+    public static let undatedLimit = 4
+
+    /// Sichtbarer Teil. Nur „Ohne Termin“ lässt sich zuklappen, damit „Morgen“ und alles Weitere in Reichweite bleibt.
+    public func visibleIDs(isExpanded: Bool) -> [UUID] {
+        isExpanded || !isCollapsible ? ids : Array(ids.prefix(Self.undatedLimit))
+    }
+
+    /// Für einen einzigen weiteren Eintrag lohnt sich das Zuklappen nicht.
+    public var isCollapsible: Bool { kind == .unscheduled && ids.count > Self.undatedLimit + 1 }
+
+    public var hiddenCount: Int { isCollapsible ? ids.count - Self.undatedLimit : 0 }
 }
 
 /// Zahlen für die Kacheln der Ansicht „Listen“.
@@ -85,6 +104,12 @@ public enum OverviewPlanner {
     private static func ascending(_ lhs: Row, _ rhs: Row) -> Bool {
         if lhs.due != rhs.due { return lhs.due < rhs.due }
         return lhs.entry.title.localizedCaseInsensitiveCompare(rhs.entry.title) == .orderedAscending
+    }
+
+    /// Ohne Termin: Wichtiges zuerst, dann das Neueste.
+    private static func undated(_ lhs: Row, _ rhs: Row) -> Bool {
+        if lhs.entry.priority != rhs.entry.priority { return lhs.entry.priority.rawValue > rhs.entry.priority.rawValue }
+        return lhs.entry.schedule.createdAt > rhs.entry.schedule.createdAt
     }
 
     /// Gruppen nach Dringlichkeit. Frisch angelegte Einträge stehen ganz oben, neueste zuerst.
@@ -127,7 +152,7 @@ public enum OverviewPlanner {
             case .past:
                 list.sort { ascending($1, $0) }
             case .unscheduled:
-                list.sort { $0.entry.schedule.createdAt > $1.entry.schedule.createdAt }
+                list.sort(by: undated)
             case .completed:
                 list.sort { ($0.entry.schedule.completedAt ?? .distantPast) > ($1.entry.schedule.completedAt ?? .distantPast) }
             default:
@@ -137,16 +162,17 @@ public enum OverviewPlanner {
         }
     }
 
-    /// Eine einzige Liste mit allem: Überfälliges und Kommendes nach Termin, dann ohne Termin, Vergangenes, Erledigtes.
+    /// Eine einzige Liste mit allem: Überfälliges und Heutiges, dann ohne Termin, Kommendes, Vergangenes, Erledigtes.
     public static func flat(
         _ entries: [OverviewEntry], fresh: [UUID] = [], now: Date, calendar: Calendar, showCompleted: Bool
     ) -> [UUID] {
         func rank(_ state: DueState) -> Int {
             switch state {
-            case .overdue, .today, .upcoming: return 0
+            case .overdue, .today: return 0
             case .unscheduled: return 1
-            case .past: return 2
-            case .completed: return 3
+            case .upcoming: return 2
+            case .past: return 3
+            case .completed: return 4
             }
         }
         let freshIDs = fresh.reversed().filter { id in entries.contains { $0.id == id } }
@@ -160,7 +186,7 @@ public enum OverviewPlanner {
                 case .past: return ascending(rhs, lhs)
                 case .completed:
                     return (lhs.entry.schedule.completedAt ?? .distantPast) > (rhs.entry.schedule.completedAt ?? .distantPast)
-                case .unscheduled: return lhs.entry.schedule.createdAt > rhs.entry.schedule.createdAt
+                case .unscheduled: return undated(lhs, rhs)
                 default: return ascending(lhs, rhs)
                 }
             }

@@ -10,7 +10,7 @@ Abschnitt [Den Namen ändern](#den-namen-ändern).
 
 **Stand:** Version 1.0 ist seit dem 21. Dezember 2026 [im App Store](https://apps.apple.com/de/app/restzeit-t/id6848832170)
 (dort als „Restzeit T-“). Version 1.1 entsteht im Zweig `version-1.1`. Ihre Kernlogik
-(Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 116 Unit-Tests abgesichert. App,
+(Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 118 Unit-Tests abgesichert. App,
 Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 
 ---
@@ -44,6 +44,8 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 **Überblick und Auswertung**
 - Übersicht in drei Ansichten: *Zeit* (nach Dringlichkeit), *Listen* (Kacheln und eigene Listen wie in der App
   Erinnerungen) und *Alles* (Aufgaben und Ereignisse in einer einzigen Liste), mit Suche und Filter.
+- Aufgaben ohne Termin stehen gleich nach „Heute“, Wichtiges und Neues zuerst. Ab sechs sind vier zu sehen, der Rest
+  klappt auf Wunsch auf. So gehen sie auch unter vielen Kalenderterminen nicht verloren.
 - Monatskalender mit eigenen Terminen und denen aus den verbundenen iOS-Kalendern.
 - Statistik für Woche, Monat und Jahr: Pünktlichkeit, Erledigtes im Verlauf, was in den nächsten Wochen ansteht.
 - Liste als **PDF** (Menü „Mehr“ in Übersicht und Listen).
@@ -55,9 +57,10 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 
 **Aussehen**
 - Vier Farbthemen (Marine, Tanne, Pflaume, Graphit), hell und dunkel. App-Symbol zur Wahl: Treppe, Uhr oder Schlange.
-- Privat und Arbeit lassen sich trennen. „Arbeit“ zeigt die Einträge als schlichte Tabelle.
+- Privat und Arbeit lassen sich trennen und oben in der Übersicht umschalten. „Arbeit“ hat eigene Farben, der Aufbau ist
+  derselbe.
 - Deutsch und Englisch, umschaltbar in den Einstellungen.
-- „Hannahconda Beta“: Spielmodus mit Punkten und selbst festgelegten Belohnungen (*Einstellungen → Über Takt*, dort
+- „Hannahconda Beta“: Spielmodus in Pink oder Marine, mit Punkten und eigenen Belohnungen (*Einstellungen → Über Takt*, dort
   steht ein kleiner Tipp). Der Name erscheint nur beim Freischalten und am Schalter in den Einstellungen.
 
 **Widgets** für Home-Bildschirm und Sperrbildschirm, Aufgaben lassen sich direkt im Widget abhaken.
