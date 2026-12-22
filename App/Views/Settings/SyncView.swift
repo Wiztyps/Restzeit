@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 import UIKit
 
-/// Auswahl der Kalender und Erinnerungslisten für den Abgleich.
+/// Verbindung mit Kalender und Erinnerungen: ein Schalter für alles, darunter die Feinauswahl.
 struct SyncView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.theme) private var theme
@@ -14,19 +14,28 @@ struct SyncView: View {
     @AppStorage(SettingsKey.mirrorReminders, store: AppGroup.defaults) private var alsoNotify = false
     @AppStorage(SettingsKey.mirrorDays, store: AppGroup.defaults) private var days = 180
 
+    @State private var isConnecting = false
+    @State private var wasDenied = false
+    @State private var switchingOff: SwitchOff?
+
+    /// Beim Abschalten: Was soll mit den übernommenen Einträgen passieren?
+    private struct SwitchOff: Identifiable {
+        /// `nil` = alles.
+        var info: CalendarImportService.CalendarInfo?
+        var kind: MirrorKind = .event
+        var mode: MirrorMode?
+        var count: Int
+        var id: String { info?.id ?? "alles" }
+    }
+
     var body: some View {
         Form {
             Group {
-                Section {
-                    Text(L("Verbundene Listen bleiben auf beiden Seiten gleich: Was du hier anlegst, änderst oder abhakst, ändert sich auch in Kalender und Erinnerungen, und umgekehrt.",
-                           "Connected lists stay the same on both sides: whatever you add, change or check off here also changes in Calendar and Reminders, and the other way round."))
-                        .font(.subheadline)
-                        .foregroundStyle(theme.ink)
-                }
+                automaticSection
                 if mirror.isConfigured { statusSection }
                 remindersSection
                 calendarSection
-                if mirror.links.contains(where: { $0.kind == .event }) || mirror.isConfigured { optionsSection }
+                if !mirror.links.isEmpty { optionsSection }
             }
             .themedRows()
         }
@@ -36,6 +45,86 @@ struct SyncView: View {
         .onAppear { access.refreshStatus() }
         .onChange(of: scenePhase) { access.refreshStatus() }
         .onChange(of: days) { DataCoordinator.shared.dataChanged() }
+        .confirmationDialog(
+            L("Übernommene Einträge entfernen?", "Remove the added entries?"),
+            isPresented: Binding(get: { switchingOff != nil }, set: { if !$0 { switchingOff = nil } }),
+            titleVisibility: .visible,
+            presenting: switchingOff
+        ) { choice in
+            Button(L("Aus \(AppInfo.name) entfernen", "Remove from \(AppInfo.name)"), role: .destructive) { switchOff(choice, removing: true) }
+            Button(L("Behalten", "Keep")) { switchOff(choice, removing: false) }
+        } message: { choice in
+            Text(L("\(AppText.entries(choice.count)) kamen von dort. In Kalender und Erinnerungen bleibt alles, wie es ist.",
+                   "\(AppText.entries(choice.count)) came from there. Everything stays as it is in Calendar and Reminders."))
+        }
+    }
+
+    // MARK: Automatik
+
+    private var automaticSection: some View {
+        Section {
+            HStack(spacing: 12) {
+                Toggle(isOn: automaticBinding) {
+                    SettingsText(L("Automatisch verbinden", "Connect automatically"),
+                                 detail: L("Immer auf demselben Stand, in beide Richtungen", "Always up to date, both ways"))
+                }
+                .disabled(isConnecting)
+                if isConnecting { ProgressView() }
+            }
+            if wasDenied || (mirror.isAutomatic && !(access.hasEventAccess && access.hasReminderAccess)) {
+                MissingAccess(missesEvents: !access.hasEventAccess, missesReminders: !access.hasReminderAccess)
+            }
+        } footer: {
+            Text(L("Deine Aufgaben stehen auch in Erinnerungen und deine Ereignisse im Kalender, jeweils unter „\(AppInfo.name)“. Der Apple Kalender zeigt beides an. Neue Termine und Erinnerungen von dort erscheinen hier von selbst.",
+                   "Your tasks also appear in Reminders and your events in Calendar, both under “\(AppInfo.name)”. Apple's Calendar shows both. New events and reminders from there appear here by themselves."))
+        }
+    }
+
+    private var automaticBinding: Binding<Bool> {
+        Binding(
+            get: { MainActor.assumeIsolated { mirror.isAutomatic || isConnecting } },
+            set: { isOn in
+                MainActor.assumeIsolated {
+                    if isOn { connect() } else { askBeforeDisconnecting() }
+                }
+            }
+        )
+    }
+
+    private func connect() {
+        isConnecting = true
+        Task {
+            wasDenied = !(await mirror.connectEverything(context: context))
+            isConnecting = false
+        }
+    }
+
+    private func askBeforeDisconnecting() {
+        let count = mirror.importedCount()
+        if count > 0 {
+            switchingOff = SwitchOff(count: count)
+        } else {
+            mirror.disconnectEverything(removingImported: false, context: context)
+        }
+    }
+
+    private func switchOff(_ choice: SwitchOff, removing: Bool) {
+        if let info = choice.info {
+            mirror.setMode(choice.mode, for: info, kind: choice.kind, removingImported: removing, context: context)
+        } else {
+            mirror.disconnectEverything(removingImported: removing, context: context)
+        }
+        switchingOff = nil
+    }
+
+    /// Schaltet um oder fragt vorher nach, wenn Einträge aus diesem Kalender in Restzeit stehen.
+    private func change(_ info: CalendarImportService.CalendarInfo, kind: MirrorKind, to mode: MirrorMode?) {
+        let count = mirror.importedCount(from: info.id)
+        if mode != .mirror && count > 0 {
+            switchingOff = SwitchOff(info: info, kind: kind, mode: mode, count: count)
+        } else {
+            mirror.setMode(mode, for: info, kind: kind, context: context)
+        }
     }
 
     // MARK: Stand
@@ -54,7 +143,7 @@ struct SyncView: View {
                     ProgressView()
                 } else {
                     Button(L("Jetzt abgleichen", "Sync now")) {
-                        Task { await mirror.sync(context: context) }
+                        Task { await mirror.sync(context: context, refreshingAccounts: true) }
                     }
                     .buttonStyle(.borderless)
                 }
@@ -65,8 +154,8 @@ struct SyncView: View {
                     .foregroundStyle(theme.over)
             }
         } footer: {
-            Text(L("Abgeglichen wird beim Öffnen der App, sofort bei Änderungen, solange sie offen ist, und gelegentlich im Hintergrund. Den Zeitpunkt im Hintergrund bestimmt iOS.",
-                   "Syncing happens when you open the app, immediately on changes while it is open, and occasionally in the background. iOS decides when that is."))
+            Text(L("Aktualisiert wird von selbst: beim Öffnen, bei jeder Änderung und von Zeit zu Zeit im Hintergrund. Den Zeitpunkt im Hintergrund bestimmt iOS.",
+                   "Updates happen by themselves: when you open the app, on every change and from time to time in the background. iOS decides when that is."))
         }
     }
 
@@ -76,13 +165,13 @@ struct SyncView: View {
     private var remindersSection: some View {
         Section {
             if access.hasReminderAccess {
-                let lists = access.calendars(for: .reminder)
+                let lists = access.calendars(for: .reminder).filter { !mirror.isHome($0.id) }
                 if lists.isEmpty { Text(L("Keine Listen gefunden.", "No lists found.")).foregroundStyle(theme.ink2) }
                 ForEach(lists) { info in
                     Toggle(isOn: reminderBinding(info)) { ContainerLabel(info: info) }
                 }
             } else {
-                AccessRow(isDenied: access.reminderStatus != .notDetermined, title: L("Zugriff auf Erinnerungen erlauben", "Allow access to Reminders")) {
+                AccessRow(isDenied: access.reminderStatus != .notDetermined, title: L("Nur Erinnerungen verbinden", "Connect Reminders only")) {
                     await access.requestReminderAccess()
                 }
             }
@@ -90,18 +179,16 @@ struct SyncView: View {
             SectionTitle(title: L("Erinnerungen", "Reminders"))
         } footer: {
             if access.hasReminderAccess {
-                Text(L("Jede eingeschaltete Liste erscheint in Restzeit als eigene Liste.", "Every list you turn on appears as its own list in Restzeit."))
+                Text(L("Jede eingeschaltete Liste erscheint in \(AppInfo.name) als eigene Liste.", "Every list you turn on appears as its own list in \(AppInfo.name)."))
             }
         }
     }
 
     private func reminderBinding(_ info: CalendarImportService.CalendarInfo) -> Binding<Bool> {
-        let mirror = self.mirror
-        let context = self.context
-        return Binding(
+        Binding(
             get: { MainActor.assumeIsolated { mirror.link(for: info.id)?.mode == .mirror } },
             set: { isOn in
-                MainActor.assumeIsolated { mirror.setMode(isOn ? .mirror : nil, for: info, kind: .reminder, context: context) }
+                MainActor.assumeIsolated { change(info, kind: .reminder, to: isOn ? .mirror : nil) }
             }
         )
     }
@@ -111,7 +198,7 @@ struct SyncView: View {
     @ViewBuilder
     private var calendarSection: some View {
         if access.hasEventAccess {
-            let calendars = access.calendars(for: .event)
+            let calendars = access.calendars(for: .event).filter { !mirror.isHome($0.id) }
             let groups = Dictionary(grouping: calendars, by: \.sourceTitle).sorted { $0.key < $1.key }
             ForEach(groups, id: \.key) { group in
                 Section {
@@ -120,14 +207,14 @@ struct SyncView: View {
                     SectionTitle(title: L("Kalender", "Calendars") + " · " + group.key)
                 } footer: {
                     if group.key == groups.last?.key {
-                        Text(L("„Nur anzeigen“ blendet Termine im Kalender der App ein, ohne Einträge anzulegen. „Abgleichen“ macht aus ihnen Einträge mit Restzeit. Abgehakte Termine bekommen im Kalender ein ✓ vor den Titel, weil iOS dort kein Abhaken kennt.",
-                               "“Show only” displays events in the app's calendar without creating entries. “Sync” turns them into entries with a countdown. Events you check off get a ✓ before their title, because iOS has no checkmark for events."))
+                        Text(L("„Nur anzeigen“ blendet Termine im Monatskalender ein, ohne Einträge anzulegen. „Abgleichen“ macht aus ihnen Einträge mit Countdown. Abgehakte Termine bekommen im Kalender ein ✓ vor den Titel, weil iOS dort kein Abhaken kennt.",
+                               "“Show only” displays events in the month calendar without creating entries. “Sync” turns them into entries with a countdown. Events you check off get a ✓ before their title, because iOS has no checkmark for events."))
                     }
                 }
             }
         } else {
             Section {
-                AccessRow(isDenied: access.eventStatus != .notDetermined, title: L("Zugriff auf Kalender erlauben", "Allow access to Calendar")) {
+                AccessRow(isDenied: access.eventStatus != .notDetermined, title: L("Nur Kalender verbinden", "Connect Calendar only")) {
                     await access.requestEventAccess()
                 }
             } header: {
@@ -157,7 +244,7 @@ struct SyncView: View {
 
     private func choice(_ mode: MirrorMode?, _ title: String, info: CalendarImportService.CalendarInfo, current: MirrorMode?) -> some View {
         Button {
-            mirror.setMode(mode, for: info, kind: .event, context: context)
+            change(info, kind: .event, to: mode)
         } label: {
             if mode == current { Label(title, systemImage: "checkmark") } else { Text(title) }
         }
@@ -182,12 +269,12 @@ struct SyncView: View {
                 Text(L("1 Jahr voraus", "1 year ahead")).tag(365)
             }
             Toggle(isOn: $alsoNotify) {
-                SettingsText(L("Zusätzlich von Restzeit erinnern lassen", "Also let Restzeit notify me"),
-                             detail: L("Aus heißt: Kalender und Erinnerungen melden sich selbst.", "Off means: Calendar and Reminders notify you themselves."))
+                SettingsText(L("Auch an Übernommenes erinnern", "Also notify me about added entries"),
+                             detail: L("Aus heißt: Das übernehmen Kalender und Erinnerungen.", "Off means: Calendar and Reminders take care of that."))
             }
         } footer: {
-            Text(L("Gilt für neu übernommene Einträge. Abgelaufene Kalendertermine verschwinden am nächsten Tag aus Restzeit, im Kalender bleiben sie stehen.",
-                   "Applies to newly added entries. Past calendar events disappear from Restzeit the next day; they stay in your calendar."))
+            Text(L("Gilt für neu übernommene Einträge. An deine eigenen Einträge erinnert immer \(AppInfo.name). Abgelaufene Termine aus anderen Kalendern verschwinden am nächsten Tag aus \(AppInfo.name), im Kalender bleiben sie stehen.",
+                   "Applies to newly added entries. \(AppInfo.name) always notifies you about your own entries. Past events from other calendars disappear from \(AppInfo.name) the next day; they stay in your calendar."))
         }
     }
 }
@@ -207,25 +294,49 @@ private struct ContainerLabel: View {
     }
 }
 
-/// Bittet um Zugriff oder führt zu den iOS-Einstellungen, falls er abgelehnt wurde.
-private struct AccessRow: View {
+/// Weg zu den iOS-Einstellungen, wenn ein Zugriff fehlt.
+struct MissingAccess: View {
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
+    var missesEvents = true
+    var missesReminders = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(theme.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(L("iOS-Einstellungen öffnen", "Open iOS Settings")) {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            .buttonStyle(.borderless)
+        }
+    }
+
+    private var message: String {
+        switch (missesEvents, missesReminders) {
+        case (true, false):
+            return L("Der Zugriff auf den Kalender fehlt. Erlaube dort „Voller Zugriff“.", "Access to Calendar is missing. Choose “Full Access” there.")
+        case (false, true):
+            return L("Der Zugriff auf Erinnerungen fehlt. Deine Aufgaben stehen so lange mit im Kalender.",
+                     "Access to Reminders is missing. Until then, your tasks are kept in the calendar.")
+        default:
+            return L("\(AppInfo.name) hat keinen Zugriff auf Kalender und Erinnerungen. Erlaube dort jeweils den vollen Zugriff.",
+                     "\(AppInfo.name) has no access to Calendar and Reminders. Allow full access for both there.")
+        }
+    }
+}
+
+/// Bittet um einen einzelnen Zugriff oder führt zu den iOS-Einstellungen, falls er abgelehnt wurde.
+private struct AccessRow: View {
     let isDenied: Bool
     let title: String
     let request: () async -> Void
 
     var body: some View {
         if isDenied {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L("Restzeit hat keinen Zugriff. Für den Abgleich braucht die App den vollen Zugriff.",
-                       "Restzeit has no access. Syncing requires full access."))
-                    .font(.footnote)
-                    .foregroundStyle(theme.ink2)
-                Button(L("iOS-Einstellungen öffnen", "Open iOS Settings")) {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                }
-            }
+            MissingAccess()
         } else {
             Button(title) { Task { await request() } }
         }

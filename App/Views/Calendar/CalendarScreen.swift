@@ -29,7 +29,7 @@ struct CalendarScreen: View {
     @State private var month: Date = .now
     @State private var selectedDay: Date = AppFormat.calendar.startOfDay(for: .now)
     @State private var editingItem: CountdownItem?
-    /// Termine aus Kalendern, die nur angezeigt werden (Einstellungen → Kalender und Erinnerungen).
+    /// Termine aus verbundenen Kalendern, die keinen eigenen Eintrag haben.
     @State private var overlay: [OverlayEvent] = []
 
     private var calendar: Calendar { AppFormat.calendar }
@@ -58,7 +58,7 @@ struct CalendarScreen: View {
         let grid = MonthGrid(month: month, calendar: calendar)
         let visible = items
         let entries = entriesByDay(visible, in: grid.interval, now: now)
-        let events = overlayByDay
+        let events = overlayByDay(without: entries)
         let day = calendar.startOfDay(for: selectedDay)
         return List {
             Group {
@@ -84,6 +84,7 @@ struct CalendarScreen: View {
         .listSectionSpacing(12)
         .contentMargins(.horizontal, 16, for: .scrollContent)
         .themedList()
+        .pullToSync()
     }
 
     @ToolbarContentBuilder
@@ -208,14 +209,16 @@ struct CalendarScreen: View {
         return result
     }
 
-    private var overlayByDay: [Date: [OverlayEvent]] {
+    /// Was am selben Tag schon als Eintrag dasteht, erscheint nicht noch einmal.
+    private func overlayByDay(without entries: [Date: [DayEntry]]) -> [Date: [OverlayEvent]] {
         var result: [Date: [OverlayEvent]] = [:]
         for event in overlay {
             var day = calendar.startOfDay(for: event.start)
             let last = calendar.startOfDay(for: max(event.start, event.end.addingTimeInterval(-1)))
             var count = 0
             while day <= last && count < 62 {
-                result[day, default: []].append(event)
+                let isEntry = entries[day]?.contains { $0.item.sourceIdentifier == event.key } ?? false
+                if !isEntry { result[day, default: []].append(event) }
                 guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
                 day = next
                 count += 1

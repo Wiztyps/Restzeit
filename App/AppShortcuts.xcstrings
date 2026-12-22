@@ -80,7 +80,7 @@
             "state" : "translated",
             "values" : [
               "Was steht an in ${applicationName}",
-              "Zeige meine Restzeiten in ${applicationName}",
+              "Zeige meine Termine in ${applicationName}",
               "${applicationName} Übersicht"
             ]
           }

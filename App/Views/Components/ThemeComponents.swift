@@ -25,7 +25,22 @@ private struct ThemedRowsModifier: ViewModifier {
     }
 }
 
+/// Nach unten ziehen gleicht sofort ab. Ohne verbundenen Kalender gibt es nichts zu holen.
+private struct PullToSyncModifier: ViewModifier {
+    @Environment(MirrorService.self) private var mirror
+
+    func body(content: Content) -> some View {
+        if mirror.isConfigured {
+            content.refreshable { await DataCoordinator.shared.refreshNow() }
+        } else {
+            content
+        }
+    }
+}
+
 extension View {
+    func pullToSync() -> some View { modifier(PullToSyncModifier()) }
+
     /// Auf eine `List` oder `Form`.
     func themedList() -> some View { modifier(ThemedListModifier()) }
 

@@ -9,8 +9,9 @@ struct OnboardingView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.theme) private var theme
-    @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toasts
+    @Environment(MirrorService.self) private var mirror
+    @AppStorage(SettingsKey.connectOffered, store: AppGroup.defaults) private var connectOffered = false
     @State private var page = 0
     /// Lage der Kugel im Logo; sie hüpft zur Begrüßung eine Stufe hinunter.
     @State private var ball = 0.0
@@ -18,6 +19,8 @@ struct OnboardingView: View {
     @State private var errorMessage = ""
     @State private var showError = false
     @State private var notificationsAsked = false
+    @State private var isConnecting = false
+    @State private var wasDenied = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -60,7 +63,7 @@ struct OnboardingView: View {
         VStack(spacing: 30) {
             LogoView(position: ball, size: 120)
             VStack(spacing: 8) {
-                Text(L("Willkommen bei Restzeit", "Welcome to Restzeit"))
+                Text(L("Willkommen bei \(AppInfo.name)", "Welcome to \(AppInfo.name)"))
                     .font(.largeTitle.weight(.bold))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(theme.ink)
@@ -72,7 +75,7 @@ struct OnboardingView: View {
                 point("checkmark.circle", L("Nichts geht verloren", "Nothing gets lost"),
                       L("Was du nicht schaffst, bleibt offen, bis du es erledigst.", "Whatever you don't finish stays open until you do."))
                 point("arrow.triangle.2.circlepath", L("Verbunden", "Connected"),
-                      L("Kalender und Erinnerungen laufen auf Wunsch in beide Richtungen mit.", "Calendar and Reminders can stay in sync both ways."))
+                      L("Einmal verbunden, laufen Kalender und Erinnerungen in beide Richtungen mit.", "Once connected, Calendar and Reminders stay in sync both ways."))
                 point("mic", L("Schnell notiert", "Quickly noted"),
                       L("Tippe oder sprich „Zahnarzt am 5. Januar um 10“, den Rest erkennt die App.", "Type or say “dentist on January 5 at 10”, the app works out the rest."))
             }
@@ -97,42 +100,40 @@ struct OnboardingView: View {
 
     private var start: some View {
         VStack(spacing: 24) {
-            Text(L("Womit möchtest du beginnen?", "How would you like to start?"))
+            Text(L("Gleich geht es los", "Almost ready"))
                 .font(.title.weight(.bold))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(theme.ink)
-            Button {
-                Task {
-                    await NotificationService.shared.requestAuthorization()
-                    notificationsAsked = true
-                }
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: notificationsAsked ? "checkmark.circle.fill" : "bell.badge")
-                        .foregroundStyle(notificationsAsked ? theme.good : theme.accent)
-                    Text(notificationsAsked ? L("Mitteilungen eingerichtet", "Notifications set up") : L("Mitteilungen erlauben", "Allow notifications"))
-                        .foregroundStyle(theme.ink)
-                    Spacer()
-                }
-                .font(.body.weight(.medium))
-                .padding(16)
-                .background(theme.card, in: RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .disabled(notificationsAsked)
             VStack(spacing: 10) {
-                Button(L("Mit Beispielen starten", "Start with examples")) {
+                setupRow(
+                    "arrow.triangle.2.circlepath", isDone: mirror.isConfigured, isBusy: isConnecting,
+                    title: mirror.isConfigured ? L("Kalender und Erinnerungen verbunden", "Calendar and Reminders connected")
+                        : L("Mit Kalender und Erinnerungen verbinden", "Connect to Calendar and Reminders"),
+                    detail: L("Einträge erscheinen auf beiden Seiten von selbst.", "Entries appear on both sides by themselves."),
+                    action: connect
+                )
+                if wasDenied { MissingAccess().padding(.horizontal, 6) }
+                setupRow(
+                    "bell.badge", isDone: notificationsAsked, isBusy: false,
+                    title: notificationsAsked ? L("Mitteilungen eingerichtet", "Notifications set up") : L("Mitteilungen einschalten", "Turn on notifications"),
+                    detail: L("Rechtzeitig vor Terminen und wenn etwas überfällig ist.", "In good time before dates and when something is overdue.")
+                ) {
+                    Task {
+                        await NotificationService.shared.requestAuthorization()
+                        notificationsAsked = true
+                    }
+                }
+            }
+            VStack(spacing: 6) {
+                Button(L("Loslegen", "Get started"), action: finish)
+                    .buttonStyle(MainButtonStyle())
+                secondary(L("Mit Beispielen starten", "Start with examples")) {
                     SampleData.insert(into: context)
-                    onFinish()
+                    finish()
                 }
-                .buttonStyle(MainButtonStyle())
-                secondary(L("Kalender und Erinnerungen verbinden", "Connect Calendar and Reminders")) {
-                    onFinish()
-                    router.openSettings(.sync)
-                }
-                secondary(L("Leer starten", "Start empty"), action: onFinish)
                 secondary(L("Aus Sicherung wiederherstellen", "Restore from backup")) { showRestorePicker = true }
             }
+            .disabled(isConnecting)
             if DataStack.isCloudSyncActive {
                 Text(L("Mit iCloud erscheinen Einträge von deinen anderen Geräten von selbst.", "With iCloud, entries from your other devices appear by themselves."))
                     .font(.footnote)
@@ -140,6 +141,44 @@ struct OnboardingView: View {
                     .multilineTextAlignment(.center)
             }
         }
+    }
+
+    private func setupRow(
+        _ symbol: String, isDone: Bool, isBusy: Bool, title: String, detail: String, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: isDone ? "checkmark.circle.fill" : symbol)
+                    .font(.title3)
+                    .foregroundStyle(isDone ? theme.good : theme.accent)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.body.weight(.semibold)).foregroundStyle(theme.ink)
+                    Text(detail).font(.footnote).foregroundStyle(theme.ink2)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if isBusy { ProgressView() }
+            }
+            .padding(16)
+            .background(theme.card, in: RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .disabled(isDone || isBusy)
+    }
+
+    private func connect() {
+        isConnecting = true
+        Task {
+            wasDenied = !(await mirror.connectEverything(context: context))
+            isConnecting = false
+        }
+    }
+
+    /// Wer hier nicht verbindet, wird nicht gleich noch einmal gefragt.
+    private func finish() {
+        connectOffered = true
+        onFinish()
     }
 
     private func secondary(_ title: String, action: @escaping () -> Void) -> some View {
@@ -158,6 +197,6 @@ struct OnboardingView: View {
         let plan = BackupService.restore(archive, mode: .merge, context: context)
         let count = plan.itemsToInsert.count + plan.itemsToUpdate.count
         toasts.show(L("\(AppText.entries(count)) wiederhergestellt", "\(AppText.entries(count)) restored"), systemImage: "arrow.down.doc.fill")
-        onFinish()
+        finish()
     }
 }

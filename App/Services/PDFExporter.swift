@@ -29,7 +29,7 @@ enum PDFExporter {
         let format = UIGraphicsPDFRendererFormat()
         format.documentInfo = [
             kCGPDFContextTitle as String: title,
-            kCGPDFContextCreator as String: "Restzeit"
+            kCGPDFContextCreator as String: AppInfo.name
         ]
         let renderer = UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: Page.size), format: format)
         let pages = layout(title: title, sections: sections, options: options, now: now)
@@ -113,7 +113,7 @@ enum PDFExporter {
         return pages
     }
 
-    /// Eine Zeile: Kästchen, Titel mit Angaben, Termin, Restzeit.
+    /// Eine Zeile: Kästchen, Titel mit Angaben, Termin, verbleibende Zeit.
     @MainActor
     private struct Row {
         let title: NSAttributedString
@@ -197,7 +197,7 @@ enum PDFExporter {
     }
 
     private static func footer(page: Int, of count: Int, now: Date) {
-        let left = text("Restzeit", font: .systemFont(ofSize: 9, weight: .medium), color: gray)
+        let left = text(AppInfo.name, font: .systemFont(ofSize: 9, weight: .medium), color: gray)
         let right = text(
             L("Seite \(page) von \(count)", "Page \(page) of \(count)"),
             font: .monospacedDigitSystemFont(ofSize: 9, weight: .regular), color: gray, alignment: .right
@@ -221,13 +221,13 @@ enum PDFExporter {
         return string.boundingRect(with: size, options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height.rounded(.up)
     }
 
-    /// „Restzeit-Haushalt-2026-12-22.pdf“ – ohne Zeichen, die Dateinamen stören.
+    /// „Takt-Haushalt-2026-12-22.pdf“ – ohne Zeichen, die Dateinamen stören.
     private static func fileName(title: String, now: Date) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: " -_"))
         let clean = String(title.unicodeScalars.filter { allowed.contains($0) }.map(Character.init)).trimmingCharacters(in: .whitespaces)
         let c = AppFormat.calendar.dateComponents([.year, .month, .day], from: now)
         let day = String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
-        let name = clean.isEmpty || clean == "Restzeit" ? "Restzeit" : "Restzeit \(clean)"
+        let name = clean.isEmpty || clean == AppInfo.name ? AppInfo.name : "\(AppInfo.name) \(clean)"
         return "\(name) \(day).pdf".replacingOccurrences(of: " ", with: "-")
     }
 }

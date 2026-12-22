@@ -84,7 +84,7 @@ struct CountdownWidget: Widget {
             CountdownWidgetView(entry: entry)
         }
         .configurationDisplayName("Countdown")
-        .description("Ein Eintrag mit seiner Restzeit. Aufgaben kannst du direkt abhaken.")
+        .description("Ein Eintrag und die Tage, die noch bleiben. Aufgaben kannst du direkt abhaken.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -123,7 +123,7 @@ struct CountdownWidgetView: View {
         case .systemMedium:
             MediumCountdownView(info: info, category: category)
         default:
-            SmallCountdownView(info: info)
+            SmallCountdownView(info: info, category: category)
         }
     }
 }
@@ -133,17 +133,25 @@ struct CountdownWidgetView: View {
 private struct SmallCountdownView: View {
     @Environment(\.theme) private var theme
     let info: CountdownInfo
+    let category: WidgetCategory?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            WidgetMark(item: info.item, size: 28)
-            Spacer(minLength: 4)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                WidgetMark(item: info.item, size: 18)
+                Text(category?.name ?? AppText.kindName(info.item.schedule.kind))
+                    .font(.caption)
+                    .foregroundStyle(theme.ink2)
+                    .lineLimit(1)
+            }
             Text(info.item.title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(theme.ink)
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
-            CountdownValueView(info: info, valueSize: 36)
+                .padding(.top, 6)
+            Spacer(minLength: 2)
+            CountdownValueView(info: info, valueSize: 38)
             if !info.dateText.isEmpty {
                 Text(info.dateText)
                     .font(.caption)
@@ -163,31 +171,34 @@ private struct MediumCountdownView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 10) {
-                WidgetMark(item: info.item, size: 28)
+                WidgetMark(item: info.item, size: 20)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(info.item.title)
                         .font(.headline)
                         .foregroundStyle(theme.ink)
-                        .lineLimit(2)
-                    Text(details)
-                        .font(.footnote)
-                        .foregroundStyle(theme.ink2)
                         .lineLimit(1)
+                    if !details.isEmpty {
+                        Text(details)
+                            .font(.footnote)
+                            .foregroundStyle(theme.ink2)
+                            .lineLimit(1)
+                    }
                 }
-                Spacer(minLength: 0)
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
             HStack(alignment: .lastTextBaseline) {
                 CountdownValueView(info: info, valueSize: 44)
                 Spacer(minLength: 8)
                 Text(info.dateText)
-                    .font(.subheadline)
+                    .font(.footnote)
                     .foregroundStyle(theme.ink2)
                     .lineLimit(1)
             }
-            if let progress = info.progress, info.state != .past {
-                WidgetBar(fraction: 1 - progress, color: Color.list(info.item.colorHex), track: theme.fill)
-                    .padding(.top, 6)
+            if info.state != .past && info.state != .unscheduled {
+                TimeScaleView(scale: info.scale(limit: 60), color: theme.accent)
+                    .widgetAccentable()
+                    .frame(height: 15)
+                    .padding(.top, 8)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -195,29 +206,6 @@ private struct MediumCountdownView: View {
 
     private var details: String {
         [category?.name, info.ruleText].compactMap { $0 }.joined(separator: " · ")
-    }
-}
-
-/// Leiste, die mit der Restzeit kürzer wird.
-struct WidgetBar: View {
-    let fraction: Double
-    let color: Color
-    let track: Color
-    var height: CGFloat = 6
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(track)
-                Capsule().fill(color)
-                    .frame(width: max(height, proxy.size.width * min(1, max(0, fraction))))
-                    .widgetAccentable()
-            }
-        }
-        .frame(height: height)
-        .accessibilityElement()
-        .accessibilityLabel(L("Restliche Zeit", "Time left"))
-        .accessibilityValue("\(Int((min(1, max(0, fraction)) * 100).rounded())) %")
     }
 }
 

@@ -136,18 +136,46 @@ struct CountdownInfo {
         state == .today && !item.schedule.isAllDay ? AppFormat.dates.time(due) : badge.value
     }
 
-    /// „24. Dez.“ für die Datumsspalte. Heute steht dort nichts, das sagt schon der Wert daneben.
-    var columnDate: String {
-        item.schedule.hasDueDate && dayDelta != 0 ? AppFormat.compactDate(due) : ""
+    /// Linke Spalte in Listen, das Wann: „17:00“, „Do. 24.“ in den nächsten Tagen, sonst „31. Dez.“.
+    var when: String {
+        guard item.schedule.hasDueDate else { return "–" }
+        if dayDelta == 0 && !item.schedule.isAllDay { return AppFormat.dates.time(due) }
+        return (0...6).contains(dayDelta) ? AppFormat.weekdayAndDay(due) : AppFormat.compactDate(due)
+    }
+
+    /// Rechte Spalte, das Wie-lange-noch: „Heute“, „Morgen“, „12 Tage“, „−3 Tage“.
+    var remaining: CountdownBadgeText {
+        if state == .unscheduled { return CountdownBadgeText(value: "", unit: "") }
+        if dayDelta == 0 { return CountdownBadgeText(value: L("Heute", "Today"), unit: "") }
+        return state == .upcoming && dayDelta == 1 ? CountdownBadgeText(value: L("Morgen", "Tomorrow"), unit: "") : badge
+    }
+
+    /// Beides in einer kurzen Zeile für das kleine Widget: „3 Tage überfällig“, „Heute, 17:00“, „In 2 Tagen“.
+    var line: String {
+        let time = item.schedule.isAllDay ? "" : ", " + AppFormat.dates.time(due)
+        switch state {
+        case .overdue where dayDelta < 0: return L("\(AppText.days(-dayDelta)) überfällig", "\(AppText.days(-dayDelta)) overdue")
+        case .overdue: return L("Seit heute überfällig", "Overdue since today")
+        case .today: return L("Heute", "Today") + time
+        case .upcoming where dayDelta == 1: return L("Morgen", "Tomorrow") + time
+        case .upcoming: return L("In \(dayDelta) Tagen", "In \(dayDelta) days")
+        default: return phrase
+        }
+    }
+
+    /// Skala passend zur Tageszahl: ein Strich je Tag, der noch bleibt.
+    func scale(limit: Int) -> TimeScale {
+        let start = item.schedule.intervalStart(now: now, calendar: WidgetData.calendar)
+        return TimeScale(
+            remaining: TimeInterval(max(0, dayDelta)) * 86_400, elapsed: now.timeIntervalSince(start), limit: limit, usesHours: false
+        )
     }
 }
 
 // MARK: - Bausteine
 
-/// Kreis zum Abhaken (Aufgabe) oder Symbol (Ereignis).
+/// Kreis zum Abhaken (Aufgabe) oder senkrechter Balken (Ereignis), beides in der Farbe der Liste.
 struct WidgetMark: View {
-    @Environment(\.widgetRenderingMode) private var mode
-    @Environment(\.theme) private var theme
     let item: WidgetItem
     let size: CGFloat
 
@@ -155,97 +183,91 @@ struct WidgetMark: View {
         if item.schedule.kind == .task {
             Button(intent: CompleteItemIntent(itemID: item.id)) {
                 Circle()
-                    .strokeBorder(Color.list(item.colorHex), lineWidth: size > 22 ? 2 : 1.6)
+                    .strokeBorder(Color.list(item.colorHex), lineWidth: 1.5)
                     .frame(width: size, height: size)
-                    .contentShape(Rectangle().inset(by: -6))
+                    .contentShape(Rectangle().inset(by: -8))
             }
             .buttonStyle(.plain)
             .widgetAccentable()
             .accessibilityLabel(L("„\(item.title)“ als erledigt markieren", "Mark “\(item.title)” as done"))
-        } else if mode == .fullColor {
-            Image(systemName: item.symbolName)
-                .font(.system(size: size * 0.52, weight: .semibold))
-                .foregroundStyle(theme.card)
-                .frame(width: size, height: size)
-                .background(Color.list(item.colorHex), in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
-                .accessibilityHidden(true)
         } else {
-            // Einfarbig getönte Startseite: Eine gefüllte Kachel würde das Symbol verdecken.
-            Image(systemName: item.symbolName)
-                .font(.system(size: size * 0.72, weight: .semibold))
-                .frame(width: size, height: size)
+            RoundedRectangle(cornerRadius: 1.75)
+                .fill(Color.list(item.colorHex))
+                .frame(width: 3.5, height: size)
+                .frame(width: size)
                 .widgetAccentable()
                 .accessibilityHidden(true)
         }
     }
 }
 
-/// Kopfzeile: Sanduhr, Titel, rechts eine Angabe.
+/// Kopfzeile: links der Titel, rechts eine Angabe.
 struct WidgetHeader: View {
     @Environment(\.theme) private var theme
     let title: String
-    let symbol: String
-    var detail = ""
-    var tint: Color?
+    let detail: String
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: symbol)
-                .imageScale(.small)
-                .accessibilityHidden(true)
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title)
-                .lineLimit(1)
-            Spacer(minLength: 4)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(theme.ink)
+                .widgetAccentable()
+            Spacer(minLength: 0)
             Text(detail)
                 .font(.caption)
-                .fontWeight(.regular)
                 .monospacedDigit()
-                .foregroundStyle(tint ?? theme.ink2)
-                .lineLimit(1)
+                .foregroundStyle(theme.ink2)
         }
-        .font(.subheadline.weight(.bold))
-        .foregroundStyle(tint ?? theme.accent)
-        .widgetAccentable()
+        .lineLimit(1)
         .accessibilityElement(children: .combine)
     }
 }
 
-/// Restzeit in Listen: Zahl kräftig, Einheit klein.
-struct WidgetValue: View {
+/// Feine Trennlinie. Durchscheinend, damit sie auch auf der getönten Startseite zurücktritt.
+struct WidgetRule: View {
     @Environment(\.theme) private var theme
-    let info: CountdownInfo
-    var font: Font = .subheadline
-    var unitFont: Font = .caption
 
     var body: some View {
-        if info.state != .unscheduled {
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(info.short.value)
-                    .font(font.weight(.semibold))
-                    .foregroundStyle(theme.tint(info.state))
-                if !info.short.unit.isEmpty {
-                    Text(info.short.unit)
-                        .font(unitFont)
-                        .foregroundStyle(theme.ink2)
-                }
-            }
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-        }
+        Rectangle()
+            .fill(theme.ink.opacity(0.14))
+            .frame(height: 1)
+            .accessibilityHidden(true)
     }
 }
 
-/// Großer Restzeit-Wert mit Einheit – oder laufender Countdown für heutige Termine mit Uhrzeit.
+/// Rechte Spalte in Listen: Zahl kräftig, Einheit klein.
+struct WidgetValue: View {
+    @Environment(\.theme) private var theme
+    let info: CountdownInfo
+
+    var body: some View {
+        let value = info.remaining
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(value.value)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(theme.tint(info.state))
+            if !value.unit.isEmpty {
+                Text(value.unit)
+                    .font(.caption)
+                    .foregroundStyle(info.state == .overdue ? theme.over : theme.ink2)
+            }
+        }
+        .monospacedDigit()
+        .lineLimit(1)
+    }
+}
+
+/// Große Zahl mit Einheit oder laufender Countdown für heutige Termine mit Uhrzeit.
 struct CountdownValueView: View {
     @Environment(\.theme) private var theme
     let info: CountdownInfo
-    var valueSize: CGFloat = 36
+    let valueSize: CGFloat
 
     var body: some View {
         if info.showsTimer {
             Text(timerInterval: info.now...info.due, countsDown: true)
-                .font(.system(size: valueSize * 0.8, weight: .bold))
+                .font(.system(size: valueSize * 0.8, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(theme.accent)
                 .lineLimit(1)
@@ -257,14 +279,14 @@ struct CountdownValueView: View {
         } else {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(info.badge.value)
-                    .font(.system(size: info.badge.unit.isEmpty ? valueSize * 0.8 : valueSize, weight: .bold))
+                    .font(.system(size: info.badge.unit.isEmpty ? valueSize * 0.8 : valueSize, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(theme.tint(info.state))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                 if !info.badge.unit.isEmpty {
                     Text(info.badge.unit)
-                        .font(.footnote.weight(.semibold))
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(theme.ink2)
                         .lineLimit(1)
                 }
@@ -287,6 +309,7 @@ struct WidgetMessageView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.theme) private var theme
     let reason: Reason
+    /// Auf der Farbfläche statt auf der Karte.
     var onMain = false
 
     var body: some View {
@@ -311,20 +334,14 @@ struct WidgetMessageView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         default:
             VStack(alignment: .leading, spacing: 5) {
-                Image(systemName: symbol)
-                    .font(.title2.weight(.medium))
-                    .foregroundStyle(onMain ? theme.sand : theme.accent)
-                    .widgetAccentable()
-                    .accessibilityHidden(true)
-                Spacer(minLength: 0)
                 Text(title)
                     .font(.headline)
                     .foregroundStyle(onMain ? theme.onMain : theme.ink)
                     .lineLimit(2)
                 Text(message)
                     .font(.caption)
-                    .foregroundStyle(onMain ? theme.onMain.opacity(0.85) : theme.ink2)
-                    .lineLimit(4)
+                    .foregroundStyle(onMain ? theme.onMain.opacity(0.8) : theme.ink2)
+                    .lineLimit(5)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
@@ -372,6 +389,8 @@ private struct WidgetStyle: ViewModifier {
             .environment(\.theme, theme)
             .environment(\.locale, AppFormat.locale)
             .fontDesign(theme.fontDesign)
+            // Mehr Schrift als Fläche: Darüber bliebe von jeder Zeile nur der Anfang.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             // Auf dem Sperrbildschirm und der getönten Startseite lässt iOS den Hintergrund weg.
             .containerBackground(for: .widget) {
                 backdrop == .main ? theme.main : theme.card

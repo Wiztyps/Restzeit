@@ -43,6 +43,11 @@ enum SettingsKey {
     static let mirrorLinks = "mirrorLinks"
     /// Auch für abgeglichene Einträge Mitteilungen planen (sonst meldet sich nur Kalender bzw. Erinnerungen).
     static let mirrorReminders = "mirrorReminders"
+    /// Alles von selbst verbinden, und was davon ausgenommen ist.
+    static let mirrorAutomatic = "mirrorAutomatic"
+    static let mirrorOff = "mirrorOff"
+    /// Das Angebot zum Verbinden kam schon einmal.
+    static let connectOffered = "connectOffered"
     /// So viele Tage im Voraus werden Kalendertermine übernommen.
     static let mirrorDays = "mirrorDays"
     /// Verstecktes: gefunden und regelbar.
@@ -191,6 +196,9 @@ enum AutoBackupInterval: String, CaseIterable, Identifiable {
 }
 
 enum AppInfo {
+    /// Name der App. So heißen auch der eigene Kalender und die eigene Erinnerungsliste.
+    static let name = AppName.current
+
     static var version: String {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"

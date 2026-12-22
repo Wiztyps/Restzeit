@@ -41,7 +41,7 @@ struct LaunchPreview: View {
             theme.page.ignoresSafeArea()
         } else {
             TabView(selection: .constant(TabID.overview)) {
-                Tab(L("Übersicht", "Overview"), systemImage: "hourglass", value: TabID.overview) { overview }
+                Tab(L("Übersicht", "Overview"), systemImage: "checklist", value: TabID.overview) { overview }
                 Tab(L("Kalender", "Calendar"), systemImage: "calendar", value: TabID.calendar) { theme.page }
                 Tab(L("Statistik", "Statistics"), systemImage: "chart.bar.xaxis", value: TabID.statistics) { theme.page }
                 Tab(L("Einstellungen", "Settings"), systemImage: "gearshape", value: TabID.settings) { theme.page }
@@ -75,7 +75,7 @@ struct LaunchPreview: View {
             .listSectionSpacing(12)
             .contentMargins(.horizontal, 16, for: .scrollContent)
             .themedList()
-            .navigationTitle(AppSettings.workspacesEnabled ? AppSettings.workspace.title : "Restzeit")
+            .navigationTitle(AppSettings.workspacesEnabled ? AppSettings.workspace.title : AppInfo.name)
             .searchable(
                 text: .constant(""),
                 placement: .navigationBarDrawer(displayMode: .automatic),

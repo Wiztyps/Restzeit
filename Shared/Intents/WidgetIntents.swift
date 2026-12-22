@@ -8,7 +8,7 @@ import WidgetKit
 struct CountdownWidgetIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Countdown"
     static var description = IntentDescription(
-        "Wähle den Eintrag, dessen Restzeit angezeigt wird. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag."
+        "Wähle einen Eintrag. Ohne Auswahl erscheint der angeheftete bzw. nächste."
     )
 
     @Parameter(title: "Eintrag")
@@ -31,7 +31,7 @@ struct UpcomingWidgetIntent: WidgetConfigurationIntent {
 struct RunningTimeWidgetIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Ablaufende Zeit"
     static var description = IntentDescription(
-        "Eine Sanduhr, deren Sand mit der Zeit ausläuft. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag."
+        "Ein Strich je Tag, der noch bleibt. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag."
     )
 
     @Parameter(title: "Eintrag")

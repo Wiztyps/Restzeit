@@ -140,6 +140,74 @@ final class MirrorTests: XCTestCase {
         XCTAssertTrue(all.forgotten.isEmpty)
     }
 
+    func testOwnCopiesAreRecognizedByContent() {
+        func copy(_ key: String, _ value: MirrorFields? = nil) -> MirrorRemote {
+            MirrorRemote(key: key, containerID: "list", kind: .reminder, fields: value ?? fields(), modifiedAt: old)
+        }
+        func plan(_ locals: [MirrorLocal], _ remotes: [MirrorRemote], _ state: MirrorState = MirrorState(), missing: Set<String> = [], homes: Set<String> = ["list"]) -> MirrorPlan {
+            MirrorPlanner.plan(locals: locals, remotes: remotes, state: state, missingKeys: missing, calendar: cal, homes: homes)
+        }
+        // Verknüpfung fehlt noch (anderes Gerät war schneller): verbinden statt doppelt anlegen.
+        XCTAssertEqual(plan([local(fields(), key: nil)], [copy("ekr:a")]).actions, [.adopt(itemID: id, key: "ekr:a")])
+        // Weicht nur eine Nebensache ab, gilt die jüngere Fassung.
+        XCTAssertEqual(plan([local(fields { $0.notes = "neu" }, key: nil, at: newer)], [copy("ekr:a")]).actions,
+                       [.updateRemote(itemID: id, key: "ekr:a", fields: [.notes])])
+
+        // Zwei Geräte haben denselben Eintrag angelegt: Egal welche Kopie hier verknüpft ist, dieselbe bleibt.
+        var linkedB = MirrorState()
+        linkedB.bases["ekr:b"] = MirrorBase(itemID: id, containerID: "list", local: fields(), remote: fields(), syncedAt: old)
+        for remotes in [[copy("ekr:a"), copy("ekr:b")], [copy("ekr:b"), copy("ekr:a")]] {
+            let onB = plan([local(fields(), key: "ekr:b")], remotes, linkedB)
+            XCTAssertEqual(Set(onB.actions.map(String.init(describing:))),
+                           Set([MirrorAction.adopt(itemID: id, key: "ekr:a"), .deleteRemote(key: "ekr:b")].map(String.init(describing:))))
+            XCTAssertTrue(onB.forgotten.isEmpty)
+            XCTAssertEqual(plan([local(fields(), key: "ekr:a")], remotes).actions.filter { $0 != .adopt(itemID: id, key: "ekr:a") }, [.deleteRemote(key: "ekr:b")])
+        }
+
+        // Verknüpfte Kopie weg, gleiche ist da: umhängen, nicht löschen.
+        let moved = plan([local(fields(), key: "ekr:b")], [copy("ekr:a")], linkedB, missing: ["ekr:b"])
+        XCTAssertEqual(moved.actions, [.adopt(itemID: id, key: "ekr:a")])
+
+        // Anderer Inhalt: ein neuer Eintrag.
+        XCTAssertEqual(plan([local(fields(), key: "ekr:b")], [copy("ekr:b"), copy("ekr:c", fields("Anderes"))], linkedB).actions, [.createLocal(key: "ekr:c")])
+
+        // Zwei gleiche Einträge mit je eigener Kopie sind Absicht.
+        let second = UUID()
+        var both = linkedB
+        both.bases["ekr:a"] = MirrorBase(itemID: second, containerID: "list", local: fields(), remote: fields(), syncedAt: old)
+        let twice = [local(fields(), key: "ekr:b"), MirrorLocal(itemID: second, key: "ekr:a", containerID: "list", kind: .reminder, fields: fields(), modifiedAt: old)]
+        XCTAssertTrue(plan(twice, [copy("ekr:a"), copy("ekr:b")], both).actions.isEmpty)
+    }
+
+    /// Derselbe Termin steht schon in Restzeit und in einem fremden Kalender: verbinden, nicht verdoppeln.
+    func testSameEntryInOtherCalendarsIsLinkedOnce() {
+        func foreign(_ key: String = "ekr:a", in container: String = "privat", _ value: MirrorFields? = nil, writable: Bool = true) -> MirrorRemote {
+            MirrorRemote(key: key, containerID: container, kind: .reminder, fields: value ?? fields(), modifiedAt: newer, isWritable: writable)
+        }
+        func plan(_ locals: [MirrorLocal], _ remotes: [MirrorRemote], _ state: MirrorState = MirrorState(), homes: Set<String> = ["list"]) -> [MirrorAction] {
+            MirrorPlanner.plan(locals: locals, remotes: remotes, state: state, missingKeys: [], calendar: cal, homes: homes).actions
+        }
+        XCTAssertEqual(plan([local(fields(), key: nil)], [foreign()]), [.adopt(itemID: id, key: "ekr:a")])
+        XCTAssertEqual(plan([local(fields(), key: nil)], [foreign(writable: false)]), [.adopt(itemID: id, key: "ekr:a")])
+        // Steht er dort und in „Restzeit“, zählt der fremde Kalender; die eigene Kopie ist dann ein eigener Fund.
+        XCTAssertEqual(plan([local(fields(), key: nil)], [foreign("ekr:0", in: "list"), foreign()]).first, .createLocal(key: "ekr:0"))
+        // Ohne Automatik zählt nur die Liste, mit der verbunden ist.
+        XCTAssertEqual(plan([local(fields(), key: nil)], [foreign(in: "list")], homes: []), [.adopt(itemID: id, key: "ekr:a")])
+        XCTAssertEqual(plan([local(fields(), key: nil)], [foreign()], homes: []), [.createLocal(key: "ekr:a"), .createRemote(itemID: id)])
+        // Schon verknüpft: Ein zweiter gleicher Termin ist Absicht, dort wird nichts gelöscht.
+        var linked = MirrorState()
+        linked.bases["ekr:b"] = MirrorBase(itemID: id, containerID: "privat", local: fields(), remote: fields(), syncedAt: old)
+        XCTAssertEqual(plan([MirrorLocal(itemID: id, key: "ekr:b", containerID: "privat", kind: .reminder, fields: fields(), modifiedAt: old)],
+                            [foreign("ekr:b"), foreign("ekr:a")], linked), [.createLocal(key: "ekr:a")])
+        // Notizen gehen nicht verloren, egal welche Seite jünger ist.
+        let mine = fields { $0.notes = "Karte mitnehmen" }
+        XCTAssertEqual(plan([local(mine, key: nil)], [foreign()]), [.updateRemote(itemID: id, key: "ekr:a", fields: [.notes])])
+        XCTAssertEqual(plan([local(mine, key: nil)], [foreign(writable: false)]), [.adopt(itemID: id, key: "ekr:a")])
+        let theirs = fields { $0.notes = "2. Stock"; $0.priority = .high }
+        XCTAssertEqual(plan([local(fields { $0.link = "https://praxis.example" }, key: nil, at: newest)], [foreign("ekr:a", theirs)]),
+                       [.updateLocal(itemID: id, key: "ekr:a", fields: [.notes, .priority]), .updateRemote(itemID: id, key: "ekr:a", fields: [.link])])
+    }
+
     func testManyMissingEntriesAreHeldBack() {
         var state = MirrorState()
         var locals: [MirrorLocal] = []

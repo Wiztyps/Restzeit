@@ -43,7 +43,7 @@ enum SampleData {
             context.insert(created)
             return created
         }
-        let personal = category(L("Persönlich", "Personal"), "#5042CE", "heart.fill")
+        let personal = category(L("Persönlich", "Personal"), "#7A4FC3", "heart.fill")
         let household = category(L("Haushalt", "Household"), "#1F8A5B", "house.fill")
         let finance = category(L("Finanzen", "Finances"), "#B4690E", "eurosign.circle.fill")
         let car = category(L("Auto", "Car"), "#2A7AB8", "car.fill")

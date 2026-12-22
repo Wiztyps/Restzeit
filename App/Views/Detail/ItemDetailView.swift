@@ -68,7 +68,7 @@ struct ItemDetailView: View {
                     historySection
                     Section {
                         Button(L("Eintrag löschen", "Delete entry"), role: .destructive) {
-                            if item.isMirrored && mirror.isConfigured { deleteAndClose() } else { showDeleteConfirmation = true }
+                            if item.isMirrored && mirror.isConfigured && !mirror.isOwnCopy(item) { deleteAndClose() } else { showDeleteConfirmation = true }
                         }
                     }
                 }
@@ -259,7 +259,8 @@ struct ItemDetailView: View {
                 LabeledContent(L("Mitteilungen", "Notifications"), value: ReminderPresets.summary(for: item.reminderOffsets, isAllDay: item.isAllDay))
             }
             if let kind = MirrorKey.kind(of: item.sourceIdentifier), mirror.isConfigured {
-                LabeledContent(L("Verknüpft mit", "Linked to"), value: item.sourceName ?? (kind == .reminder ? L("Erinnerungen", "Reminders") : L("Kalender", "Calendar")))
+                let app = kind == .reminder ? L("Erinnerungen", "Reminders") : L("Kalender", "Calendar")
+                LabeledContent(L("Auch in", "Also in"), value: [app, item.sourceName ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
             }
             LabeledContent(L("Angelegt", "Created"), value: AppFormat.dates.medium(item.createdAt))
         } header: {
@@ -411,10 +412,9 @@ struct ItemDetailView: View {
 
 // MARK: - Kopfbereich
 
-/// Große Restzeit mit Sanduhr.
+/// Titel, große Zahl und die Zeitskala bis zum Termin.
 private struct DetailHero: View {
     @Environment(\.theme) private var theme
-    @Environment(\.dynamicTypeSize) private var typeSize
     let item: CountdownItem
     let now: Date
     let style: CountdownStyle
@@ -424,24 +424,23 @@ private struct DetailHero: View {
         let calendar = AppFormat.calendar
         let state = schedule.state(now: now, calendar: calendar)
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 14) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(theme.onMain.opacity(0.86))
-                    Text(item.title)
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(theme.onMain)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if schedule.hasDueDate && state != .completed && !typeSize.isAccessibilitySize {
-                    HourglassView(level: level(schedule, state: state, calendar: calendar),
-                                  frameColor: theme.onMain, glassColor: theme.main2, sandColor: theme.sand)
-                        .frame(height: 82)
-                }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(theme.onMain.opacity(0.78))
+                Text(item.title)
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(theme.onMain)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             value(schedule, state: state, calendar: calendar)
+            if schedule.hasDueDate && state != .completed && state != .past {
+                TimeScaleView(
+                    scale: RunningTimePlanner.scale(for: schedule, now: now, calendar: calendar, limit: 60),
+                    color: theme.onMain, current: theme.signal
+                )
+                .frame(height: 20)
+            }
             if schedule.hasDueDate {
                 VStack(alignment: .leading, spacing: 3) {
                     let due = schedule.effectiveDueDate(now: now, calendar: calendar)
@@ -470,9 +469,9 @@ private struct DetailHero: View {
         let due = schedule.effectiveDueDate(now: now, calendar: calendar)
         if schedule.hasDueDate && !schedule.isAllDay && state != .completed && due > now && due.timeIntervalSince(now) < 86_400 {
             Text(timerInterval: now...due, countsDown: true)
-                .font(.system(size: 46, weight: .bold))
+                .font(.system(size: 46, weight: .semibold))
                 .monospacedDigit()
-                .foregroundStyle(theme.sand)
+                .foregroundStyle(theme.signal)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
         } else {
@@ -480,28 +479,21 @@ private struct DetailHero: View {
             let isLong = badge.unit.isEmpty
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Text(isLong ? Countdown.phrase(for: schedule, now: now, calendar: calendar) : badge.value)
-                    .font(.system(size: isLong ? 34 : 52, weight: .bold))
+                    .font(.system(size: isLong ? 34 : 54, weight: .semibold))
                     .monospacedDigit()
-                    .foregroundStyle(state == .overdue || state == .today ? theme.sand : theme.onMain)
+                    .foregroundStyle(state == .overdue || state == .today ? theme.signal : theme.onMain)
                     .minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
                 if !badge.unit.isEmpty {
                     Text(state == .overdue ? L("\(badge.unit) überfällig", "\(badge.unit) overdue")
                          : state == .past ? L("\(badge.unit) her", "\(badge.unit) ago") : badge.unit)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(theme.onMain)
+                        .font(.title3.weight(.medium))
+                        .foregroundStyle(theme.onMain.opacity(0.8))
                 }
             }
             .lineLimit(1)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Countdown.phrase(for: schedule, now: now, calendar: calendar))
-        }
-    }
-
-    private func level(_ schedule: ItemSchedule, state: DueState, calendar: Calendar) -> Double {
-        switch state {
-        case .overdue, .past: return 0
-        default: return 1 - (schedule.progress(now: now, calendar: calendar) ?? 0)
         }
     }
 

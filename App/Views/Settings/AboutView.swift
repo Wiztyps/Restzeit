@@ -23,7 +23,7 @@ struct AboutView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(L("App-Symbol", "App icon"))
-                        Text("Restzeit")
+                        Text(AppInfo.name)
                             .font(.title2.weight(.bold))
                             .foregroundStyle(theme.ink)
                         Text("Version \(AppInfo.version)")
@@ -60,7 +60,7 @@ struct AboutView: View {
             .themedRows()
         }
         .themedList()
-        .navigationTitle(L("Über Restzeit", "About Restzeit"))
+        .navigationTitle(L("Über \(AppInfo.name)", "About \(AppInfo.name)"))
         .navigationBarTitleDisplayMode(.inline)
     }
 

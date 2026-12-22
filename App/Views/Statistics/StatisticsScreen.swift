@@ -180,7 +180,7 @@ private struct OnTimeCard: View {
 
     private var ring: some View {
         ZStack {
-            ProgressRing(progress: stats.rate ?? 0, tint: theme.sand, track: theme.main2, lineWidth: 9)
+            ProgressRing(progress: stats.rate ?? 0, tint: theme.signal, track: theme.main2, lineWidth: 9)
                 .accessibilityHidden(true)
             Text(stats.rate.map { "\(Int(($0 * 100).rounded())) %" } ?? "–")
                 .font(.system(size: 21, weight: .bold))

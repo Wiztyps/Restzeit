@@ -121,7 +121,7 @@ struct CategoryEditorView: View {
         self.category = category
         self.onCreate = onCreate
         _name = State(initialValue: category?.name ?? "")
-        _colorHex = State(initialValue: category?.colorHex ?? ColorPalette.hexValues[6])
+        _colorHex = State(initialValue: category?.colorHex ?? ColorPalette.listHex)
         _symbolName = State(initialValue: category?.symbolName ?? "folder.fill")
         _symbolWasChosen = State(initialValue: category != nil)
         _space = State(initialValue: category?.spaceRaw ?? (AppSettings.workspace == .work ? Workspace.work.rawValue : ""))
@@ -214,7 +214,9 @@ struct CategoryEditorView: View {
         return Section {
             if access.hasReminderAccess || access.hasEventAccess {
                 Menu {
-                    Button(L("Nicht abgleichen", "Don't sync")) { mirror.connect(category, to: nil, kind: .reminder) }
+                    Button(mirror.isAutomatic ? L("In „\(AppInfo.name)“ führen", "Keep in “\(AppInfo.name)”") : L("Nicht abgleichen", "Don't sync")) {
+                        mirror.connect(category, to: nil, kind: .reminder)
+                    }
                     if access.hasReminderAccess {
                         Section(L("Erinnerungen", "Reminders")) {
                             Button {
@@ -222,20 +224,20 @@ struct CategoryEditorView: View {
                             } label: {
                                 Label(L("Neue Liste „\(category.name)“ anlegen", "Create new list “\(category.name)”"), systemImage: "plus")
                             }
-                            ForEach(access.calendars(for: .reminder)) { info in
+                            ForEach(access.calendars(for: .reminder).filter { !mirror.isHome($0.id) }) { info in
                                 Button(info.title) { mirror.connect(category, to: info, kind: .reminder) }
                             }
                         }
                     }
                     if access.hasEventAccess {
                         Section(L("Kalender", "Calendars")) {
-                            ForEach(access.calendars(for: .event)) { info in
+                            ForEach(access.calendars(for: .event).filter { !mirror.isHome($0.id) && $0.isWritable }) { info in
                                 Button(info.title) { mirror.connect(category, to: info, kind: .event) }
                             }
                         }
                     }
                 } label: {
-                    LabeledContent(L("Abgleichen mit", "Sync with"), value: link?.title ?? L("Nichts", "Nothing"))
+                    LabeledContent(L("Abgleichen mit", "Sync with"), value: link?.title ?? (mirror.isAutomatic ? AppInfo.name : L("Nichts", "Nothing")))
                 }
                 if let errorMessage {
                     Text(errorMessage).font(.footnote).foregroundStyle(theme.over)

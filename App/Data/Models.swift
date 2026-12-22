@@ -326,7 +326,7 @@ extension CountdownItem {
         schedule = record.schedule
         createdAt = record.createdAt
         isPinned = record.isPinned
-        symbolName = record.symbolName
+        symbolName = SymbolCatalog.current(record.symbolName)
         colorHex = record.colorHex
         reminderOffsets = record.reminderOffsets
         sourceIdentifier = record.sourceIdentifier

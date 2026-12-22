@@ -49,9 +49,11 @@ enum ColorPalette {
 
     /// Auswahl für Listen und Einträge: gleiche Kraft, nebeneinander gut unterscheidbar.
     static let hexValues: [String] = [
-        "#C2305E", "#D4572A", "#B4690E", "#7D7A16", "#1F8A5B", "#0F8787",
-        "#2A7AB8", "#4A6FA5", "#5042CE", "#8A4FC3", "#8C5A3C", "#5F6875"
+        "#C2305E", "#D4572A", "#B4690E", "#1F8A5B", "#0F8787", "#2A7AB8", "#7A4FC3", "#5F6875"
     ]
+
+    /// Vorgabe für neue Listen.
+    static let listHex = "#2A7AB8"
 
     static func value(of hex: String) -> UInt32 {
         var text = hex.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -74,7 +76,7 @@ enum ColorPalette {
 
 /// Farbthemen der App. Die Kennungen werden gespeichert und dürfen sich nicht ändern.
 enum ThemeID: String, CaseIterable, Identifiable, Sendable {
-    case marine, indigo, himmel, lagune, tanne, kupfer, pflaume, graphit
+    case marine, tanne, kupfer, graphit
     /// Eigene Darstellung für den Bereich „Arbeit“.
     case arbeit
     /// Versteckter Spielmodus.
@@ -86,20 +88,16 @@ enum ThemeID: String, CaseIterable, Identifiable, Sendable {
     static let standard: ThemeID = .marine
 
     /// Auswahl in den Einstellungen.
-    static let selectable: [ThemeID] = [.marine, .indigo, .himmel, .lagune, .tanne, .kupfer, .pflaume, .graphit]
+    static let selectable: [ThemeID] = [.marine, .tanne, .kupfer, .graphit]
 
     /// Leitfarbe als „#RRGGBB“.
     var mainHex: String { String(format: "#%06X", shades.light.main) }
 
     var name: String {
         switch self {
-        case .indigo: return L("Indigo", "Indigo")
         case .marine: return L("Marine", "Navy")
-        case .himmel: return L("Himmel", "Sky")
-        case .lagune: return L("Lagune", "Lagoon")
         case .tanne: return L("Tanne", "Fir")
         case .kupfer: return L("Kupfer", "Copper")
-        case .pflaume: return L("Pflaume", "Plum")
         case .graphit: return L("Graphit", "Graphite")
         case .arbeit: return L("Arbeit", "Work")
         case .hannahconda: return HannahInfo.name
@@ -138,8 +136,8 @@ struct AppTheme: Equatable, Hashable {
     let accent: Color
     let onAccent: Color
     let soft: Color
-    /// Zweitfarbe: der Sand in der Sanduhr.
-    let sand: Color
+    /// Signalfarbe auf der Farbfläche: Überfälliges und der gerade laufende Abschnitt.
+    let signal: Color
     let over: Color
     let good: Color
 
@@ -162,7 +160,7 @@ struct AppTheme: Equatable, Hashable {
         accent = color(\.accent)
         onAccent = color(\.onAccent)
         soft = color(\.soft)
-        sand = color(\.sand)
+        signal = color(\.signal)
         over = color(\.over)
         good = color(\.good)
     }
@@ -235,88 +233,12 @@ extension EnvironmentValues {
     }
 }
 
-// MARK: - Sanduhr
-
-/// Die Sanduhr aus dem App-Symbol. `level` ist der Rest im oberen Glas (1 = voll, 0 = abgelaufen).
-struct HourglassView: View {
-    var level: Double
-    var frameColor: Color
-    var glassColor: Color
-    var sandColor: Color
-    var showsStream = true
-
-    var body: some View {
-        Canvas { context, size in
-            let scale = min(size.width / 100, size.height / 120)
-            var context = context
-            context.translateBy(x: (size.width - 100 * scale) / 2, y: (size.height - 120 * scale) / 2)
-            context.scaleBy(x: scale, y: scale)
-            Self.draw(
-                in: &context, level: min(1, max(0, level)),
-                frame: frameColor, glass: glassColor, sand: sandColor, showsStream: showsStream
-            )
-        }
-        .aspectRatio(100.0 / 120.0, contentMode: .fit)
-        .accessibilityHidden(true)
-    }
-
-    private static func draw(
-        in context: inout GraphicsContext, level: Double, frame: Color, glass: Color, sand: Color, showsStream: Bool
-    ) {
-        var left = Path()
-        left.move(to: CGPoint(x: 27, y: 20))
-        left.addCurve(to: CGPoint(x: 46, y: 60), control1: CGPoint(x: 27, y: 40), control2: CGPoint(x: 44, y: 50))
-        left.addCurve(to: CGPoint(x: 27, y: 100), control1: CGPoint(x: 44, y: 70), control2: CGPoint(x: 27, y: 80))
-        var right = Path()
-        right.move(to: CGPoint(x: 73, y: 20))
-        right.addCurve(to: CGPoint(x: 54, y: 60), control1: CGPoint(x: 73, y: 40), control2: CGPoint(x: 56, y: 50))
-        right.addCurve(to: CGPoint(x: 73, y: 100), control1: CGPoint(x: 56, y: 70), control2: CGPoint(x: 73, y: 80))
-
-        var body = Path()
-        body.move(to: CGPoint(x: 27, y: 20))
-        body.addCurve(to: CGPoint(x: 46, y: 60), control1: CGPoint(x: 27, y: 40), control2: CGPoint(x: 44, y: 50))
-        body.addCurve(to: CGPoint(x: 27, y: 100), control1: CGPoint(x: 44, y: 70), control2: CGPoint(x: 27, y: 80))
-        body.addLine(to: CGPoint(x: 73, y: 100))
-        body.addCurve(to: CGPoint(x: 54, y: 60), control1: CGPoint(x: 73, y: 80), control2: CGPoint(x: 56, y: 70))
-        body.addCurve(to: CGPoint(x: 73, y: 20), control1: CGPoint(x: 56, y: 50), control2: CGPoint(x: 73, y: 40))
-        body.closeSubpath()
-        context.fill(body, with: .color(glass))
-
-        // Sand liegt im Glas: auf die Form beschnitten, damit er bei jedem Stand sauber abschließt.
-        context.drawLayer { layer in
-            layer.clip(to: body)
-            if level > 0.01 {
-                let top = 24 + (1 - level) * 34
-                layer.fill(Path(CGRect(x: 20, y: top, width: 60, height: 60 - top)), with: .color(sand))
-            }
-            let height = 5 + (1 - level) * 25
-            var pile = Path()
-            pile.move(to: CGPoint(x: 22, y: 101))
-            pile.addLine(to: CGPoint(x: 22, y: 101 - height * 0.42))
-            pile.addQuadCurve(to: CGPoint(x: 78, y: 101 - height * 0.42), control: CGPoint(x: 50, y: 101 - height * 1.5))
-            pile.addLine(to: CGPoint(x: 78, y: 101))
-            pile.closeSubpath()
-            layer.fill(pile, with: .color(sand))
-            if showsStream && level > 0.01 && level < 1 {
-                layer.fill(Path(CGRect(x: 49, y: 58, width: 2, height: 40)), with: .color(sand))
-            }
-        }
-
-        let line = StrokeStyle(lineWidth: 5)
-        context.stroke(left, with: .color(frame), style: line)
-        context.stroke(right, with: .color(frame), style: line)
-        for y in [12.0, 99.0] {
-            context.fill(Path(roundedRect: CGRect(x: 17, y: y, width: 66, height: 9), cornerRadius: 3), with: .color(frame))
-        }
-    }
-}
-
 // MARK: - Symbole
 
 /// Kuratierte SF Symbols für Einträge und Listen.
 enum SymbolCatalog {
     static let symbols: [String] = [
-        "calendar", "hourglass", "alarm.fill", "timer", "checklist", "star.fill",
+        "calendar", "clock.fill", "alarm.fill", "timer", "checklist", "star.fill",
         "gift.fill", "birthday.cake.fill", "party.popper.fill", "heart.fill", "person.2.fill", "figure.2.and.child.holdinghands",
         "airplane", "beach.umbrella.fill", "tent.fill", "car.fill", "fuelpump.fill", "bicycle",
         "house.fill", "wrench.and.screwdriver.fill", "hammer.fill", "drop.fill", "flame.fill", "smoke.fill",
@@ -328,6 +250,9 @@ enum SymbolCatalog {
         "music.note", "gamecontroller.fill", "tv.fill", "camera.fill", "paintbrush.fill", "sparkles",
         "sun.max.fill", "snowflake", "globe.europe.africa.fill", "mappin.and.ellipse", "flag.fill", "bookmark.fill"
     ]
+
+    /// In Version 1.0 ließ sich eine Sanduhr wählen. Einträge und Listen damit bekommen die Uhr.
+    static func current(_ name: String) -> String { name.hasPrefix("hourglass") ? "clock.fill" : name }
 }
 
 /// Farbe für Schnittstellen, die `CGColor` erwarten (Kalender, PDF).

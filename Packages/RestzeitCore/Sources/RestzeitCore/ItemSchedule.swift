@@ -299,6 +299,15 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
         if isCompleted { return 1 }
         guard hasDueDate else { return nil }
         let end = effectiveDueDate(now: now, calendar: calendar)
+        let start = intervalStart(now: now, calendar: calendar)
+        guard end > start else { return nil }
+        let value = now.timeIntervalSince(start) / end.timeIntervalSince(start)
+        return min(1, max(0, value))
+    }
+
+    /// Beginn des laufenden Intervalls: angelegt, voriger Termin oder zuletzt erledigt.
+    public func intervalStart(now: Date, calendar: Calendar) -> Date {
+        let end = effectiveDueDate(now: now, calendar: calendar)
         var start: Date
         switch effectiveRule.mode {
         case .once:
@@ -311,9 +320,7 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
         case .afterCompletion:
             start = lastCompletedAt ?? calendar.adding(rule.unit, value: -rule.interval, to: end)
         }
-        guard end > start else { return nil }
-        let value = now.timeIntervalSince(start) / end.timeIntervalSince(start)
-        return min(1, max(0, value))
+        return start
     }
 
     /// Wievieltes Vorkommen eines jährlichen Ereignisses (z. B. „wird 35“).

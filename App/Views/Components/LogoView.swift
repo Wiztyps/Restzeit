@@ -62,7 +62,7 @@ struct LogoView: View {
                     startPoint: .topLeading, endPoint: .bottomTrailing
                 ))
             Circle()
-                .fill(theme.sand)
+                .fill(theme.signal)
                 .overlay {
                     // Licht von links oben
                     Circle().fill(RadialGradient(
@@ -104,7 +104,7 @@ struct ClockLogo: View {
                 context.stroke(Path(ellipseIn: CGRect(x: 182, y: 182, width: 660, height: 660)), with: .color(ring), style: band)
                 var arc = Path()
                 arc.addArc(center: CGPoint(x: 512, y: 512), radius: 330, startAngle: .degrees(-148), endAngle: .degrees(-48), clockwise: false)
-                context.stroke(arc, with: .color(theme.sand), style: band)
+                context.stroke(arc, with: .color(theme.signal), style: band)
                 for degrees in [90.0, 180, 270] {
                     var tick = Path()
                     tick.move(to: point(degrees, 260))

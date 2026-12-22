@@ -7,6 +7,7 @@ struct SettingsScreen: View {
     @Environment(\.theme) private var theme
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toasts
+    @Environment(MirrorService.self) private var mirror
     @Query private var items: [CountdownItem]
 
     @AppStorage(SharedKey.language, store: AppGroup.defaults) private var language = LanguageChoice.system.rawValue
@@ -35,7 +36,8 @@ struct SettingsScreen: View {
                         link(.appearance, L("Darstellung", "Appearance"), "paintpalette",
                              L("Farbthema, hell und dunkel, Startansicht", "Color theme, light and dark, start view"))
                         link(.sync, L("Kalender und Erinnerungen", "Calendar and Reminders"), "arrow.triangle.2.circlepath",
-                             L("In beide Richtungen abgleichen", "Keep in sync both ways"))
+                             mirror.isAutomatic ? L("Automatisch verbunden", "Connected automatically")
+                                 : L("In beide Richtungen abgleichen", "Keep in sync both ways"))
                         link(.lists, L("Listen", "Lists"), "folder", nil)
                         link(.notifications, L("Mitteilungen", "Notifications"), "bell", nil)
                     }
@@ -56,7 +58,7 @@ struct SettingsScreen: View {
                     Section {
                         if hannahActive { link(.statistics, L("Statistik", "Statistics"), "chart.bar", nil) }
                         link(.widgets, "Widgets", "square.grid.2x2", nil)
-                        link(.about, L("Über Restzeit", "About Restzeit"), "info.circle", nil)
+                        link(.about, L("Über \(AppInfo.name)", "About \(AppInfo.name)"), "info.circle", nil)
                     }
                     if hasSamples {
                         Section {

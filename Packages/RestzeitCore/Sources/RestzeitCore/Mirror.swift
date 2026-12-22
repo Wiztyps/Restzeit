@@ -52,6 +52,11 @@ public struct MirrorFields: Codable, Equatable, Sendable {
         self.isCompleted = isCompleted
     }
 
+    /// Derselbe Eintrag dem Inhalt nach: Titel, Termin, Rhythmus und Stand stimmen überein.
+    public func isSameEntry(as other: MirrorFields) -> Bool {
+        differences(to: other).isDisjoint(with: [.title, .date, .rule, .completion])
+    }
+
     /// Felder, in denen sich `other` unterscheidet.
     public func differences(to other: MirrorFields) -> Set<MirrorField> {
         var result = Set<MirrorField>()
@@ -151,10 +156,14 @@ public struct MirrorBase: Codable, Equatable, Sendable {
     /// Kennung des Gegenstücks auf diesem Gerät. Hilft, wenn der Server die gemeinsame Kennung
     /// eines neu angelegten Eintrags nachträglich ändert.
     public var deviceID: String?
+    /// Der Eintrag kam von dort. Beim Abschalten des Kalenders kann er aus Restzeit wieder verschwinden.
+    public var isImported: Bool
 
     public init(
-        itemID: UUID, containerID: String, local: MirrorFields, remote: MirrorFields, syncedAt: Date, deviceID: String? = nil
+        itemID: UUID, containerID: String, local: MirrorFields, remote: MirrorFields, syncedAt: Date, deviceID: String? = nil,
+        isImported: Bool = false
     ) {
+        self.isImported = isImported
         self.itemID = itemID
         self.containerID = containerID
         self.local = local
@@ -222,12 +231,14 @@ public enum MirrorPlanner {
     ///   - remotes: gefundene Termine und Erinnerungen der verknüpften Listen
     ///   - missingKeys: Verknüpfungen, zu denen es nachweislich kein Gegenstück mehr gibt. Einträge außerhalb
     ///     des abgefragten Zeitraums gehören nicht dazu.
+    ///   - homes: Kalender und Listen, in denen nur Kopien eigener Einträge stehen („Restzeit“).
     public static func plan(
         locals: [MirrorLocal],
         remotes: [MirrorRemote],
         state: MirrorState,
         missingKeys: Set<String>,
-        calendar: Calendar
+        calendar: Calendar,
+        homes: Set<String> = []
     ) -> MirrorPlan {
         var actions: [MirrorAction] = []
         var deletions: [MirrorAction] = []
@@ -237,9 +248,18 @@ public enum MirrorPlanner {
         }
         var seen = Set<String>()
         var vanished: [MirrorRemote] = []
+        let twins = twins(locals: locals, remotes: remotes, localByKey: localByKey, state: state, homes: homes)
 
         for remote in remotes {
             guard seen.insert(remote.key).inserted else { continue }
+            if twins.surplus.contains(remote.key) {
+                actions.append(.deleteRemote(key: remote.key))
+                continue
+            }
+            if let local = twins.partner[remote.key] {
+                actions.append(contentsOf: link(local: local, remote: remote, supported: remote.kind.supportedFields))
+                continue
+            }
             if state.deletionRequests.contains(remote.key) {
                 if remote.isWritable { actions.append(.deleteRemote(key: remote.key)) }
                 continue
@@ -266,7 +286,8 @@ public enum MirrorPlanner {
             forgotten = Set(vanished.map(\.key))
         }
 
-        for local in locals {
+        let paired = Set(twins.partner.values.map(\.itemID))
+        for local in locals where !paired.contains(local.itemID) {
             if let key = local.key {
                 guard !seen.contains(key), missingKeys.contains(key), state.bases[key] != nil else { continue }
                 // Erledigtes bleibt als Verlauf erhalten, auch wenn die Erinnerung aufgeräumt wurde.
@@ -281,6 +302,49 @@ public enum MirrorPlanner {
             return MirrorPlan(actions: actions, heldDeletions: deletions, forgotten: forgotten)
         }
         return MirrorPlan(actions: actions + deletions, forgotten: forgotten)
+    }
+
+    /// Findet Gegenstücke, die zusammengehören, ohne verknüpft zu sein, und doppelte eigene Kopien.
+    ///
+    /// Wer denselben Termin schon in Restzeit und im Kalender stehen hat, bekommt ihn beim Verbinden nicht zweimal.
+    /// In den eigenen Kalendern (`homes`) legen außerdem manchmal zwei Geräte denselben Eintrag gleichzeitig an, oder
+    /// die App wurde neu installiert. Bei Doppeln bleibt überall dieselbe Kopie stehen: die mit der kleineren Kennung.
+    /// In fremden Kalendern wird nie etwas als doppelt gelöscht.
+    private static func twins(
+        locals: [MirrorLocal], remotes: [MirrorRemote], localByKey: [String: MirrorLocal], state: MirrorState, homes: Set<String>
+    ) -> (partner: [String: MirrorLocal], surplus: Set<String>) {
+        guard !homes.isEmpty || locals.contains(where: { $0.key == nil }) else { return ([:], []) }
+        let existing = Dictionary(remotes.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
+        var partner: [String: MirrorLocal] = [:]
+        var surplus = Set<String>()
+        var used = Set<UUID>()
+        // Fremde Kalender zuerst: Steht der Termin dort, braucht er keine Kopie in „Restzeit“.
+        let ordered = remotes.sorted { (homes.contains($0.containerID) ? 1 : 0, $0.key) < (homes.contains($1.containerID) ? 1 : 0, $1.key) }
+        for remote in ordered {
+            let isHome = homes.contains(remote.containerID)
+            guard localByKey[remote.key] == nil, partner[remote.key] == nil,
+                  isHome ? remote.isWritable : state.bases[remote.key] == nil && !remote.fields.isCompleted,
+                  !state.ignored.contains(remote.key), !state.deletionRequests.contains(remote.key) else { continue }
+            let same = locals.filter { local in
+                guard local.kind == remote.kind, !used.contains(local.itemID), isHome || local.key == nil,
+                      homes.contains(local.containerID) || (!isHome && local.containerID == remote.containerID) else { return false }
+                return local.fields.isSameEntry(as: remote.fields)
+            }
+            // Zuerst Einträge ohne Kopie, dann solche, deren Kopie verschwunden ist, zuletzt echte Doppel.
+            if let free = same.first(where: { $0.key == nil }) ?? same.first(where: { existing[$0.key ?? ""] == nil }) {
+                partner[remote.key] = free
+                used.insert(free.itemID)
+            } else if let double = same.first, let key = double.key, existing[key]?.isWritable == true {
+                if key < remote.key {
+                    surplus.insert(remote.key)
+                } else {
+                    partner[remote.key] = double
+                    used.insert(double.itemID)
+                    surplus.insert(key)
+                }
+            }
+        }
+        return (partner, surplus)
     }
 
     static func compare(local: MirrorLocal, remote: MirrorRemote, base: MirrorBase?, calendar: Calendar) -> [MirrorAction] {
@@ -336,20 +400,30 @@ public enum MirrorPlanner {
         return actions
     }
 
-    /// Erste Verknüpfung (z. B. ein früher importierter Termin): die jüngere Fassung gilt.
+    /// Erste Verknüpfung (z. B. ein früher importierter Termin): die jüngere Fassung gilt. Notizen, Ort und
+    /// Ähnliches gehen dabei nicht verloren: Steht etwas nur auf einer Seite, bekommt es die andere dazu.
     private static func link(local: MirrorLocal, remote: MirrorRemote, supported: Set<MirrorField>) -> [MirrorAction] {
-        var different = local.fields.differences(to: remote.fields).intersection(supported)
-        if different.isEmpty { return [.adopt(itemID: local.itemID, key: remote.key)] }
+        let different = local.fields.differences(to: remote.fields).intersection(supported)
         if different.contains(.completion), remote.fields.isCompleted {
             return [.completeLocal(itemID: local.itemID, key: remote.key, nextDue: nil)]
         }
         let remoteIsNewer = (remote.modifiedAt ?? .distantPast) >= local.modifiedAt
-        if remoteIsNewer || !remote.isWritable {
-            return [.updateLocal(itemID: local.itemID, key: remote.key, fields: different)]
+        var pull = Set<MirrorField>()
+        var push = Set<MirrorField>()
+        for field in different {
+            switch (local.fields.isBlank(field), remote.fields.isBlank(field)) {
+            case (true, false): pull.insert(field)
+            case (false, true): push.insert(field)
+            default: if remoteIsNewer || !remote.isWritable { pull.insert(field) } else { push.insert(field) }
+            }
         }
-        if remote.isComplexSeries { different.subtract([.date, .duration, .rule]) }
-        guard !different.isEmpty else { return [.adopt(itemID: local.itemID, key: remote.key)] }
-        return [.updateRemote(itemID: local.itemID, key: remote.key, fields: different)]
+        if remote.isComplexSeries { push.subtract([.date, .duration, .rule]) }
+        // Schreibgeschützt: Was nur in Restzeit steht, bleibt hier stehen.
+        if !remote.isWritable { push = [] }
+        var actions: [MirrorAction] = []
+        if !pull.isEmpty { actions.append(.updateLocal(itemID: local.itemID, key: remote.key, fields: pull)) }
+        if !push.isEmpty { actions.append(.updateRemote(itemID: local.itemID, key: remote.key, fields: push)) }
+        return actions.isEmpty ? [.adopt(itemID: local.itemID, key: remote.key)] : actions
     }
 
     /// Liegen beide Termine auf derselben Serie? Dann ist ein späterer Termin nur das nächste Vorkommen.
@@ -373,6 +447,20 @@ public enum MirrorPlanner {
               let before = old.dueDate, let after = new.dueDate, after > before else { return nil }
         let expected = Recurrence.firstOccurrence(after: before, anchor: before, rule: new.rule, calendar: calendar)
         return calendar.isDate(expected, inSameDayAs: after) ? after : nil
+    }
+}
+
+private extension MirrorFields {
+    /// Hier steht nichts. Titel, Termin, Rhythmus und Stand zählen nicht dazu: Dort ist auch „nichts“ eine Angabe.
+    func isBlank(_ field: MirrorField) -> Bool {
+        switch field {
+        case .notes: return notes.isEmpty
+        case .location: return location.isEmpty
+        case .link: return link.isEmpty
+        case .duration: return durationMinutes == 0
+        case .priority: return priority == .none
+        case .title, .date, .rule, .completion: return false
+        }
     }
 }
 

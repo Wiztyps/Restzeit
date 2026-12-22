@@ -162,7 +162,7 @@ private struct ScopeTile: View {
     }
 
     private var symbolColor: Color {
-        if isHighlighted { return theme.sand }
+        if isHighlighted { return theme.signal }
         return scope == .overdue && value > 0 ? theme.over : theme.accent
     }
 }

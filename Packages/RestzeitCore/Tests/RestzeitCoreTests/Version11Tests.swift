@@ -227,17 +227,75 @@ final class Version11Tests: XCTestCase {
         XCTAssertEqual(split.dayEnd, T.date(2026, 12, 22, 20))
         XCTAssertNil(RunningTimePlanner.split(now: due, due: now))
 
-        let dates = RunningTimePlanner.refreshDates(now: now, due: due, days: 2, stepHours: 6)
+        let dates = RunningTimePlanner.refreshDates(now: now, due: due, calendar: cal, days: 2)
         XCTAssertEqual(dates.first, now)
         XCTAssertEqual(dates, dates.sorted())
         let change = T.date(2026, 12, 22, 20).addingTimeInterval(1)
         XCTAssertTrue(dates.contains(change))
         XCTAssertEqual(RunningTimePlanner.split(now: change, due: due)?.days, 8)
         XCTAssertTrue(dates.allSatisfy { $0 <= now.addingTimeInterval(2 * 86_400 + 1) })
-        // Kurz vor dem Termin endet die Zeitachse mit ihm.
-        let soon = now.addingTimeInterval(3 * 3600)
-        XCTAssertEqual(RunningTimePlanner.refreshDates(now: now, due: soon).last, soon.addingTimeInterval(1))
-        XCTAssertEqual(RunningTimePlanner.refreshDates(now: now, due: now), [now])
+        XCTAssertTrue(dates.contains(T.date(2026, 12, 23, 0).addingTimeInterval(1)), "Mitternacht: neues Datum")
+        XCTAssertEqual(dates.count, 5, "jetzt, zwei Tageswechsel, zweimal Mitternacht")
+        // Am letzten Tag wechselt jede Stunde ein Strich, und die Zeitachse endet mit dem Termin.
+        let soon = now.addingTimeInterval(3 * 3600 + 600)
+        XCTAssertEqual(RunningTimePlanner.refreshDates(now: now, due: soon, calendar: cal),
+                       [now] + [600, 4200, 7800, 11_400].map { now.addingTimeInterval($0 + 1) })
+        XCTAssertEqual(RunningTimePlanner.refreshDates(now: now, due: now, calendar: cal), [now])
+    }
+
+    func testTimeScale() {
+        let day: TimeInterval = 86_400
+        // Ein Strich je Tag; der angebrochene zählt mit.
+        XCTAssertEqual(TimeScale(remaining: 12.4 * day, elapsed: 27 * day, limit: 60), TimeScale(unit: .day, count: 40, remaining: 13))
+        XCTAssertEqual(TimeScale(remaining: 12 * day, elapsed: 27 * day, limit: 60), TimeScale(unit: .day, count: 39, remaining: 12))
+        // Zu wenig Platz: Der Anfang fällt weg, der Rest bleibt vollständig.
+        XCTAssertEqual(TimeScale(remaining: 12 * day, elapsed: 300 * day, limit: 36), TimeScale(unit: .day, count: 36, remaining: 12))
+        // Gerade erst angelegt: trotzdem eine lesbare Skala.
+        XCTAssertEqual(TimeScale(remaining: 2 * day, elapsed: 60, limit: 36), TimeScale(unit: .day, count: 14, remaining: 2))
+        XCTAssertEqual(TimeScale(remaining: day, elapsed: 5 * day, limit: 36, usesHours: false), TimeScale(unit: .day, count: 14, remaining: 1))
+        // Letzter Tag in Stunden, lange Wartezeiten in Wochen und Monaten.
+        XCTAssertEqual(TimeScale(remaining: 8.7 * 3600, elapsed: 30 * day, limit: 36), TimeScale(unit: .hour, count: 24, remaining: 9))
+        XCTAssertEqual(TimeScale(remaining: 100 * day, elapsed: 10 * day, limit: 36), TimeScale(unit: .week, count: 17, remaining: 15))
+        XCTAssertEqual(TimeScale(remaining: 700 * day, elapsed: 0, limit: 36), TimeScale(unit: .month, count: 23, remaining: 23))
+        XCTAssertEqual(TimeScale(remaining: 9000 * day, elapsed: 0, limit: 36), TimeScale(unit: .month, count: 36, remaining: 36))
+        XCTAssertEqual(TimeScale(remaining: -5 * day, elapsed: 20 * day, limit: 36).remaining, 0)
+        XCTAssertTrue(TimeScale(unit: .day, count: 14, remaining: 2).isMajor(7))
+        XCTAssertFalse(TimeScale(unit: .day, count: 14, remaining: 2).isMajor(6))
+        // Ganztägiges Ereignis am 3. Januar: Die Zeit endet um Mitternacht davor.
+        let event = ItemSchedule(kind: .event, dueDate: T.date(2027, 1, 3, 12), createdAt: T.date(2026, 11, 25, 9))
+        XCTAssertEqual(RunningTimePlanner.scale(for: event, now: T.date(2026, 12, 22, 15), calendar: cal, limit: 60), TimeScale(unit: .day, count: 40, remaining: 12))
+        // Jährliche Aufgabe: Es zählt das laufende Jahr, nicht das Anlegen.
+        let yearly = ItemSchedule(kind: .task, dueDate: T.date(2027, 1, 3, 12), rule: RepeatRule(mode: .fixed, interval: 1, unit: .year), createdAt: T.date(2026, 12, 20))
+        XCTAssertEqual(yearly.intervalStart(now: now, calendar: cal), T.date(2026, 1, 3, 12))
+    }
+
+    func testTimeGrid() {
+        func grid(_ due: Date, created: Date = T.date(2026, 11, 25), at date: Date? = nil) -> TimeGrid {
+            TimeGrid(due: due, created: created, now: date ?? now, calendar: cal)
+        }
+        func count(_ grid: TimeGrid, _ state: TimeGrid.State) -> Int { grid.rows.joined().filter { $0.state == state }.count }
+        // Dienstag, 22. Dezember bis Sonntag, 3. Januar: Die letzte Zeile endet mit dem Termin.
+        let holiday = grid(T.date(2027, 1, 3, 12))
+        XCTAssertEqual(holiday.unit, .day)
+        XCTAssertEqual(holiday.rows.map(\.count), Array(repeating: 7, count: 6))
+        XCTAssertEqual(holiday.rows[5].map(\.day), [28, 29, 30, 31, 1, 2, 3])
+        XCTAssertEqual(holiday.rows[5][6].state, .due)
+        XCTAssertEqual(holiday.rows[4].map(\.state), [.past, .now, .ahead, .ahead, .ahead, .ahead, .ahead])
+        XCTAssertEqual(count(holiday, .ahead), 11)
+        XCTAssertEqual(holiday.rows[0].prefix(3).map(\.state), [.outside, .outside, .past], "angelegt am Mittwoch, 25. November")
+        // Termin mitten in der Woche: Der Rest der Zeile liegt dahinter.
+        XCTAssertEqual(grid(T.date(2026, 12, 24, 18)).rows[5].map(\.state), [.past, .now, .ahead, .due, .outside, .outside, .outside])
+        XCTAssertEqual(count(grid(now), .now), 0, "heute ist der Termin")
+        // Weiter weg: Wochen, dann Monate.
+        let summer = grid(T.date(2027, 7, 1, 12))
+        XCTAssertEqual(summer.unit, .week)
+        XCTAssertEqual(summer.rows.map(\.count), Array(repeating: 13, count: 6))
+        XCTAssertEqual(count(summer, .ahead), 26)
+        XCTAssertEqual(count(summer, .now), 1)
+        XCTAssertEqual(count(summer, .past), 3)
+        XCTAssertNil(summer.rows[0][0].day)
+        XCTAssertEqual(grid(T.date(2030, 7, 1, 12)).unit, .month)
+        XCTAssertEqual(grid(T.date(2060, 7, 1, 12)).rows.joined().filter { $0.state == .due }.count, 1)
     }
 
     func testRunningTimeTarget() {

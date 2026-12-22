@@ -70,11 +70,11 @@ public struct BackupArchive: Codable, Sendable, Equatable {
         }
     }
 
-    /// Dateiname wie „Restzeit-Sicherung-2026-12-03-1830.json“.
+    /// Dateiname wie „Takt-Sicherung-2026-12-03-1830.json“.
     public static func fileName(for date: Date, calendar: Calendar) -> String {
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         return String(
-            format: "Restzeit-Sicherung-%04d-%02d-%02d-%02d%02d.json",
+            format: AppName.current + "-Sicherung-%04d-%02d-%02d-%02d%02d.json",
             c.year ?? 0, c.month ?? 0, c.day ?? 0, c.hour ?? 0, c.minute ?? 0
         )
     }
@@ -87,10 +87,10 @@ public enum BackupError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .unreadable:
-            return L("Die Datei ist keine gültige Restzeit-Sicherung.", "This file is not a valid Restzeit backup.")
+            return L("Die Datei ist keine gültige Sicherung dieser App.", "This file is not a valid backup of this app.")
         case .newerFormat(let version):
-            return L("Die Sicherung stammt aus einer neueren App-Version (Format \(version)). Bitte aktualisiere Restzeit.",
-                     "This backup was made by a newer version of the app (format \(version)). Please update Restzeit.")
+            return L("Die Sicherung stammt aus einer neueren App-Version (Format \(version)). Bitte aktualisiere die App.",
+                     "This backup was made by a newer version of the app (format \(version)). Please update the app.")
         }
     }
 }
@@ -378,10 +378,14 @@ public enum RestorePlanner {
     /// Welche Sicherungsdateien beim automatischen Aufräumen gelöscht werden (älteste zuerst).
     public static func filesToPrune(_ fileNames: [String], keep: Int) -> [String] {
         let backups = fileNames
-            .filter { $0.hasPrefix("Restzeit-Sicherung-") && $0.hasSuffix(".json") }
-            .sorted()
+            .compactMap { name -> (stamp: String, name: String)? in
+                guard name.hasSuffix(".json"), let mark = name.range(of: "-Sicherung-"),
+                      AppName.all.contains(String(name[..<mark.lowerBound])) else { return nil }
+                return (String(name[mark.upperBound...]), name)
+            }
+            .sorted { $0.stamp < $1.stamp }
         guard backups.count > keep else { return [] }
-        return Array(backups.prefix(backups.count - keep))
+        return backups.prefix(backups.count - keep).map(\.name)
     }
 }
 
@@ -398,7 +402,7 @@ public enum CSVExporter {
         let dates = DateText(calendar: calendar, locale: Locale(identifier: "de_DE"))
         var rows: [[String]] = [[
             L("Titel", "Title"), L("Art", "Type"), L("Termin", "Date"), L("Uhrzeit", "Time"), L("Wiederholung", "Repeat"),
-            L("Liste", "List"), "Status", L("Restzeit", "Time left"), L("Erledigt am", "Completed on"),
+            L("Liste", "List"), "Status", L("Verbleibend", "Time left"), L("Erledigt am", "Completed on"),
             L("Anzahl Erledigungen", "Completions"), L("Priorität", "Priority"), L("Ort", "Location"), "Link",
             L("Kontakt", "Contact"), L("Notizen", "Notes")
         ]]

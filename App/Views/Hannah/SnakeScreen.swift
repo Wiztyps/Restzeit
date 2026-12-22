@@ -331,7 +331,7 @@ private struct SnakeScale: View {
 
     var body: some View {
         Rectangle()
-            .fill(theme.sand)
+            .fill(theme.signal)
             .frame(width: 19, height: 19)
             .rotationEffect(.degrees(45))
             .accessibilityHidden(true)

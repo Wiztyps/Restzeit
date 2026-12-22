@@ -18,19 +18,19 @@
         }
       }
     },
-    "${text} in Restzeit notieren" : {
+    "${text} notieren" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "${text} in Restzeit notieren"
+            "value" : "${text} notieren"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Note ${text} in Restzeit"
+            "value" : "Note ${text}"
           }
         }
       }
@@ -154,19 +154,19 @@
         }
       }
     },
-    "Eine Sanduhr, deren Sand mit der Zeit ausläuft. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag." : {
+    "Ein Strich je Tag, der noch bleibt. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine Sanduhr, deren Sand mit der Zeit ausläuft. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag."
+            "value" : "Ein Strich je Tag, der noch bleibt. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An hourglass whose sand runs out with time. Without a choice, the pinned or next entry appears."
+            "value" : "One mark for each day left. Without a choice, the pinned or next entry appears."
           }
         }
       }
@@ -324,19 +324,19 @@
         }
       }
     },
-    "Nennt die nächsten offenen Aufgaben und Ereignisse mit ihrer Restzeit." : {
+    "Nennt die nächsten offenen Aufgaben und Ereignisse und wie viel Zeit noch bleibt." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nennt die nächsten offenen Aufgaben und Ereignisse mit ihrer Restzeit."
+            "value" : "Nennt die nächsten offenen Aufgaben und Ereignisse und wie viel Zeit noch bleibt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tells you the next open tasks and events with their time left."
+            "value" : "Tells you the next open tasks and events and how much time is left."
           }
         }
       }
@@ -358,19 +358,19 @@
         }
       }
     },
-    "Notiert eine Aufgabe oder ein Ereignis. Datum, Uhrzeit, Ort und Wiederholung erkennt Restzeit aus dem Text, zum Beispiel „Zahnarzt am 5. Januar um 10 Uhr“." : {
+    "Notiert eine Aufgabe oder ein Ereignis. Datum, Uhrzeit, Ort und Wiederholung erkennt die App aus dem Text, zum Beispiel „Zahnarzt am 5. Januar um 10 Uhr“." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notiert eine Aufgabe oder ein Ereignis. Datum, Uhrzeit, Ort und Wiederholung erkennt Restzeit aus dem Text, zum Beispiel „Zahnarzt am 5. Januar um 10 Uhr“."
+            "value" : "Notiert eine Aufgabe oder ein Ereignis. Datum, Uhrzeit, Ort und Wiederholung erkennt die App aus dem Text, zum Beispiel „Zahnarzt am 5. Januar um 10 Uhr“."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notes a task or an event. Restzeit recognizes date, time, place and repetition from the text, for example “dentist on January 5 at 10 am”."
+            "value" : "Notes a task or an event. The app recognizes date, time, place and repetition from the text, for example “dentist on January 5 at 10 am”."
           }
         }
       }
@@ -460,19 +460,19 @@
         }
       }
     },
-    "Wähle den Eintrag, dessen Restzeit angezeigt wird. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag." : {
+    "Wähle einen Eintrag. Ohne Auswahl erscheint der angeheftete bzw. nächste." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle den Eintrag, dessen Restzeit angezeigt wird. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag."
+            "value" : "Wähle einen Eintrag. Ohne Auswahl erscheint der angeheftete bzw. nächste."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose the entry whose time left is shown. Without a choice, the pinned or next entry appears."
+            "value" : "Choose an entry. Without a choice, the pinned or next one appears."
           }
         }
       }
@@ -494,19 +494,19 @@
         }
       }
     },
-    "Öffnet Restzeit und hört sofort zu." : {
+    "Öffnet die App und hört sofort zu." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffnet Restzeit und hört sofort zu."
+            "value" : "Öffnet die App und hört sofort zu."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens Restzeit and starts listening right away."
+            "value" : "Opens the app and starts listening right away."
           }
         }
       }

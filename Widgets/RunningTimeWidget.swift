@@ -3,15 +3,16 @@ import RestzeitCore
 import SwiftUI
 import WidgetKit
 
-// „Ablaufende Zeit“: Eine Sanduhr läuft aus, darunter zählen Stunden, Minuten und Sekunden live herunter.
-// Der Zähler läuft in iOS selbst weiter. Den Sand zeichnet jeder Timeline-Eintrag neu, etwa alle zwei Stunden.
+// „Ablaufende Zeit“: Die Tage stehen als Striche auf einer Skala, im großen Widget als Kalenderblatt. Vergangenes
+// verblasst, daneben zählen Stunden, Minuten und Sekunden live herunter. Die Uhr läuft in iOS selbst weiter, ein
+// neuer Timeline-Eintrag kommt nur, wenn ein Strich wechselt.
 
 // MARK: - Timeline
 
 struct RunningTimeEntry: TimelineEntry {
     enum Content {
-        /// Läuft noch: Zeitpunkt, auf den gezählt wird, und Rest im oberen Glas (1 = voll).
-        case running(WidgetItem, target: Date, level: Double)
+        /// Läuft noch: Zeitpunkt, auf den gezählt wird.
+        case running(WidgetItem, target: Date)
         /// Zeit ist um (überfällig, heute oder vorbei).
         case finished(WidgetItem)
         /// Gewählter Eintrag hat keinen Termin.
@@ -44,8 +45,8 @@ struct RunningTimeProvider: AppIntentTimelineProvider {
         let snapshot = WidgetData.snapshot()
         let first = entry(for: configuration, at: now, snapshot: snapshot)
         var dates = [now]
-        if case .running(_, let target, _) = first.content {
-            dates = RunningTimePlanner.refreshDates(now: now, due: target)
+        if case .running(_, let target) = first.content {
+            dates = RunningTimePlanner.refreshDates(now: now, due: target, calendar: WidgetData.calendar)
         } else if case .finished(let item) = first.content {
             dates = WidgetData.entryDates(for: [item], now: now)
         }
@@ -76,7 +77,7 @@ struct RunningTimeProvider: AppIntentTimelineProvider {
         if !item.schedule.hasDueDate {
             content = .undated(item)
         } else if let target = RunningTimePlanner.target(for: item.schedule, now: date, calendar: calendar), target > date {
-            content = .running(item, target: target, level: RunningTimePlanner.remaining(schedule: item.schedule, now: date, calendar: calendar))
+            content = .running(item, target: target)
         } else {
             content = .finished(item)
         }
@@ -94,16 +95,13 @@ struct RunningTimeWidget: Widget {
             RunningTimeWidgetView(entry: entry)
         }
         .configurationDisplayName("Ablaufende Zeit")
-        .description("Eine Sanduhr läuft aus, die Stunden zählen live herunter.")
+        .description("Ein Strich je Tag: Vergangenes verblasst, die Stunden zählen live herunter.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
-        // Im mittleren Widget reicht das Feld mit der Sanduhr bis an den Rand.
-        .contentMarginsDisabled()
     }
 }
 
 struct RunningTimeWidgetView: View {
     @Environment(\.widgetFamily) private var family
-    @Environment(\.widgetContentMargins) private var margins
     let entry: RunningTimeEntry
 
     var body: some View {
@@ -115,7 +113,7 @@ struct RunningTimeWidgetView: View {
 
     private var link: URL {
         switch entry.content {
-        case .running(let item, _, _), .finished(let item), .undated(let item): return AppFormat.url(for: item.id)
+        case .running(let item, _), .finished(let item), .undated(let item): return AppFormat.url(for: item.id)
         case .message(.empty): return WidgetLinks.newItem
         case .message: return WidgetLinks.overview
         }
@@ -126,11 +124,10 @@ struct RunningTimeWidgetView: View {
         switch entry.content {
         case .message(let reason):
             WidgetMessageView(reason: reason, onMain: true)
-                .padding(margins)
-        case .running(let item, let target, let level):
-            layout(RunningTimeState(item: item, now: entry.date, style: entry.style, target: target, level: level))
+        case .running(let item, let target):
+            layout(RunningTimeState(item: item, now: entry.date, style: entry.style, target: target))
         case .finished(let item), .undated(let item):
-            layout(RunningTimeState(item: item, now: entry.date, style: entry.style, target: nil, level: 0))
+            layout(RunningTimeState(item: item, now: entry.date, style: entry.style, target: nil))
         }
     }
 
@@ -139,10 +136,10 @@ struct RunningTimeWidgetView: View {
         switch family {
         case .accessoryCircular: CircularCountdownView(info: state.info)
         case .accessoryRectangular: RunningLockScreenView(state: state)
-        case .accessoryInline: Label("\(state.info.item.title) · \(state.info.shortText)", systemImage: "hourglass")
-        case .systemMedium: RunningMediumView(state: state, margins: margins)
-        case .systemLarge: RunningLargeView(state: state).padding(margins)
-        default: RunningSmallView(state: state).padding(margins)
+        case .accessoryInline: Label("\(state.info.item.title) · \(state.info.shortText)", systemImage: "timer")
+        case .systemMedium: RunningMediumView(state: state)
+        case .systemLarge: RunningLargeView(state: state)
+        default: RunningSmallView(state: state)
         }
     }
 }
@@ -152,12 +149,20 @@ private struct RunningTimeState {
     let info: CountdownInfo
     /// `nil`, wenn die Zeit um ist oder der Eintrag keinen Termin hat.
     let target: Date?
-    let level: Double
 
-    init(item: WidgetItem, now: Date, style: CountdownStyle, target: Date?, level: Double) {
+    init(item: WidgetItem, now: Date, style: CountdownStyle, target: Date?) {
         info = CountdownInfo(item: item, now: now, style: style)
         self.target = target
-        self.level = level
+    }
+
+    func scale(limit: Int) -> TimeScale {
+        RunningTimePlanner.scale(for: info.item.schedule, now: info.now, calendar: WidgetData.calendar, limit: limit)
+    }
+
+    var grid: TimeGrid? {
+        guard info.state != .unscheduled else { return nil }
+        let calendar = WidgetData.calendar
+        return TimeGrid(due: info.due, created: info.item.schedule.intervalStart(now: info.now, calendar: calendar), now: info.now, calendar: calendar)
     }
 
     /// Ganze Tage und Ende des laufenden Tagesabschnitts.
@@ -171,25 +176,7 @@ private struct RunningTimeState {
 
 // MARK: - Teile
 
-/// Sanduhr in den Farben des Themas. Einfarbig getönte Widgets bekommen Abstufungen von Weiß.
-private struct WidgetHourglass: View {
-    @Environment(\.widgetRenderingMode) private var mode
-    @Environment(\.theme) private var theme
-    let level: Double
-    /// Farbe des leeren Glases, passend zur Fläche dahinter.
-    var glass: Color?
-
-    var body: some View {
-        if mode == .fullColor {
-            HourglassView(level: level, frameColor: theme.onMain, glassColor: glass ?? theme.main2, sandColor: theme.sand)
-        } else {
-            HourglassView(level: level, frameColor: .white, glassColor: .white.opacity(0.14), sandColor: .white.opacity(0.65))
-                .widgetAccentable()
-        }
-    }
-}
-
-/// „12 Tage“ und darunter oder daneben die laufende Uhr.
+/// „12 Tage“ und darunter oder rechts daneben die laufende Uhr.
 private struct RunningClock: View {
     @Environment(\.theme) private var theme
     let state: RunningTimeState
@@ -200,81 +187,169 @@ private struct RunningClock: View {
         if let split = state.split {
             if split.days == 0 {
                 // Letzter Tag: Die Uhr selbst ist die Hauptsache.
-                timer(until: split.dayEnd)
-                    .font(.system(size: size * 0.78, weight: .bold))
-                    .foregroundStyle(theme.sand)
+                timer(until: split.dayEnd, alignment: .leading)
+                    .font(.system(size: size * 0.8, weight: .semibold))
+                    .foregroundStyle(theme.onMain)
             } else if isInline {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
                     days(split.days)
                         .layoutPriority(1)
-                    timer(until: split.dayEnd)
-                        .font(.headline)
-                        .foregroundStyle(theme.sand)
+                    timer(until: split.dayEnd, alignment: .trailing)
+                        .font(.system(size: size * 0.48, weight: .medium))
+                        .foregroundStyle(theme.onMain)
                 }
             } else {
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: -1) {
                     days(split.days)
-                    timer(until: split.dayEnd)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(theme.sand)
+                    timer(until: split.dayEnd, alignment: .leading)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(theme.onMain.opacity(0.88))
                 }
             }
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 Text(state.info.state == .unscheduled ? AppText.noDate : state.info.shortText)
-                    .font(.system(size: size * 0.6, weight: .bold))
+                    .font(.system(size: size * 0.6, weight: .semibold))
                     .foregroundStyle(theme.onMain)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                 if state.info.state == .overdue {
                     Text(L("Zeit ist um", "Time is up"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(theme.sand)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(theme.signal)
                 }
             }
         }
     }
 
     private func days(_ count: Int) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text("\(count)")
-                .font(.system(size: size, weight: .bold))
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(verbatim: "\(count)")
+                .font(.system(size: size, weight: .semibold))
                 .monospacedDigit()
+                .foregroundStyle(theme.onMain)
             Text(AppText.unit(.day, count: count))
-                .font(.subheadline.weight(.semibold))
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(theme.onMain.opacity(0.78))
         }
-        .foregroundStyle(theme.onMain)
         .lineLimit(1)
         .minimumScaleFactor(0.6)
     }
 
-    private func timer(until end: Date) -> some View {
+    private func timer(until end: Date, alignment: TextAlignment) -> some View {
         Text(timerInterval: state.info.now...end, countsDown: true)
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(alignment)
+            .frame(maxWidth: .infinity, alignment: alignment == .leading ? .leading : .trailing)
     }
 }
 
-/// Feld hinter der Sanduhr bzw. Leiste. In getönten Widgets durchscheinend, sonst wäre es eine weiße Fläche.
-private struct PanelColor: View {
-    @Environment(\.widgetRenderingMode) private var mode
+/// Skala auf der Farbfläche, der laufende Tag in der Signalfarbe.
+private struct RunningScale: View {
     @Environment(\.theme) private var theme
+    let state: RunningTimeState
+    let limit: Int
 
     var body: some View {
-        Rectangle().fill(mode == .fullColor ? theme.main2 : Color.white.opacity(0.12))
+        if state.info.state != .unscheduled {
+            TimeScaleView(scale: state.scale(limit: limit), color: theme.onMain, current: theme.signal)
+                .widgetAccentable()
+        }
     }
 }
 
-private struct RunningBar: View {
-    @Environment(\.widgetRenderingMode) private var mode
+/// Titel links, Termin rechts.
+private struct RunningTitle: View {
     @Environment(\.theme) private var theme
-    let level: Double
+    let state: RunningTimeState
 
     var body: some View {
-        WidgetBar(fraction: level, color: theme.sand, track: mode == .fullColor ? theme.main2 : .white.opacity(0.2))
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(state.info.item.title)
+                .font(.headline)
+                .foregroundStyle(theme.onMain)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(state.date)
+                .font(.footnote)
+                .foregroundStyle(theme.onMain.opacity(0.75))
+                .layoutPriority(1)
+        }
+        .lineLimit(1)
+    }
+}
+
+/// Kalenderblatt bis zum Termin: Was noch bleibt, ist hinterlegt.
+private struct RemainingDays: View {
+    @Environment(\.widgetRenderingMode) private var mode
+    @Environment(\.theme) private var theme
+    let grid: TimeGrid
+
+    var body: some View {
+        VStack(spacing: 4) {
+            if grid.unit == .day {
+                HStack(spacing: 4) {
+                    ForEach(weekdays, id: \.self) { name in
+                        Text(name)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(theme.onMain.opacity(0.65))
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            ForEach(grid.rows.indices, id: \.self) { row in
+                HStack(spacing: 4) {
+                    ForEach(grid.rows[row].indices, id: \.self) { column in
+                        field(grid.rows[row][column])
+                    }
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var weekdays: [String] {
+        let calendar = WidgetData.calendar
+        let names = calendar.shortStandaloneWeekdaySymbols
+        let first = calendar.firstWeekday - 1
+        return Array(names[first...] + names[..<first])
+    }
+
+    private func field(_ cell: TimeGrid.Cell) -> some View {
+        ZStack {
+            background(of: cell)
+            if let day = cell.day {
+                Text(verbatim: "\(day)")
+                    .font(.system(size: 13, weight: cell.state == .due || cell.state == .now ? .bold : .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(textColor(of: cell))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private func background(of cell: TimeGrid.Cell) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
+        switch cell.state {
+        case .due where mode == .fullColor: shape.fill(theme.onMain)
+        // Einfarbig getönt wäre die Zahl auf der vollen Fläche nicht zu sehen.
+        case .due: shape.strokeBorder(theme.onMain, lineWidth: 2.5)
+        case .now: shape.strokeBorder(theme.signal, lineWidth: 1.5)
+        case .ahead: shape.fill(theme.onMain.opacity(0.24))
+        case .past where cell.day == nil: shape.fill(theme.onMain.opacity(0.09))
+        case .past, .outside: Color.clear
+        }
+    }
+
+    private func textColor(of cell: TimeGrid.Cell) -> Color {
+        switch cell.state {
+        case .due where mode == .fullColor: return theme.main
+        case .due, .now, .ahead: return theme.onMain
+        case .past: return theme.onMain.opacity(0.5)
+        case .outside: return theme.onMain.opacity(0.28)
+        }
     }
 }
 
@@ -285,91 +360,74 @@ private struct RunningSmallView: View {
     let state: RunningTimeState
 
     var body: some View {
+        // Ein langer Titel bekommt die Zeile des Datums.
+        ViewThatFits(in: .vertical) {
+            layout(showsDate: !state.date.isEmpty)
+            layout(showsDate: false)
+        }
+    }
+
+    private func layout(showsDate: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 6) {
-                Text(state.info.item.title)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(theme.onMain)
-                    .lineLimit(3)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                WidgetHourglass(level: state.level)
-                    .frame(height: 54)
+            Text(state.info.item.title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(theme.onMain)
+                .lineLimit(2)
+            if showsDate {
+                Text(state.date)
+                    .font(.caption)
+                    .foregroundStyle(theme.onMain.opacity(0.75))
+                    .lineLimit(1)
             }
             Spacer(minLength: 2)
             RunningClock(state: state, size: 40)
+            RunningScale(state: state, limit: 36)
+                .frame(height: 15)
+                .padding(.top, 7)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
 private struct RunningMediumView: View {
-    @Environment(\.theme) private var theme
-    let state: RunningTimeState
-    let margins: EdgeInsets
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ZStack {
-                PanelColor()
-                WidgetHourglass(level: state.level, glass: theme.main)
-                    .frame(height: 94)
-            }
-            .frame(width: 112)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(state.info.item.title)
-                    .font(.headline)
-                    .foregroundStyle(theme.onMain)
-                    .lineLimit(2)
-                if !state.date.isEmpty {
-                    Text(state.date)
-                        .font(.footnote)
-                        .foregroundStyle(theme.onMain.opacity(0.88))
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 2)
-                RunningClock(state: state, size: 42, isInline: true)
-                RunningBar(level: state.level)
-                    .padding(.top, 5)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(EdgeInsets(top: margins.top, leading: 18, bottom: margins.bottom, trailing: margins.trailing))
-        }
-    }
-}
-
-private struct RunningLargeView: View {
-    @Environment(\.theme) private var theme
     let state: RunningTimeState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(state.info.item.title)
-                .font(.title3.weight(.bold))
-                .foregroundStyle(theme.onMain)
-                .lineLimit(2)
-            if !state.date.isEmpty {
-                Text(state.date)
-                    .font(.subheadline)
-                    .foregroundStyle(theme.onMain.opacity(0.88))
-                    .lineLimit(1)
-            }
-            WidgetHourglass(level: state.level)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.vertical, 10)
-            RunningClock(state: state, size: 52, isInline: true)
-            RunningBar(level: state.level)
+        VStack(alignment: .leading, spacing: 0) {
+            RunningTitle(state: state)
+            Spacer(minLength: 2)
+            RunningClock(state: state, size: 48, isInline: true)
+            RunningScale(state: state, limit: 60)
+                .frame(height: 18)
                 .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
-/// Sperrbildschirm: Titel, laufende Uhr und eine Leiste, die kürzer wird.
+private struct RunningLargeView: View {
+    let state: RunningTimeState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            RunningTitle(state: state)
+            RunningClock(state: state, size: 52, isInline: true)
+                .padding(.top, 6)
+            if let grid = state.grid {
+                RemainingDays(grid: grid)
+                    .padding(.top, 12)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// Sperrbildschirm: Titel, laufende Uhr, Skala.
 private struct RunningLockScreenView: View {
     let state: RunningTimeState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 1) {
             Text(state.info.item.title)
                 .font(.headline)
                 .lineLimit(1)
@@ -377,8 +435,7 @@ private struct RunningLockScreenView: View {
             if let split = state.split {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     if split.days > 0 {
-                        Text("\(split.days) \(AppText.unit(.day, count: split.days))")
-                            .fontWeight(.semibold)
+                        Text(AppText.days(split.days))
                             .fixedSize()
                     }
                     Text(timerInterval: state.info.now...split.dayEnd, countsDown: true)
@@ -387,8 +444,9 @@ private struct RunningLockScreenView: View {
                 }
                 .monospacedDigit()
                 .lineLimit(1)
-                WidgetBar(fraction: state.level, color: .white, track: .white.opacity(0.28), height: 5)
-                    .padding(.top, 2)
+                TimeScaleView(scale: state.scale(limit: 36), color: .white)
+                    .frame(height: 13)
+                    .padding(.top, 3)
             } else {
                 Text(state.info.phrase)
                     .lineLimit(1)

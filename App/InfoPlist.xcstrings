@@ -7,13 +7,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restzeit zeigt deine Kalendertermine mit ihrer Restzeit an. Wählst du einen Kalender zum Abgleichen aus, trägt die App dort auch neue und geänderte Termine ein. Ohne deine Auswahl ändert sie nichts."
+            "value" : "Deine Kalendertermine erscheinen in der App mit der Zeit, die noch bleibt. Umgekehrt trägt sie deine Ereignisse in einen eigenen Kalender ein und hält Änderungen auf beiden Seiten gleich. Was verbunden ist, bestimmst du in den Einstellungen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restzeit shows your calendar events with the time left. If you choose a calendar to sync, the app also adds new and changed events there. Without your choice it changes nothing."
+            "value" : "Your calendar events appear in the app with the time left. In return, it adds your events to a calendar of its own and keeps changes in sync on both sides. You decide what is connected in Settings."
           }
         }
       }
@@ -41,13 +41,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restzeit zeigt deine Erinnerungen als Aufgaben an. Wählst du eine Liste zum Abgleichen aus, legt die App dort auch neue Erinnerungen an und hakt erledigte ab. Ohne deine Auswahl ändert sie nichts."
+            "value" : "Deine Erinnerungen erscheinen in der App als Aufgaben. Umgekehrt trägt sie deine Aufgaben in eine eigene Erinnerungsliste ein. Abgehakt ist auf beiden Seiten abgehakt. Was verbunden ist, bestimmst du in den Einstellungen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restzeit shows your reminders as tasks. If you choose a list to sync, the app also adds new reminders there and checks off completed ones. Without your choice it changes nothing."
+            "value" : "Your reminders appear in the app as tasks. In return, it adds your tasks to a reminders list of its own. Checking something off counts on both sides. You decide what is connected in Settings."
           }
         }
       }
@@ -58,13 +58,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restzeit wandelt Gesprochenes in Text um und macht daraus einen Eintrag. Das geschieht direkt auf deinem iPhone, ohne Internet."
+            "value" : "Die App wandelt Gesprochenes in Text um und macht daraus einen Eintrag. Das geschieht direkt auf deinem iPhone, ohne Internet."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restzeit turns what you say into text and creates an entry from it. This happens right on your iPhone, without the internet."
+            "value" : "The app turns what you say into text and creates an entry from it. This happens right on your iPhone, without the internet."
           }
         }
       }

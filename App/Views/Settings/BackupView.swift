@@ -21,7 +21,7 @@ struct ExportDocument: FileDocument {
     init(configuration: ReadConfiguration) throws {
         data = configuration.file.regularFileContents ?? Data()
         contentType = configuration.contentType
-        fileName = "Restzeit"
+        fileName = AppInfo.name
     }
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
@@ -156,8 +156,8 @@ struct BackupView: View {
                 toasts.show(L("Alle Daten gelöscht", "All data deleted"), systemImage: "trash.fill")
             }
         } message: {
-            Text(L("Einträge, Listen und Verlauf werden gelöscht, mit iCloud auch auf deinen anderen Geräten. Kalender und Erinnerungen bleiben unverändert. Erstelle vorher eine Sicherung, wenn du die Daten noch brauchst.",
-                   "Entries, lists and history are deleted, with iCloud also on your other devices. Calendar and Reminders stay as they are. Create a backup first if you still need the data."))
+            Text(L("Einträge, Listen und Verlauf werden gelöscht, mit iCloud auch auf deinen anderen Geräten. Kalender und Erinnerungen bleiben unverändert, auch die Kopien unter „\(AppInfo.name)“. Erstelle vorher eine Sicherung, wenn du die Daten noch brauchst.",
+                   "Entries, lists and history are deleted, with iCloud also on your other devices. Calendar and Reminders stay as they are, including the copies under “\(AppInfo.name)”. Create a backup first if you still need the data."))
         }
         .alert(L("Das hat nicht geklappt", "That didn't work"), isPresented: $showError) {
             Button("OK", role: .cancel) {}
@@ -247,7 +247,7 @@ struct BackupView: View {
                     ForEach(AutoBackupInterval.allCases) { Text($0.title).tag($0.rawValue) }
                 }
                 Menu {
-                    Button(L("Ordner „Restzeit“ auf dem iPhone", "“Restzeit” folder on iPhone")) {
+                    Button(L("Ordner „\(AppInfo.name)“ auf dem iPhone", "“\(AppInfo.name)” folder on iPhone")) {
                         AutoBackup.removeFolder()
                         folderName = ""
                     }
@@ -276,8 +276,8 @@ struct BackupView: View {
         } footer: {
             if autoEnabled {
                 Text(folderName.isEmpty
-                     ? L("Du findest die Dateien in der App „Dateien“ unter „Auf meinem iPhone“, Restzeit. Dieser Ordner verschwindet mit der App. Ein eigener Ordner in iCloud Drive bleibt auch danach erhalten.",
-                         "You find the files in the Files app under “On My iPhone”, Restzeit. This folder disappears together with the app. A folder of your own in iCloud Drive stays.")
+                     ? L("Du findest die Dateien in der App „Dateien“ unter „Auf meinem iPhone“, \(AppInfo.name). Dieser Ordner verschwindet mit der App. Ein eigener Ordner in iCloud Drive bleibt auch danach erhalten.",
+                         "You find the files in the Files app under “On My iPhone”, \(AppInfo.name). This folder disappears together with the app. A folder of your own in iCloud Drive stays.")
                      : L("Die Dateien liegen in deinem Ordner und bleiben auch erhalten, wenn du die App löschst.",
                          "The files are in your folder and stay there even if you delete the app."))
             }

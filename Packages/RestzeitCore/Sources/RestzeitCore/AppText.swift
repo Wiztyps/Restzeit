@@ -67,8 +67,8 @@ public enum AppText {
     public static func modeExplanation(_ mode: RepeatMode, kind: ItemKind) -> String {
         switch (mode, kind) {
         case (.once, .event):
-            return L("Ein einzelner Termin. Danach zeigt Restzeit, wie lange er zurückliegt.",
-                     "A single date. Afterwards Restzeit shows how long ago it was.")
+            return L("Ein einzelner Termin. Danach zeigt die App, wie lange er zurückliegt.",
+                     "A single date. Afterwards the app shows how long ago it was.")
         case (.once, .task):
             return L("Eine einzelne Aufgabe. Wird sie nicht rechtzeitig erledigt, bleibt sie überfällig, bis du sie abhakst.",
                      "A single task. If it isn't done in time, it stays overdue until you check it off.")

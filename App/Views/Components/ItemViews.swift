@@ -394,21 +394,24 @@ enum ItemFeedback {
     }
 
     /// Löscht sofort – oder fragt nach, ob ein verknüpfter Termin auch im Kalender verschwinden soll.
+    /// Kopien im eigenen Kalender „Restzeit“ gehen ohne Rückfrage mit.
     static func delete(_ item: CountdownItem, context: ModelContext, toasts: ToastCenter) {
-        if item.isMirrored && MirrorService.shared.isConfigured {
+        let mirror = MirrorService.shared
+        if item.isMirrored && mirror.isConfigured && !mirror.isOwnCopy(item) {
             DeletionPrompt.shared.item = item
         } else {
-            deleteNow(item, alsoInCalendar: false, context: context, toasts: toasts)
+            deleteNow(item, alsoInCalendar: mirror.isOwnCopy(item), context: context, toasts: toasts)
         }
     }
 
     static func deleteNow(_ item: CountdownItem, alsoInCalendar: Bool, context: ModelContext, toasts: ToastCenter) {
         let record = item.record
         let title = item.title
+        let isOwnCopy = MirrorService.shared.isOwnCopy(item)
         ItemActions.delete(item, alsoInCalendar: alsoInCalendar, in: context)
         let message = L("„\(title)“ gelöscht", "“\(title)” deleted")
-        // Im Kalender Gelöschtes lässt sich von hier aus nicht zuverlässig zurückholen.
-        guard !alsoInCalendar else {
+        // Fremde Termine (Gäste, Anhänge) lassen sich von hier aus nicht vollständig zurückholen.
+        guard !alsoInCalendar || isOwnCopy else {
             toasts.show(message, systemImage: "trash.fill")
             return
         }

@@ -63,7 +63,15 @@ final class AppRouter {
     var newItem: NewItemRequest?
     var quickEntry: QuickEntryRequest?
     var showingImport = false
+    /// Angebot, Kalender und Erinnerungen zu verbinden.
+    var showingConnectOffer = false
     var incomingFile: IncomingFile?
+
+    /// Die Übersicht steht offen da, nichts liegt darüber.
+    var isIdle: Bool {
+        quickEntry == nil && newItem == nil && incomingFile == nil && !showingImport && !showingConnectOffer
+            && overviewPath.isEmpty && selectedTab == .overview
+    }
 
     /// Öffnet die Detailansicht eines Eintrags.
     func open(itemID: UUID) {
@@ -116,6 +124,7 @@ final class AppRouter {
         newItem = nil
         quickEntry = nil
         showingImport = false
+        showingConnectOffer = false
     }
 }
 

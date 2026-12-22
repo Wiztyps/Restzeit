@@ -8,7 +8,6 @@ import WidgetKit
 struct UpcomingEntry: TimelineEntry {
     let date: Date
     let title: String
-    let symbol: String
     let items: [WidgetItem]
     let style: CountdownStyle
     let isAvailable: Bool
@@ -19,7 +18,7 @@ struct UpcomingProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> UpcomingEntry {
         LanguageChoice.apply()
         return UpcomingEntry(
-            date: .now, title: L("Anstehend", "Coming up"), symbol: "hourglass",
+            date: .now, title: L("Anstehend", "Coming up"),
             items: WidgetData.placeholderList(), style: .days, isAvailable: true
         )
     }
@@ -64,7 +63,6 @@ struct UpcomingProvider: AppIntentTimelineProvider {
         return UpcomingEntry(
             date: date,
             title: title,
-            symbol: category?.symbolName ?? "hourglass",
             items: list,
             style: snapshot.countdownStyle,
             isAvailable: AppGroup.isAvailable,
@@ -109,7 +107,7 @@ struct UpcomingWidgetView: View {
             WidgetMessageView(reason: .empty)
         } else {
             VStack(alignment: .leading, spacing: 0) {
-                WidgetHeader(title: entry.title, symbol: entry.symbol, detail: detail)
+                WidgetHeader(title: entry.title, detail: detail)
                 switch family {
                 case .systemLarge: LargeList(entry: entry)
                 case .systemMedium: MediumList(entry: entry)
@@ -131,60 +129,62 @@ struct UpcomingWidgetView: View {
 
 // MARK: - Listen
 //
-// Alle Zeilen einer Größe sind gleich hoch und haben dieselben Spalten: Kreis oder Symbol, Titel, Datum, Restzeit.
-// Wie viele hineinpassen, ergibt sich aus der Höhe des Widgets und der eingestellten Schriftgröße.
+// Wie ein Terminblatt: links wann, in der Mitte was, rechts wie lange noch. Alle Zeilen einer Größe sind gleich
+// hoch. Wie viele hineinpassen, ergibt sich aus der Höhe des Widgets und der eingestellten Schriftgröße.
 
 private struct LargeList: View {
-    @Environment(\.theme) private var theme
     let entry: UpcomingEntry
-    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 25
-    @ScaledMetric(relativeTo: .caption) private var titleHeight: CGFloat = 23
+    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 27
+    /// Trennlinie mit Luft darüber und darunter.
+    private let gap: CGFloat = 13
 
     var body: some View {
         GeometryReader { proxy in
             let groups = WidgetListPlanner.fitting(
                 WidgetListPlanner.groups(entry.items, now: entry.date, calendar: WidgetData.calendar),
-                height: proxy.size.height, header: titleHeight, row: rowHeight
+                height: proxy.size.height, header: gap, row: rowHeight
             )
-            VStack(alignment: .leading, spacing: 0) {
+            let height = height(for: groups, in: proxy.size.height)
+            VStack(spacing: 0) {
                 ForEach(groups) { group in
-                    Text(group.kind.title)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(group.kind == .overdue ? theme.over : theme.ink2)
-                        .lineLimit(1)
-                        .frame(height: titleHeight, alignment: .bottomLeading)
-                        .accessibilityAddTraits(.isHeader)
+                    WidgetRule().frame(height: gap)
                     ForEach(group.items) { item in
-                        WidgetListRow(
-                            info: CountdownInfo(item: item, now: entry.date, style: entry.style),
-                            height: rowHeight, showsLine: item.id != group.items.last?.id
-                        )
+                        WidgetListRow(info: CountdownInfo(item: item, now: entry.date, style: entry.style), height: height)
                     }
                 }
             }
         }
+        .padding(.top, 2)
+    }
+
+    /// Zeilen wachsen ein wenig, damit unten kein Loch bleibt.
+    private func height(for groups: [WidgetGroup], in total: CGFloat) -> CGFloat {
+        let rows = CGFloat(groups.reduce(0) { $0 + $1.items.count })
+        guard rows > 0 else { return rowHeight }
+        return min(rowHeight * 1.2, (total - CGFloat(groups.count) * gap) / rows)
     }
 }
 
 private struct MediumList: View {
     let entry: UpcomingEntry
-    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 25
+    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 23
 
     var body: some View {
-        GeometryReader { proxy in
-            // Zeilen dürfen etwas wachsen, damit unten kein Loch bleibt.
-            let count = max(1, min(entry.items.count, 4, Int(proxy.size.height / rowHeight)))
-            let visible = Array(entry.items.prefix(count))
-            VStack(spacing: 0) {
-                ForEach(visible) { item in
-                    WidgetListRow(
-                        info: CountdownInfo(item: item, now: entry.date, style: entry.style),
-                        height: min(rowHeight * 1.12, proxy.size.height / CGFloat(max(3, count))), showsLine: item.id != visible.last?.id
-                    )
+        VStack(spacing: 0) {
+            WidgetRule().padding(.top, 6)
+            GeometryReader { proxy in
+                let count = max(1, min(entry.items.count, 4, Int(proxy.size.height / rowHeight)))
+                VStack(spacing: 0) {
+                    ForEach(entry.items.prefix(count)) { item in
+                        WidgetListRow(
+                            info: CountdownInfo(item: item, now: entry.date, style: entry.style),
+                            height: min(rowHeight * 1.2, proxy.size.height / CGFloat(max(3, count)))
+                        )
+                    }
                 }
             }
+            .padding(.top, 4)
         }
-        .padding(.top, 6)
     }
 }
 
@@ -193,37 +193,32 @@ private struct WidgetListRow: View {
     @Environment(\.theme) private var theme
     let info: CountdownInfo
     let height: CGFloat
-    let showsLine: Bool
-    @ScaledMetric(relativeTo: .subheadline) private var markSize: CGFloat = 18
-    /// Feste Breite, damit Zahlen und Daten in allen Zeilen untereinander stehen.
-    @ScaledMetric(relativeTo: .subheadline) private var valueWidth: CGFloat = 62
+    @ScaledMetric(relativeTo: .subheadline) private var markSize: CGFloat = 16
+    /// Feste Breite, damit Kreise und Titel untereinander stehen.
+    @ScaledMetric(relativeTo: .caption) private var whenWidth: CGFloat = 52
 
     var body: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 8) {
+            Text(info.when)
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundStyle(info.state == .overdue ? theme.over : theme.ink2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: whenWidth, alignment: .leading)
             WidgetMark(item: info.item, size: markSize)
             Link(destination: AppFormat.url(for: info.item.id)) {
-                HStack(spacing: 0) {
+                HStack(spacing: 8) {
                     Text(info.item.title)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(theme.ink)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(info.columnDate)
-                        .font(.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(theme.ink2)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.leading, 8)
                     WidgetValue(info: info)
-                        .frame(width: valueWidth, alignment: .trailing)
+                        .fixedSize()
                 }
                 .frame(maxHeight: .infinity)
-                .overlay(alignment: .bottom) {
-                    if showsLine {
-                        Rectangle().fill(theme.line).frame(height: 0.7)
-                    }
-                }
+                .contentShape(Rectangle())
             }
         }
         .frame(height: height)
@@ -231,42 +226,57 @@ private struct WidgetListRow: View {
     }
 }
 
-/// Kleines Widget: Farbstreifen, Titel, darunter die Restzeit.
+/// Kleines Widget: Balken in der Farbe der Liste, Titel, darunter wie lange noch.
 private struct SmallList: View {
     @Environment(\.theme) private var theme
     let entry: UpcomingEntry
     @ScaledMetric(relativeTo: .footnote) private var rowHeight: CGFloat = 32
 
     var body: some View {
-        GeometryReader { proxy in
-            let count = max(1, min(entry.items.count, 3, Int(proxy.size.height / rowHeight)))
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(entry.items.prefix(count)) { item in
-                    let info = CountdownInfo(item: item, now: entry.date, style: entry.style)
-                    HStack(spacing: 8) {
-                        RoundedRectangle(cornerRadius: 1.5)
-                            .fill(Color.list(item.colorHex))
-                            .frame(width: 3)
-                            .padding(.vertical, 2.5)
-                            .widgetAccentable()
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(item.title)
-                                .font(.footnote.weight(.medium))
-                                .foregroundStyle(theme.ink)
-                                .lineLimit(1)
-                            if info.state == .unscheduled {
-                                Text(AppText.noDate).font(.caption).foregroundStyle(theme.ink2)
-                            } else {
-                                WidgetValue(info: info, font: .caption, unitFont: .caption)
-                            }
-                        }
+        VStack(spacing: 0) {
+            WidgetRule().padding(.top, 6)
+            GeometryReader { proxy in
+                let count = max(1, min(entry.items.count, 3, Int(proxy.size.height / rowHeight)))
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(entry.items.prefix(count)) { item in
+                        row(CountdownInfo(item: item, now: entry.date, style: entry.style))
+                            .frame(height: min(rowHeight * 1.15, proxy.size.height / CGFloat(max(count, 3))))
                     }
-                    .frame(height: min(rowHeight * 1.15, proxy.size.height / CGFloat(max(count, 3))))
-                    .accessibilityElement(children: .combine)
                 }
             }
+            .padding(.top, 3)
         }
-        .padding(.top, 7)
+    }
+
+    private func row(_ info: CountdownInfo) -> some View {
+        HStack(spacing: 8) {
+            RoundedRectangle(cornerRadius: 1.5)
+                .fill(Color.list(info.item.colorHex))
+                .frame(width: 3)
+                .padding(.vertical, 3)
+                .widgetAccentable()
+            VStack(alignment: .leading, spacing: 0) {
+                Text(info.item.title)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(theme.ink)
+                    .lineLimit(1)
+                Text(info.line)
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(lineColor(info.state))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func lineColor(_ state: DueState) -> Color {
+        switch state {
+        case .overdue: return theme.over
+        case .today: return theme.accent
+        default: return theme.ink2
+        }
     }
 }
 

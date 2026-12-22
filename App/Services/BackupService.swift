@@ -96,7 +96,7 @@ enum BackupService {
                 categoryByID[record.id] = sameName
                 continue
             }
-            let category = ItemCategory(name: record.name, colorHex: record.colorHex, symbolName: record.symbolName, sortOrder: record.sortOrder, spaceRaw: record.space)
+            let category = ItemCategory(name: record.name, colorHex: record.colorHex, symbolName: SymbolCatalog.current(record.symbolName), sortOrder: record.sortOrder, spaceRaw: record.space)
             category.id = record.id
             context.insert(category)
             categoryByID[record.id] = category

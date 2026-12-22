@@ -51,8 +51,8 @@ struct ImportHubView: View {
                     } header: {
                         SectionTitle(title: L("Einmalig übernehmen", "Import once"))
                     } footer: {
-                        Text(L("Restzeit sieht alle Kalender, die in iOS eingerichtet sind, auch von Google, Outlook und Yahoo. Zugangsdaten bekommt die App nicht.",
-                               "Restzeit sees every calendar set up in iOS, including Google, Outlook and Yahoo. The app never receives any login details."))
+                        Text(L("\(AppInfo.name) sieht alle Kalender, die in iOS eingerichtet sind, auch von Google, Outlook und Yahoo. Zugangsdaten bekommt die App nicht.",
+                               "\(AppInfo.name) sees every calendar set up in iOS, including Google, Outlook and Yahoo. The app never receives any login details."))
                     }
                     Section {
                         DisclosureGroup(L("Google oder Outlook auf dem iPhone einrichten", "Set up Google or Outlook on your iPhone")) {
@@ -126,7 +126,7 @@ struct CalendarImportView: View {
                 ContentUnavailableView {
                     Label(L("Kein Zugriff", "No access"), systemImage: "lock")
                 } description: {
-                    Text(L("Erlaube Restzeit den vollen Zugriff in den iOS-Einstellungen.", "Allow Restzeit full access in iOS Settings."))
+                    Text(L("Erlaube \(AppInfo.name) den vollen Zugriff in den iOS-Einstellungen.", "Allow \(AppInfo.name) full access in iOS Settings."))
                 } actions: {
                     Button(L("iOS-Einstellungen öffnen", "Open iOS Settings")) {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }

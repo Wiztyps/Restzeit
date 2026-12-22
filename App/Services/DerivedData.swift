@@ -109,6 +109,8 @@ final class DataCoordinator {
     private var context: ModelContext?
     private var refreshTask: Task<Void, Never>?
     private var mirrorTask: Task<Void, Never>?
+    /// Holt alle paar Minuten Neues, solange die App offen ist.
+    private var heartbeat: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
     private var needsMaintenance = true
 
@@ -147,18 +149,38 @@ final class DataCoordinator {
                         : L("\(applied) Häkchen aus dem Widget übernommen", "\(applied) checkmarks from the widget applied"))
         }
         scheduleRefresh(after: .milliseconds(900))
-        scheduleMirror(after: .milliseconds(1400))
+        scheduleMirror(after: .milliseconds(1200), refreshingAccounts: true)
+        heartbeat?.cancel()
+        heartbeat = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(300))
+                guard !Task.isCancelled else { return }
+                await MirrorService.shared.sync(context: context, refreshingAccounts: true)
+            }
+        }
+    }
+
+    /// Zum Aktualisieren nach unten gezogen.
+    func refreshNow() async {
+        guard let context else { return }
+        await MirrorService.shared.sync(context: context, refreshingAccounts: true)
+        // Kurz stehen lassen: Was die Server noch liefern, trifft meist gleich darauf ein.
+        try? await Task.sleep(for: .milliseconds(700))
     }
 
     func enterBackground() {
         guard let context else { return }
         FreshItems.shared.settle()
         BackgroundRefresh.schedule()
+        heartbeat?.cancel()
         // Ausstehende Folgearbeiten noch erledigen, solange iOS der App Zeit gibt.
         let grace = BackgroundGrace()
         grace.begin()
         Task {
             refreshTask?.cancel()
+            mirrorTask?.cancel()
+            // Gerade Angelegtes soll auch dann im Kalender stehen, wenn die App sofort wieder zugeht.
+            await MirrorService.shared.sync(context: context)
             await DerivedData.refresh(context: context)
             await AutoBackup.runIfDue(context: context, isLeaving: true)
             grace.end()
@@ -197,13 +219,13 @@ final class DataCoordinator {
         }
     }
 
-    private func scheduleMirror(after delay: Duration) {
+    private func scheduleMirror(after delay: Duration, refreshingAccounts: Bool = false) {
         guard let context, MirrorService.shared.isConfigured else { return }
         mirrorTask?.cancel()
         mirrorTask = Task {
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
-            await MirrorService.shared.sync(context: context)
+            await MirrorService.shared.sync(context: context, refreshingAccounts: refreshingAccounts)
         }
     }
 }
@@ -225,7 +247,7 @@ enum BackgroundRefresh {
     static func schedule() {
         let request = BGAppRefreshTaskRequest(identifier: identifier)
         // Wer den Kalender abgleicht, möchte Neues früher sehen.
-        let hours: TimeInterval = MirrorService.shared.isConfigured ? 1 : 6
+        let hours: TimeInterval = MirrorService.shared.isConfigured ? 0.5 : 6
         request.earliestBeginDate = Date(timeIntervalSinceNow: hours * 3600)
         try? BGTaskScheduler.shared.submit(request)
     }

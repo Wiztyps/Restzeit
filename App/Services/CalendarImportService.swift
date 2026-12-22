@@ -45,6 +45,8 @@ final class CalendarImportService {
         let title: String
         let sourceTitle: String
         let colorHex: String?
+        /// Abos, Feiertage und Geburtstage lassen sich nicht ändern.
+        let isWritable: Bool
     }
 
     func calendars(for type: EKEntityType) -> [CalendarInfo] {
@@ -54,7 +56,8 @@ final class CalendarImportService {
                     id: $0.calendarIdentifier,
                     title: $0.title,
                     sourceTitle: $0.source?.title ?? L("Sonstige", "Other"),
-                    colorHex: $0.cgColor.flatMap(Self.hex)
+                    colorHex: $0.cgColor.flatMap(Self.hex),
+                    isWritable: $0.allowsContentModifications
                 )
             }
             .sorted { ($0.sourceTitle, $0.title) < ($1.sourceTitle, $1.title) }

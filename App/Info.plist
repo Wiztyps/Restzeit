@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Restzeit</string>
+	<string>$(RZ_APP_NAME)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -50,13 +50,13 @@
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).refresh</string>
 	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Restzeit zeigt deine Kalendertermine mit ihrer Restzeit an. Wählst du einen Kalender zum Abgleichen aus, trägt die App dort auch neue und geänderte Termine ein. Ohne deine Auswahl ändert sie nichts.</string>
+	<string>Deine Kalendertermine erscheinen in der App mit der Zeit, die noch bleibt. Umgekehrt trägt sie deine Ereignisse in einen eigenen Kalender ein und hält Änderungen auf beiden Seiten gleich. Was verbunden ist, bestimmst du in den Einstellungen.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Restzeit zeigt deine Erinnerungen als Aufgaben an. Wählst du eine Liste zum Abgleichen aus, legt die App dort auch neue Erinnerungen an und hakt erledigte ab. Ohne deine Auswahl ändert sie nichts.</string>
+	<string>Deine Erinnerungen erscheinen in der App als Aufgaben. Umgekehrt trägt sie deine Aufgaben in eine eigene Erinnerungsliste ein. Abgehakt ist auf beiden Seiten abgehakt. Was verbunden ist, bestimmst du in den Einstellungen.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Mit dem Mikrofon kannst du neue Einträge einsprechen, zum Beispiel „Zahnarzt am 5. Januar um 10 Uhr“. Aufnahmen werden nicht gespeichert.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Restzeit wandelt Gesprochenes in Text um und macht daraus einen Eintrag. Das geschieht direkt auf deinem iPhone, ohne Internet.</string>
+	<string>Die App wandelt Gesprochenes in Text um und macht daraus einen Eintrag. Das geschieht direkt auf deinem iPhone, ohne Internet.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

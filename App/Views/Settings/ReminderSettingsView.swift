@@ -57,8 +57,8 @@ struct ReminderSettingsView: View {
                     }
                     Toggle(L("Zahl am App-Symbol", "Badge on the app icon"), isOn: $badgeEnabled)
                 } footer: {
-                    Text(L("Die Zahl zählt überfällige und heute fällige Aufgaben. iOS erlaubt höchstens 64 geplante Mitteilungen, Restzeit plant immer die nächsten.",
-                           "The badge counts overdue tasks and tasks due today. iOS allows at most 64 scheduled notifications; Restzeit always schedules the next ones."))
+                    Text(L("Die Zahl zählt überfällige und heute fällige Aufgaben. iOS erlaubt höchstens 64 geplante Mitteilungen, \(AppInfo.name) plant immer die nächsten.",
+                           "The badge counts overdue tasks and tasks due today. iOS allows at most 64 scheduled notifications; \(AppInfo.name) always schedules the next ones."))
                 }
             }
             .themedRows()

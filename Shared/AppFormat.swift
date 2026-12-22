@@ -89,6 +89,11 @@ enum AppFormat {
         date.formatted(Date.FormatStyle(locale: locale, calendar: calendar).day().month(.abbreviated))
     }
 
+    /// „Do. 24.“ – für schmale Spalten in den nächsten Tagen.
+    static func weekdayAndDay(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(locale: locale, calendar: calendar).weekday(.abbreviated).day())
+    }
+
     /// „Dienstag, 22. Dezember“
     static func fullDay(_ date: Date) -> String {
         date.formatted(Date.FormatStyle(locale: locale, calendar: calendar).weekday(.wide).day().month(.wide))

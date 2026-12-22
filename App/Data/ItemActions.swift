@@ -167,10 +167,11 @@ enum ItemActions {
 
     /// Stellt einen gelöschten Eintrag wieder her („Rückgängig“ nach dem Löschen).
     static func reinsert(_ record: ItemRecord, in context: ModelContext) {
-        if let key = record.sourceIdentifier { MirrorService.shared.entryRestored(key: key) }
+        let hasCounterpart = record.sourceIdentifier.map { MirrorService.shared.entryRestored(key: $0) } ?? true
         let item = CountdownItem(title: record.title, schedule: record.schedule)
         context.insert(item)
         item.apply(record)
+        if !hasCounterpart { item.sourceIdentifier = nil }
         if let categoryID = record.categoryID {
             let descriptor = FetchDescriptor<ItemCategory>(predicate: #Predicate { $0.id == categoryID })
             item.category = try? context.fetch(descriptor).first
@@ -297,7 +298,7 @@ enum RewardBook {
 /// Wartung nach Synchronisation und Wiederherstellung.
 @MainActor
 enum Maintenance {
-    /// Führt doppelte Listen (gleicher Name) und doppelte Einträge zusammen.
+    /// Führt doppelte Listen (gleicher Name) und doppelte Einträge zusammen und ersetzt Symbole, die es nicht mehr gibt.
     /// Das kann passieren, wenn auf zwei Geräten vor dem ersten Sync Daten angelegt werden oder
     /// beide denselben Kalender abgleichen.
     static func removeDuplicates(in context: ModelContext) {
@@ -306,6 +307,11 @@ enum Maintenance {
         if let categories = try? context.fetch(FetchDescriptor<ItemCategory>(sortBy: [SortDescriptor(\.createdAt)])) {
             var keep: [String: ItemCategory] = [:]
             for category in categories {
+                let symbol = SymbolCatalog.current(category.symbolName)
+                if symbol != category.symbolName {
+                    category.symbolName = symbol
+                    changed = true
+                }
                 let key = category.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                 if let existing = keep[key] {
                     for item in category.items ?? [] { item.category = existing }
@@ -322,6 +328,11 @@ enum Maintenance {
             var seen = Set<UUID>()
             var seenSources = Set<String>()
             for item in items {
+                let symbol = SymbolCatalog.current(item.symbolName)
+                if symbol != item.symbolName {
+                    item.symbolName = symbol
+                    changed = true
+                }
                 let source = MirrorKey.kind(of: item.sourceIdentifier) == nil ? nil : item.sourceIdentifier
                 if seen.contains(item.id) || source.map(seenSources.contains) == true {
                     context.delete(item)

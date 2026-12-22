@@ -80,7 +80,7 @@ struct SummaryWidgetView: View {
         let _ = LanguageChoice.apply()
         content
             .widgetURL(WidgetLinks.overview)
-            .widgetStyle(.main)
+            .widgetStyle()
     }
 
     private var overdue: Int { entry.counts.overdue }
@@ -101,7 +101,7 @@ struct SummaryWidgetView: View {
     @ViewBuilder
     private var content: some View {
         if !entry.isAvailable {
-            WidgetMessageView(reason: .unavailable, onMain: true)
+            WidgetMessageView(reason: .unavailable)
         } else {
             switch family {
             case .accessoryCircular:
@@ -121,10 +121,10 @@ struct SummaryWidgetView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(statusText)
             case .accessoryInline:
-                Label(statusText, systemImage: overdue > 0 ? "exclamationmark.triangle" : "hourglass")
+                Label(statusText, systemImage: overdue > 0 ? "exclamationmark.triangle" : "checklist")
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 1) {
-                    Label("Restzeit", systemImage: "hourglass")
+                    Text(L("Überblick", "Overview"))
                         .font(.headline)
                         .widgetAccentable()
                     Text(statusText)
@@ -137,42 +137,47 @@ struct SummaryWidgetView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             default:
-                SummaryNumbers(counts: entry.counts)
+                SummaryNumbers(date: entry.date, counts: entry.counts)
             }
         }
     }
 }
 
-/// Drei Zahlen untereinander, wie die Kennzahlen in der Übersicht der App.
+/// Drei Zahlen untereinander wie in einer Tabelle.
 private struct SummaryNumbers: View {
     @Environment(\.theme) private var theme
+    let date: Date
     let counts: OverviewCounts
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            WidgetHeader(title: L("Überblick", "Overview"), symbol: "hourglass", tint: theme.onMain)
-            Spacer(minLength: 4)
-            row(L("Überfällig", "Overdue"), counts.overdue, isStrong: counts.overdue > 0)
+            WidgetHeader(title: L("Überblick", "Overview"), detail: AppFormat.compactDate(date))
+                .padding(.bottom, 6)
+            row(L("Überfällig", "Overdue"), counts.overdue, tint: counts.overdue > 0 ? theme.over : nil)
             row(L("Heute", "Today"), counts.today)
             row(L("7 Tage", "7 days"), counts.week)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private func row(_ label: String, _ value: Int, isStrong: Bool = false) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label)
-                .font(.subheadline)
-                .foregroundStyle(theme.onMain.opacity(0.9))
-            Spacer(minLength: 4)
-            Text("\(value)")
-                .font(.title2.weight(.bold))
-                .monospacedDigit()
-                .foregroundStyle(isStrong ? theme.sand : theme.onMain)
-                .widgetAccentable(isStrong)
+    private func row(_ label: String, _ value: Int, tint: Color? = nil) -> some View {
+        VStack(spacing: 0) {
+            WidgetRule()
+            HStack(alignment: .firstTextBaseline) {
+                Text(label)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(tint ?? theme.ink2)
+                Spacer(minLength: 4)
+                Text(verbatim: "\(value)")
+                    .font(.title3.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(tint ?? theme.ink)
+                    .widgetAccentable(tint != nil)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxHeight: .infinity)
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
         .accessibilityElement(children: .combine)
     }
 }

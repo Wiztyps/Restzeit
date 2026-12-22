@@ -249,8 +249,8 @@ struct ItemEditorView: View {
                 Text(L("Der Eintrag steht unter „Ohne Termin“, bis du ihn erledigst oder ihm ein Datum gibst.",
                        "The entry stays under “No date” until you finish it or give it a date."))
             } else if draft.kind == .event && draft.mode == .fixed {
-                Text(L("Gib bei Geburtstagen und Jahrestagen das ursprüngliche Datum ein. Restzeit berechnet den nächsten Termin und zählt die Jahre.",
-                       "For birthdays and anniversaries, enter the original date. Restzeit works out the next one and counts the years."))
+                Text(L("Gib bei Geburtstagen und Jahrestagen das ursprüngliche Datum ein. \(AppInfo.name) berechnet den nächsten Termin und zählt die Jahre.",
+                       "For birthdays and anniversaries, enter the original date. \(AppInfo.name) works out the next one and counts the years."))
             } else if draft.kind == .task && draft.date < calendar.startOfDay(for: .now) {
                 Text(L("Das Datum liegt in der Vergangenheit, die Aufgabe ist damit sofort überfällig.",
                        "This date is in the past, so the task is overdue right away."))

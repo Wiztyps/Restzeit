@@ -19,19 +19,19 @@ private func preparedContext() async -> ModelContext {
     return context
 }
 
-/// Neuer Eintrag per Siri: „Neuer Eintrag in Restzeit“, danach frei sprechen.
+/// Neuer Eintrag per Siri: „Neuer Eintrag in Takt“, danach frei sprechen.
 /// Datum, Uhrzeit, Wiederholung, Ort und Liste werden aus dem Gesagten erkannt.
 struct NewEntryIntent: AppIntent {
     static var title: LocalizedStringResource = "Neuer Eintrag"
     static var description = IntentDescription(
-        "Notiert eine Aufgabe oder ein Ereignis. Datum, Uhrzeit, Ort und Wiederholung erkennt Restzeit aus dem Text, zum Beispiel „Zahnarzt am 5. Januar um 10 Uhr“."
+        "Notiert eine Aufgabe oder ein Ereignis. Datum, Uhrzeit, Ort und Wiederholung erkennt die App aus dem Text, zum Beispiel „Zahnarzt am 5. Januar um 10 Uhr“."
     )
 
     @Parameter(title: "Text", requestValueDialog: "Was soll ich notieren?")
     var text: String
 
     static var parameterSummary: some ParameterSummary {
-        Summary("\(\.$text) in Restzeit notieren")
+        Summary("\(\.$text) notieren")
     }
 
     @MainActor
@@ -47,6 +47,7 @@ struct NewEntryIntent: AppIntent {
             space: AppSettings.workspace == .work ? Workspace.work.rawValue : "",
             in: context
         )
+        await MirrorService.shared.sync(context: context)
         await DerivedData.refresh(context: context)
         let title = item.title
         guard item.hasDueDate else {
@@ -61,7 +62,7 @@ struct NewEntryIntent: AppIntent {
 /// Öffnet das Schreibfeld und hört sofort zu, z. B. über die Aktionstaste.
 struct DictateEntryIntent: AppIntent {
     static var title: LocalizedStringResource = "Eintrag einsprechen"
-    static var description = IntentDescription("Öffnet Restzeit und hört sofort zu.")
+    static var description = IntentDescription("Öffnet die App und hört sofort zu.")
     static var openAppWhenRun: Bool = true
 
     @MainActor
@@ -74,7 +75,7 @@ struct DictateEntryIntent: AppIntent {
 /// „Was steht an?“ – liest die nächsten Einträge vor (Siri, Kurzbefehle, Spotlight).
 struct ShowUpcomingIntent: AppIntent {
     static var title: LocalizedStringResource = "Was steht an?"
-    static var description = IntentDescription("Nennt die nächsten offenen Aufgaben und Ereignisse mit ihrer Restzeit.")
+    static var description = IntentDescription("Nennt die nächsten offenen Aufgaben und Ereignisse und wie viel Zeit noch bleibt.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -124,6 +125,7 @@ struct CompleteTaskShortcutIntent: AppIntent {
         guard let outcome = ItemActions.complete(model, in: context) else {
             return .result(dialog: "\(L("„\(title)“ ist bereits erledigt.", "“\(title)” is already done."))")
         }
+        await MirrorService.shared.sync(context: context)
         await DerivedData.refresh(context: context)
         guard let next = outcome.nextDueDate else {
             return .result(dialog: "\(L("„\(title)“ ist erledigt.", "“\(title)” is done."))")
@@ -173,11 +175,11 @@ struct RestzeitShortcuts: AppShortcutsProvider {
             intent: ShowUpcomingIntent(),
             phrases: [
                 "Was steht an in \(.applicationName)",
-                "Zeige meine Restzeiten in \(.applicationName)",
+                "Zeige meine Termine in \(.applicationName)",
                 "\(.applicationName) Übersicht"
             ],
             shortTitle: "Was steht an?",
-            systemImageName: "hourglass"
+            systemImageName: "checklist"
         )
         AppShortcut(
             intent: CompleteTaskShortcutIntent(),

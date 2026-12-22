@@ -54,7 +54,7 @@ struct OverviewScreen: View {
             TimelineView(.everyMinute) { timeline in
                 content(now: timeline.date)
             }
-            .navigationTitle(workspacesEnabled ? workspace.title : "Restzeit")
+            .navigationTitle(workspacesEnabled ? workspace.title : AppInfo.name)
             .searchable(
                 text: $searchText,
                 placement: .navigationBarDrawer(displayMode: .automatic),
@@ -111,6 +111,7 @@ struct OverviewScreen: View {
             .listSectionSpacing(12)
             .contentMargins(.horizontal, 16, for: .scrollContent)
             .themedList()
+            .pullToSync()
             .animation(.default, value: fresh.ids)
         }
     }
@@ -227,7 +228,7 @@ struct OverviewScreen: View {
                         Text(L("In Tagen", "In days")).tag(CountdownStyle.days.rawValue)
                         Text(L("Jahre, Monate, Tage", "Years, months, days")).tag(CountdownStyle.detailed.rawValue)
                     } label: {
-                        Label("Restzeit", systemImage: "hourglass")
+                        Label(L("Zeitangabe", "Time format"), systemImage: "clock")
                     }
                     .pickerStyle(.menu)
                     Toggle(isOn: $showCompleted) {
@@ -288,7 +289,7 @@ struct SummaryBar: View {
             Text("\(value)")
                 .font(.title2.weight(.bold))
                 .monospacedDigit()
-                .foregroundStyle(isAlert ? theme.sand : theme.onMain)
+                .foregroundStyle(isAlert ? theme.signal : theme.onMain)
                 .contentTransition(.numericText())
             Text(title)
                 .font(.footnote.weight(.medium))
@@ -366,6 +367,7 @@ private struct OverviewEmptyState: View {
     @Environment(\.theme) private var theme
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toasts
+    @Environment(MirrorService.self) private var mirror
 
     var body: some View {
         ScrollView {
@@ -384,11 +386,13 @@ private struct OverviewEmptyState: View {
                 VStack(spacing: 10) {
                     Button(L("Eintrag anlegen", "Create an entry")) { router.quickEntry = QuickEntryRequest() }
                         .buttonStyle(MainButtonStyle())
-                    Button {
-                        router.openSettings(.sync)
-                    } label: {
-                        Text(L("Kalender und Erinnerungen verbinden", "Connect Calendar and Reminders"))
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                    if !mirror.isConfigured {
+                        Button {
+                            router.showingConnectOffer = true
+                        } label: {
+                            Text(L("Kalender und Erinnerungen verbinden", "Connect Calendar and Reminders"))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
                     }
                     Button {
                         SampleData.insert(into: context)

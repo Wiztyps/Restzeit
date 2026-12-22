@@ -320,29 +320,30 @@ public enum RunningTimePlanner {
         return (days, due.addingTimeInterval(-TimeInterval(days) * 86_400))
     }
 
-    /// Jetzt, jeder Tageswechsel des Zählers und dazwischen alle paar Stunden, damit der Sand sichtbar weiterläuft.
-    public static func refreshDates(now: Date, due: Date, days: Int = 3, stepHours: Int = 2) -> [Date] {
+    /// Zeitpunkte, an denen sich etwas ändert: Tageswechsel des Zählers, Mitternacht und am letzten Tag jede
+    /// volle Stunde vor dem Termin. Dazwischen läuft die Uhr in iOS von selbst.
+    public static func refreshDates(now: Date, due: Date, calendar: Calendar, days: Int = 3) -> [Date] {
         guard let first = split(now: now, due: due) else { return [now] }
         let end = min(due, now.addingTimeInterval(TimeInterval(days) * 86_400))
-        var dates: Set<Date> = [now]
+        var changes: Set<Date> = []
         var next = first.dayEnd
         while next <= end {
-            dates.insert(next.addingTimeInterval(1))
+            changes.insert(next)
             next = next.addingTimeInterval(86_400)
         }
-        var step = now.addingTimeInterval(TimeInterval(stepHours) * 3600)
-        while step < end {
-            // Nicht unmittelbar neben einem Tageswechsel noch einmal zeichnen.
-            if !dates.contains(where: { abs($0.timeIntervalSince(step)) < 600 }) { dates.insert(step) }
-            step = step.addingTimeInterval(TimeInterval(stepHours) * 3600)
+        var day = calendar.startOfDay(for: now)
+        while let midnight = calendar.date(byAdding: .day, value: 1, to: day), midnight <= end {
+            changes.insert(midnight)
+            day = midnight
         }
-        return dates.sorted()
+        for hour in 0..<24 { changes.insert(due.addingTimeInterval(TimeInterval(-hour * 3600))) }
+        return [now] + changes.filter { $0 > now && $0 <= end }.map { $0.addingTimeInterval(1) }.sorted()
     }
 
-    /// Anteil, der von der Laufzeit noch übrig ist (1 = gerade angelegt, 0 = abgelaufen).
-    public static func remaining(schedule: ItemSchedule, now: Date, calendar: Calendar) -> Double {
-        guard let elapsed = schedule.progress(now: now, calendar: calendar) else { return 0 }
-        return 1 - elapsed
+    /// Skala bis zum Termin. Der angebrochene Abschnitt zählt mit.
+    public static func scale(for schedule: ItemSchedule, now: Date, calendar: Calendar, limit: Int) -> TimeScale {
+        let remaining = target(for: schedule, now: now, calendar: calendar)?.timeIntervalSince(now) ?? 0
+        return TimeScale(remaining: remaining, elapsed: now.timeIntervalSince(schedule.intervalStart(now: now, calendar: calendar)), limit: limit)
     }
 
     /// Eintrag ohne eigene Auswahl: der erste angeheftete mit laufender Zeit, sonst der nächste Termin.

@@ -191,9 +191,12 @@ enum MirrorReader {
     }
 }
 
-/// Termine, die nur im Kalender der App erscheinen („Nur anzeigen“), ohne eigenen Eintrag.
+/// Termine, die nur im Monatskalender der App erscheinen: aus Kalendern mit „Nur anzeigen“ und solche, die in den
+/// verbundenen Kalendern vergangen oder noch weit weg sind.
 struct OverlayEvent: Identifiable, Sendable, Hashable {
     let id: String
+    /// Kennung wie bei verknüpften Einträgen, damit nichts doppelt erscheint.
+    let key: String
     let title: String
     let calendarTitle: String
     let colorHex: String
@@ -212,6 +215,7 @@ enum OverlayReader {
             guard let start = event.startDate, let end = event.endDate, let calendar = event.calendar else { return nil }
             return OverlayEvent(
                 id: "\(event.calendarItemIdentifier)-\(start.timeIntervalSince1970)",
+                key: MirrorKey.make(.event, externalID: event.calendarItemExternalIdentifier ?? event.calendarItemIdentifier),
                 title: (event.title ?? "").isEmpty ? L("Ohne Titel", "Untitled") : (event.title ?? ""),
                 calendarTitle: calendar.title,
                 colorHex: calendar.cgColor.flatMap(CalendarImportService.hex) ?? "#5F6875",

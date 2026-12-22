@@ -43,10 +43,10 @@ struct ShareView: View {
     @ViewBuilder
     private var content: some View {
         if !AppGroup.isAvailable {
-            message(L("In diesem Build ist keine App Group eingerichtet. Ohne sie kann Restzeit nichts entgegennehmen.",
-                      "No App Group is set up in this build. Without it, Restzeit cannot receive anything."))
+            message(L("In diesem Build ist keine App Group eingerichtet. Ohne sie kann \(AppName.current) nichts entgegennehmen.",
+                      "No App Group is set up in this build. Without it, \(AppName.current) cannot receive anything."))
         } else if model.isLoading {
-            ProgressView(L("Restzeit liest mit …", "Restzeit is reading …"))
+            ProgressView(L("\(AppName.current) liest mit …", "\(AppName.current) is reading …"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if model.drafts.count == 1 {
             DraftForm(draft: $model.drafts[0], model: model)

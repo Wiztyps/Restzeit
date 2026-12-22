@@ -1,9 +1,13 @@
 // =============================================================================
-// Restzeit – Projekteinstellungen
+// Projekteinstellungen. Das Projekt heißt „Restzeit“, die App nach außen wie bei RZ_APP_NAME.
 //
 // Nur die Werte im ersten Abschnitt anpassen. Nach einer Änderung in Xcode
 // einmal „Product → Clean Build Folder“ wählen.
 // =============================================================================
+
+// Name unter dem App-Symbol und in den iOS-Einstellungen. Für die Texte in der App steht er noch einmal in
+// Packages/RestzeitCore/Sources/RestzeitCore/AppName.swift – immer beides ändern.
+RZ_APP_NAME = Takt
 
 // Präfix der Bundle-IDs in umgekehrter Domain-Schreibweise, z. B. de.meinname.
 // Muss weltweit eindeutig sein. „com.example“ funktioniert NICHT zum Signieren.
@@ -15,7 +19,7 @@ DEVELOPMENT_TEAM = DXLUP4D5XB
 
 // Widgets mit Daten versorgen (App Group). YES = empfohlen.
 // Falls das Signieren mit einem kostenlosen Apple-Account an der App Group scheitert:
-// NO eintragen – die App läuft dann, nur die Widgets bleiben leer und das Teilen an Restzeit geht nicht.
+// NO eintragen – die App läuft dann, nur die Widgets bleiben leer und das Teilen an die App geht nicht.
 RZ_ENABLE_APP_GROUP = YES
 
 // iCloud-Synchronisation (CloudKit). Benötigt das kostenpflichtige Apple Developer Program.

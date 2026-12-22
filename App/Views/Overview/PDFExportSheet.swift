@@ -94,6 +94,6 @@ struct PDFExportSheet: View {
 
     private var title: String {
         if case .category(let id) = scope, let category = categories.first(where: { $0.id == id }) { return category.name }
-        return scope == .all ? "Restzeit" : scope.title
+        return scope == .all ? AppInfo.name : scope.title
     }
 }

@@ -17,6 +17,7 @@ struct RootView: View {
     @AppStorage(SettingsKey.workspacesEnabled, store: AppGroup.defaults) private var workspacesEnabled = false
     @AppStorage(SettingsKey.workspace, store: AppGroup.defaults) private var workspace = Workspace.personal.rawValue
     @AppStorage(SettingsKey.quickEntryOnLaunch, store: AppGroup.defaults) private var quickEntryOnLaunch = false
+    @AppStorage(SettingsKey.connectOffered, store: AppGroup.defaults) private var connectOffered = false
 
     @State private var showStartupError = DataStack.startupError != nil
     @State private var wasInBackground = true
@@ -54,8 +55,8 @@ struct RootView: View {
             .alert(L("Datenbank konnte nicht geöffnet werden", "Database could not be opened"), isPresented: $showStartupError) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(L("Restzeit arbeitet vorübergehend mit einem leeren Zwischenspeicher. Deine Daten wurden nicht gelöscht. Starte die App neu oder stelle eine Sicherung wieder her.",
-                       "Restzeit is temporarily using empty storage. Your data has not been deleted. Restart the app or restore a backup.")
+                Text(L("Die App arbeitet vorübergehend mit einem leeren Zwischenspeicher. Deine Daten wurden nicht gelöscht. Starte die App neu oder stelle eine Sicherung wieder her.",
+                       "The app is temporarily using empty storage. Your data has not been deleted. Restart the app or restore a backup.")
                      + "\n\n" + (DataStack.startupError ?? ""))
             }
             .modifier(DeletionDialog(prompt: deletion))
@@ -85,7 +86,7 @@ struct RootView: View {
             HannahTabs(selection: $router.selectedTab)
         } else {
             TabView(selection: $router.selectedTab) {
-                Tab(L("Übersicht", "Overview"), systemImage: "hourglass", value: TabID.overview) {
+                Tab(L("Übersicht", "Overview"), systemImage: "checklist", value: TabID.overview) {
                     OverviewScreen()
                 }
                 Tab(L("Kalender", "Calendar"), systemImage: "calendar", value: TabID.calendar) {
@@ -108,8 +109,10 @@ struct RootView: View {
         wasInBackground = false
         NotificationService.shared.registerCategories()
         // Nur beim echten Öffnen, nicht nach jedem Blick ins Kontrollzentrum – und nie vor eine offene Ansicht.
-        if quickEntryOnLaunch && hasOnboarded && router.quickEntry == nil && router.newItem == nil
-            && router.incomingFile == nil && router.overviewPath.isEmpty && router.selectedTab == .overview {
+        guard hasOnboarded && router.isIdle else { return }
+        if !connectOffered && !mirror.isConfigured {
+            router.showingConnectOffer = true
+        } else if quickEntryOnLaunch {
             router.quickEntry = QuickEntryRequest()
         }
     }
@@ -125,6 +128,7 @@ private struct RootSheets: ViewModifier {
             .sheet(item: $router.quickEntry) { QuickEntrySheet(request: $0) }
             .sheet(item: $router.newItem) { ItemEditorView(request: $0) }
             .sheet(isPresented: $router.showingImport) { ImportHubView() }
+            .sheet(isPresented: $router.showingConnectOffer) { ConnectOffer() }
             .sheet(item: $router.incomingFile) { file in
                 NavigationStack {
                     ICSImportView(finish: { router.incomingFile = nil }, initialFileURL: file.url)
@@ -155,7 +159,7 @@ private struct DeletionDialog: ViewModifier {
                 ? L("Auch in Erinnerungen löschen", "Also delete in Reminders")
                 : L("Auch im Kalender löschen", "Also delete in Calendar")
             Button(place, role: .destructive) { delete(item, everywhere: true) }
-            Button(L("Nur in Restzeit löschen", "Delete in Restzeit only")) { delete(item, everywhere: false) }
+            Button(L("Nur in \(AppInfo.name) löschen", "Delete in \(AppInfo.name) only")) { delete(item, everywhere: false) }
         } message: { _ in
             Text(L("Dieser Eintrag ist mit einem Eintrag in deinem Kalender oder deinen Erinnerungen verknüpft.",
                    "This entry is linked to one in your calendar or reminders."))
@@ -182,12 +186,12 @@ private struct MassDeletionDialog: ViewModifier {
             Button(L("Auch hier löschen", "Delete here too"), role: .destructive) {
                 Task { await mirror.resolveHeldDeletions(delete: true, context: context) }
             }
-            Button(L("In Restzeit behalten", "Keep in Restzeit"), role: .cancel) {
+            Button(L("In \(AppInfo.name) behalten", "Keep in \(AppInfo.name)"), role: .cancel) {
                 Task { await mirror.resolveHeldDeletions(delete: false, context: context) }
             }
         } message: {
-            Text(L("Sie wurden in Kalender oder Erinnerungen gelöscht. Sollen sie auch in Restzeit verschwinden?",
-                   "They were deleted in Calendar or Reminders. Should they disappear from Restzeit as well?"))
+            Text(L("Sie wurden in Kalender oder Erinnerungen gelöscht. Sollen sie auch in \(AppInfo.name) verschwinden?",
+                   "They were deleted in Calendar or Reminders. Should they disappear from \(AppInfo.name) as well?"))
         }
     }
 }

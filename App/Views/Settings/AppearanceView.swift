@@ -63,7 +63,7 @@ struct AppearanceView: View {
                     }
                 }
                 Section {
-                    Picker("Restzeit", selection: $styleRaw) {
+                    Picker(L("Zeitangabe", "Time format"), selection: $styleRaw) {
                         Text(L("In Tagen", "In days")).tag(CountdownStyle.days.rawValue)
                         Text(L("Jahre, Monate, Tage", "Years, months, days")).tag(CountdownStyle.detailed.rawValue)
                     }
@@ -146,7 +146,7 @@ struct AppearanceView: View {
     }
 }
 
-/// Probe eines Farbthemas: Leitfarbe über Zweitfarbe.
+/// Probe eines Farbthemas, wie im App-Symbol: Leitfarbe mit einem Punkt in der Signalfarbe.
 private struct ThemeSwatch: View {
     @Environment(\.theme) private var current
     let theme: AppTheme
@@ -154,12 +154,12 @@ private struct ThemeSwatch: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            VStack(spacing: 0) {
-                theme.main.frame(height: 32)
-                theme.sand.frame(height: 16)
-            }
-            .frame(width: 48, height: 48)
-            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(theme.main)
+                .frame(width: 48, height: 48)
+                .overlay(alignment: .bottomTrailing) {
+                    Circle().fill(theme.signal).frame(width: 12, height: 12).padding(8)
+                }
             .padding(3.5)
             .overlay {
                 RoundedRectangle(cornerRadius: 15, style: .continuous)

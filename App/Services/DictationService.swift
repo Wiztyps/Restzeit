@@ -27,8 +27,8 @@ final class DictationService {
     var isListening: Bool { phase == .listening }
 
     static var fallbackHint: String {
-        L("Sag stattdessen „Hey Siri, neuer Eintrag in Restzeit“ oder tippe auf das Mikrofon der Tastatur.",
-          "Say “Hey Siri, new entry in Restzeit” instead, or tap the microphone on the keyboard.")
+        L("Sag stattdessen „Hey Siri, neuer Eintrag in \(AppInfo.name)“ oder tippe auf das Mikrofon der Tastatur.",
+          "Say “Hey Siri, new entry in \(AppInfo.name)” instead, or tap the microphone on the keyboard.")
     }
 
     func toggle() async {
@@ -40,8 +40,8 @@ final class DictationService {
         transcript = ""
         guard await Self.requestAccess() else {
             phase = .unavailable(
-                L("Restzeit darf das Mikrofon oder die Spracherkennung nicht verwenden. Du kannst das in den iOS-Einstellungen unter „Restzeit“ erlauben.",
-                  "Restzeit is not allowed to use the microphone or speech recognition. You can allow it in iOS Settings under “Restzeit”.")
+                L("\(AppInfo.name) darf das Mikrofon oder die Spracherkennung nicht verwenden. Du kannst das in den iOS-Einstellungen unter „\(AppInfo.name)“ erlauben.",
+                  "\(AppInfo.name) is not allowed to use the microphone or speech recognition. You can allow it in iOS Settings under “\(AppInfo.name)”.")
             )
             return
         }

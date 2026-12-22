@@ -103,53 +103,53 @@
         }
       }
     },
-    "Ein Eintrag mit seiner Restzeit. Aufgaben kannst du direkt abhaken." : {
+    "Ein Eintrag und die Tage, die noch bleiben. Aufgaben kannst du direkt abhaken." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Eintrag mit seiner Restzeit. Aufgaben kannst du direkt abhaken."
+            "value" : "Ein Eintrag und die Tage, die noch bleiben. Aufgaben kannst du direkt abhaken."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One entry with its time left. You can check off tasks right in the widget."
+            "value" : "One entry and the days left. You can check off tasks right in the widget."
           }
         }
       }
     },
-    "Eine Sanduhr läuft aus, die Stunden zählen live herunter." : {
+    "Ein Strich je Tag, der noch bleibt. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine Sanduhr läuft aus, die Stunden zählen live herunter."
+            "value" : "Ein Strich je Tag, der noch bleibt. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An hourglass runs out while the hours count down live."
+            "value" : "One mark for each day left. Without a choice, the pinned or next entry appears."
           }
         }
       }
     },
-    "Eine Sanduhr, deren Sand mit der Zeit ausläuft. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag." : {
+    "Ein Strich je Tag: Vergangenes verblasst, die Stunden zählen live herunter." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine Sanduhr, deren Sand mit der Zeit ausläuft. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag."
+            "value" : "Ein Strich je Tag: Vergangenes verblasst, die Stunden zählen live herunter."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An hourglass whose sand runs out with time. Without a choice, the pinned or next entry appears."
+            "value" : "One mark per day: the past fades while the hours count down live."
           }
         }
       }
@@ -273,19 +273,19 @@
         }
       }
     },
-    "Wähle den Eintrag, dessen Restzeit angezeigt wird. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag." : {
+    "Wähle einen Eintrag. Ohne Auswahl erscheint der angeheftete bzw. nächste." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle den Eintrag, dessen Restzeit angezeigt wird. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag."
+            "value" : "Wähle einen Eintrag. Ohne Auswahl erscheint der angeheftete bzw. nächste."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose the entry whose time left is shown. Without a choice, the pinned or next entry appears."
+            "value" : "Choose an entry. Without a choice, the pinned or next one appears."
           }
         }
       }
