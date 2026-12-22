@@ -54,15 +54,16 @@ enum WidgetData {
     static func placeholderList(now: Date = .now) -> [WidgetItem] {
         let noon = calendar.noon(of: now)
         func day(_ offset: Int) -> Date { calendar.date(byAdding: .day, value: offset, to: noon) ?? now }
-        let entries: [(String, String, String, ItemKind, Int)] = [
-            (L("Wasserfilter wechseln", "Change water filter"), "drop.fill", "#1F8A5B", .task, -2),
-            (L("Pflanzen gießen", "Water the plants"), "leaf.fill", "#1F8A5B", .task, 0),
-            (L("Geburtstag Anna", "Anna's birthday"), "gift.fill", "#C2305E", .event, 3),
-            (L("Paket abholen", "Pick up parcel"), "shippingbox.fill", "#5042CE", .task, 4),
-            (L("Rauchmelder testen", "Test smoke detectors"), "smoke.fill", "#1F8A5B", .task, 9),
-            (L("Urlaub am Meer", "Holiday by the sea"), "beach.umbrella.fill", "#2A7AB8", .event, 13),
-            (L("Zahnarzt-Kontrolle", "Dental check-up"), "cross.case.fill", "#C2305E", .task, 21),
-            (L("Steuererklärung", "Tax return"), "doc.text.fill", "#B4690E", .task, 40)
+        // Tage ab heute, dazu die volle Stunde, sonst ganztägig.
+        let entries: [(String, String, String, ItemKind, Int, Int?)] = [
+            (L("Wasserfilter wechseln", "Change water filter"), "drop.fill", "#1F8A5B", .task, -2, nil),
+            (L("Pflanzen gießen", "Water the plants"), "leaf.fill", "#1F8A5B", .task, 0, nil),
+            (L("Geburtstag Anna", "Anna's birthday"), "gift.fill", "#C2305E", .event, 3, nil),
+            (L("Zahnarzt-Kontrolle", "Dental check-up"), "cross.case.fill", "#C2305E", .event, 4, 10),
+            (L("Rauchmelder testen", "Test smoke detectors"), "smoke.fill", "#1F8A5B", .task, 9, nil),
+            (L("Urlaub am Meer", "Holiday by the sea"), "beach.umbrella.fill", "#2A7AB8", .event, 13, nil),
+            (L("Konzert Stadthalle", "Concert at the city hall"), "music.note", "#5042CE", .event, 21, 20),
+            (L("Steuererklärung", "Tax return"), "doc.text.fill", "#B4690E", .task, 40, nil)
         ]
         return entries.enumerated().map { index, entry in
             WidgetItem(
@@ -72,10 +73,22 @@ enum WidgetData {
                 colorHex: entry.2,
                 categoryID: nil,
                 isPinned: false,
-                schedule: ItemSchedule(kind: entry.3, dueDate: day(entry.4), createdAt: day(entry.4 - 30))
+                schedule: ItemSchedule(
+                    kind: entry.3, dueDate: entry.5.map { calendar.date(on: day(entry.4), hour: $0, minute: 0) } ?? day(entry.4),
+                    isAllDay: entry.5 == nil, createdAt: day(entry.4 - 30)
+                )
             )
         }
     }
+}
+
+/// Das Wann in schmalen Spalten: Tag und Uhrzeit, jeweils nur, wenn sie etwas sagen.
+struct WhenText {
+    var day: String?
+    var time: String?
+
+    /// Beides zusammen steht übereinander. So bleibt die Spalte schmal, und dem Titel fehlt kein Platz.
+    var isStacked: Bool { day != nil && time != nil }
 }
 
 /// Fertig berechnete Texte eines Eintrags zu einem Zeitpunkt.
@@ -136,21 +149,31 @@ struct CountdownInfo {
         state == .today && !item.schedule.isAllDay ? AppFormat.dates.time(due) : badge.value
     }
 
-    /// Linke Spalte in Listen, das Wann: „17:00“, „Do. 24.“ in den nächsten Tagen, sonst „31. Dez.“.
-    var when: String {
-        guard item.schedule.hasDueDate else { return "–" }
-        if dayDelta == 0 && !item.schedule.isAllDay { return AppFormat.dates.time(due) }
-        return (0...6).contains(dayDelta) ? AppFormat.weekdayAndDay(due) : AppFormat.compactDate(due)
+    /// Linke Spalte in Listen, das Wann: „Do. 24.“ in den nächsten Tagen, sonst „31. Dez.“, mit Uhrzeit darunter.
+    /// Steht rechts schon „Heute“ oder „Morgen“, genügt die Uhrzeit.
+    var when: WhenText {
+        guard item.schedule.hasDueDate else { return WhenText(day: "–") }
+        let time = item.schedule.isAllDay ? nil : AppFormat.dates.time(due)
+        if time != nil && (dayDelta == 0 || isTomorrow) { return WhenText(time: time) }
+        return WhenText(day: (0...6).contains(dayDelta) ? AppFormat.weekdayAndDay(due) : AppFormat.compactDate(due), time: time)
+    }
+
+    private var isTomorrow: Bool { state == .upcoming && dayDelta == 1 }
+
+    /// Für die schmalen Zeilen auf dem Sperrbildschirm. Mit Uhrzeit in den nächsten Tagen „Do. 14:00“, sonst wie `shortText`.
+    var glance: String {
+        guard state == .upcoming, !item.schedule.isAllDay, dayDelta <= 6 else { return shortText }
+        return AppFormat.weekdayAndTime(due)
     }
 
     /// Rechte Spalte, das Wie-lange-noch: „Heute“, „Morgen“, „12 Tage“, „−3 Tage“.
     var remaining: CountdownBadgeText {
         if state == .unscheduled { return CountdownBadgeText(value: "", unit: "") }
         if dayDelta == 0 { return CountdownBadgeText(value: L("Heute", "Today"), unit: "") }
-        return state == .upcoming && dayDelta == 1 ? CountdownBadgeText(value: L("Morgen", "Tomorrow"), unit: "") : badge
+        return isTomorrow ? CountdownBadgeText(value: L("Morgen", "Tomorrow"), unit: "") : badge
     }
 
-    /// Beides in einer kurzen Zeile für das kleine Widget: „3 Tage überfällig“, „Heute, 17:00“, „In 2 Tagen“.
+    /// Beides in einer kurzen Zeile für das kleine Widget: „3 Tage überfällig“, „Heute, 17:00“, „In 2 Tagen, 14:00“.
     var line: String {
         let time = item.schedule.isAllDay ? "" : ", " + AppFormat.dates.time(due)
         switch state {
@@ -158,7 +181,7 @@ struct CountdownInfo {
         case .overdue: return L("Seit heute überfällig", "Overdue since today")
         case .today: return L("Heute", "Today") + time
         case .upcoming where dayDelta == 1: return L("Morgen", "Tomorrow") + time
-        case .upcoming: return L("In \(dayDelta) Tagen", "In \(dayDelta) days")
+        case .upcoming: return L("In \(dayDelta) Tagen", "In \(dayDelta) days") + time
         default: return phrase
         }
     }

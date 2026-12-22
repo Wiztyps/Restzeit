@@ -94,8 +94,8 @@ struct SummaryWidgetView: View {
         return parts.isEmpty ? L("Heute nichts fällig", "Nothing due today") : parts.joined(separator: " · ")
     }
 
-    private var nextText: String? {
-        entry.next.map { "\($0.title): \(CountdownInfo(item: $0, now: entry.date, style: entry.style).shortText)" }
+    private var next: CountdownInfo? {
+        entry.next.map { CountdownInfo(item: $0, now: entry.date, style: entry.style) }
     }
 
     @ViewBuilder
@@ -129,10 +129,15 @@ struct SummaryWidgetView: View {
                         .widgetAccentable()
                     Text(statusText)
                         .lineLimit(1)
-                    if let nextText {
-                        Text(nextText)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                    if let next {
+                        // Ein langer Titel wird gekürzt, die Uhrzeit nie.
+                        HStack(spacing: 5) {
+                            Text(next.item.title)
+                            Text(next.glance)
+                                .layoutPriority(1)
+                        }
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -378,6 +378,7 @@ private struct RunningSmallView: View {
                     .font(.caption)
                     .foregroundStyle(theme.onMain.opacity(0.75))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 2)
             RunningClock(state: state, size: 40)

@@ -157,6 +157,7 @@ private struct SmallCountdownView: View {
                     .font(.caption)
                     .foregroundStyle(theme.ink2)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -273,6 +274,7 @@ private struct RectangularCountdownView: View {
                 Text(info.dateText)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

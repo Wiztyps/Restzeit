@@ -121,7 +121,7 @@ struct UpcomingWidgetView: View {
 
     private var detail: String {
         switch family {
-        case .systemLarge: return AppFormat.fullDay(entry.date)
+        case .systemLarge: return AppFormat.fullDay(entry.date, now: entry.date)
         case .systemMedium: return L("\(entry.items.count) offen", "\(entry.items.count) open")
         default: return "\(entry.items.count)"
         }
@@ -175,18 +175,19 @@ private struct LargeList: View {
 private struct MediumList: View {
     let entry: UpcomingEntry
     @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 23
+    /// Mit Tag und Uhrzeit in zwei Zeilen untereinander. Enger wäre nicht zu sehen, was zusammengehört.
+    @ScaledMetric(relativeTo: .subheadline) private var stackedHeight: CGFloat = 26
 
     var body: some View {
         VStack(spacing: 0) {
             WidgetRule().padding(.top, 6)
             GeometryReader { proxy in
-                let count = max(1, min(entry.items.count, 4, Int(proxy.size.height / rowHeight)))
+                let infos = entry.items.prefix(4).map { CountdownInfo(item: $0, now: entry.date, style: entry.style) }
+                let row = zip(infos, infos.dropFirst()).contains { $0.when.isStacked && $1.when.isStacked } ? stackedHeight : rowHeight
+                let count = max(1, min(infos.count, Int(proxy.size.height / row)))
                 VStack(spacing: 0) {
-                    ForEach(entry.items.prefix(count)) { item in
-                        WidgetListRow(
-                            info: CountdownInfo(item: item, now: entry.date, style: entry.style),
-                            height: min(rowHeight * 1.2, proxy.size.height / CGFloat(max(3, count)))
-                        )
+                    ForEach(infos.prefix(count), id: \.item.id) { info in
+                        WidgetListRow(info: info, height: min(row * 1.2, proxy.size.height / CGFloat(max(3, count))))
                     }
                 }
             }
@@ -206,12 +207,7 @@ private struct WidgetListRow: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            Text(info.when)
-                .font(.caption)
-                .monospacedDigit()
-                .foregroundStyle(info.state == .overdue ? theme.over : theme.ink2)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+            WhenColumn(when: info.when, isOverdue: info.state == .overdue)
                 .frame(width: whenWidth, alignment: .leading)
             WidgetMark(item: info.item, size: markSize)
             Link(destination: AppFormat.url(for: info.item.id)) {
@@ -230,6 +226,34 @@ private struct WidgetListRow: View {
         }
         .frame(height: height)
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// Tag grau, Uhrzeit dunkel. Hat ein Eintrag beides, steht die Uhrzeit unter dem Tag.
+private struct WhenColumn: View {
+    @Environment(\.theme) private var theme
+    let when: WhenText
+    let isOverdue: Bool
+    /// Wächst im selben Verhältnis wie die Zeilenhöhe.
+    @ScaledMetric(relativeTo: .subheadline) private var stackedSize: CGFloat = 11
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: -1.5) {
+            if let day = when.day {
+                Text(day)
+                    .font(when.isStacked ? .system(size: stackedSize) : .caption)
+                    .foregroundStyle(isOverdue ? theme.over : theme.ink2)
+            }
+            if let time = when.time {
+                Text(time)
+                    .font(when.isStacked ? .system(size: stackedSize, weight: .medium) : .caption.weight(.medium))
+                    .foregroundStyle(isOverdue ? theme.over : theme.ink)
+            }
+        }
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -307,7 +331,7 @@ private struct RectangularListView: View {
                             .lineLimit(1)
                         Spacer(minLength: 4)
                         if info.state != .unscheduled {
-                            Text(info.shortText)
+                            Text(info.glance)
                                 .fontWeight(.semibold)
                                 .lineLimit(1)
                                 .layoutPriority(1)
