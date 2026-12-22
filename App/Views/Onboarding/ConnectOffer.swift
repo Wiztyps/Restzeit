@@ -32,7 +32,7 @@ struct ConnectOffer: View {
                     }
                     .accessibilityHidden(true)
                     VStack(spacing: 8) {
-                        Text(L("Immer auf demselben Stand", "Always in sync"))
+                        Text(L("Immer synchron", "Always in sync"))
                             .font(.title.weight(.bold))
                             .foregroundStyle(theme.ink)
                         Text(L("Verbinde \(AppInfo.name) mit Kalender und Erinnerungen. Danach läuft alles von selbst.",

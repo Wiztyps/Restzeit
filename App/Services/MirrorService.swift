@@ -73,11 +73,13 @@ final class MirrorService {
     }
 
     private init() {
-        links = (AppSettings.defaults.data(forKey: SettingsKey.mirrorLinks))
+        let stored = AppSettings.defaults.data(forKey: SettingsKey.mirrorLinks)
             .flatMap { try? JSONDecoder().decode([MirrorLink].self, from: $0) } ?? []
+        let known = stored.isEmpty ? nil : (try? Data(contentsOf: Self.stateURL)).map(MirrorState.decode)
+        links = stored
         isAutomatic = AppSettings.defaults.bool(forKey: SettingsKey.mirrorAutomatic)
-        state = links.isEmpty ? MirrorState() : ((try? Data(contentsOf: Self.stateURL)).map(MirrorState.decode) ?? MirrorState())
-        lastSync = state.lastSync
+        state = known ?? MirrorState()
+        lastSync = known?.lastSync
     }
 
     /// Die Automatik läuft, oder mindestens ein Kalender wird abgeglichen.

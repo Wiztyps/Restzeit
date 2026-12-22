@@ -1,8 +1,11 @@
-# Restzeit veröffentlichen – Schritt für Schritt
+# Takt veröffentlichen – Schritt für Schritt
 
 Diese Anleitung führt vom Code bis zur fertigen App im App Store, auch ohne Vorerfahrung.
 Fertige Texte zum Kopieren stehen in [`AppStore-Texte.md`](AppStore-Texte.md).
 
+> **Zum Namen:** Bis 1.0 hieß die App „Restzeit“, ab 1.1 heißt sie vorerst „Takt“. Das Xcode-Projekt, seine Targets und
+> alle Kennungen heißen weiter „Restzeit“. Das ist Absicht und nach außen nicht zu sehen.
+>
 > **Stand:** Version 1.0 ist seit dem 21. Dezember 2026 im App Store. Für das nächste Update gilt der
 > Abschnitt [Version 1.1 veröffentlichen](#version-11-veröffentlichen). Die Phasen 1 bis 13 beschreiben den Weg von Anfang an.
 
@@ -31,15 +34,18 @@ Bei 1.0 ist das erledigt.
 
 1. **Neuen Stand holen:** GitHub Desktop → **Fetch origin** → oben bei *Current Branch* den Zweig **`version-1.1`** wählen →
    **Pull origin**. Danach `Restzeit.xcodeproj` öffnen.
-2. **Signing prüfen** (Phase 4, Schritt 4): Neu ist das dritte Target **RestzeitShare** (Teilen an Restzeit). Xcode meldet
+2. **Signing prüfen** (Phase 4, Schritt 4): Neu ist das dritte Target **RestzeitShare** (die Teilen-Funktion). Xcode meldet
    dafür die Kennung `kayu.restzeit.share` selbst an. Bei einem roten Fehler auf **Try Again** klicken.
 3. **Vorher sichern:** in der App auf dem iPhone eine Sicherung exportieren und in „Dateien“ ablegen.
 4. **Auf das iPhone bauen** (⌘R) und testen:
    - Sind alle Einträge noch da? Stimmt der iCloud-Stand unter *Einstellungen → Sicherung und iCloud*?
-   - *Einstellungen → Kalender und Erinnerungen:* zuerst **eine Testliste** verbinden. Eintrag dort anlegen, hier abhaken,
-     dann umgekehrt.
+   - Beim ersten Öffnen erscheint **„Immer synchron“**. Auf **Verbinden** tippen und beides erlauben. Danach stehen
+     deine Aufgaben in Erinnerungen in der Liste „Takt“ und deine Ereignisse im Kalender „Takt“. Fehlen die Aufgaben im Apple
+     Kalender: dort unter *Kalender* den Eintrag *Geplante Erinnerungen* einschalten.
+   - In Takt etwas anlegen und im Kalender nachsehen, dann umgekehrt. Eine Aufgabe hier abhaken, eine in Erinnerungen.
+     Nach unten ziehen gleicht sofort ab.
    - Schreibfeld: „Zahnarzt am 5. Januar 10 Uhr“. Danach das Mikrofon.
-   - In Safari eine Seite und in Fotos ein Bild mit einem Datum an Restzeit teilen.
+   - In Safari eine Seite und in Fotos ein Bild mit einem Datum an Takt teilen.
    - Farbthema, hell und dunkel, App-Symbol, Sprache und Arbeitsansicht umschalten.
    - Widgets neu hinzufügen, vor allem „Ablaufende Zeit“, und eine Aufgabe im Widget abhaken.
 5. **iCloud-Schema neu übertragen** (Phase 6 komplett wiederholen). 1.1 bringt neue Felder und zwei neue Datentypen mit.
@@ -49,9 +55,11 @@ Bei 1.0 ist das erledigt.
 6. **Archivieren und hochladen** (Phase 10), dann am besten kurz über **TestFlight** testen (Phase 11).
 7. **Webseiten:** Claude Bescheid sagen. Die neuen Fassungen von Datenschutzerklärung und Support-Seite sind vorbereitet und
    müssen online sein, bevor 1.1 eingereicht wird.
-8. **App Store Connect** → Restzeit → links neben „iOS-App“ auf **„+“** → `1.1` → **Erstellen**. Die Angaben von 1.0 sind
+8. **App Store Connect** → deine App → links neben „iOS-App“ auf **„+“** → `1.1` → **Erstellen**. Die Angaben von 1.0 sind
    übernommen. Aus [`AppStore-Texte.md`](AppStore-Texte.md) neu einfügen: Werbetext, Beschreibung, Keywords,
    **Neuerungen in dieser Version** und die **Hinweise** für die App-Prüfung. Neue Screenshots hochladen.
+   **Name und Untertitel** änderst du links unter *Allgemein → App-Informationen*. Meldet App Store Connect, dass der Name
+   vergeben ist, einen anderen Zusatz wählen. Der neue Name erscheint im Store zusammen mit Version 1.1.
    Wer möchte, fügt oben rechts bei der Sprache **Englisch (USA)** hinzu und trägt die englischen Texte ein.
 9. **App-Datenschutz** bleibt bei „Daten werden nicht erfasst“.
 10. **Build** auswählen → **Zur Prüfung hinzufügen** → **An App-Prüfung übermitteln** (Phase 12).
@@ -200,7 +208,7 @@ Anschrift nötig. Ein Postfach genügt dort nicht.
 Einschalten: auf GitHub im Repository **Settings → Pages**, bei **Source** „Deploy from a branch“, **Branch**
 `gh-pages` mit Ordner `/ (root)`, dann **Save**. Nach ein bis zwei Minuten sind die Seiten erreichbar unter
 `https://wiztyps.github.io/Restzeit/support.html` und `https://wiztyps.github.io/Restzeit/datenschutz.html`.
-Dieselben Adressen stehen in der App (*Einstellungen → Über Restzeit*) und in [`AppStore-Texte.md`](AppStore-Texte.md).
+Dieselben Adressen stehen in der App (*Einstellungen → Über Takt*) und in [`AppStore-Texte.md`](AppStore-Texte.md).
 
 Tipp: Die E-Mail-Adresse wird öffentlich. Eine eigene Adresse nur für die App hält dein privates Postfach frei.
 
@@ -219,7 +227,7 @@ Tipp: Die E-Mail-Adresse wird öffentlich. Eine eigene Adresse nur für die App 
      für „kein Trader“. Im Zweifel rechtlich beraten lassen.
 3. **Apps** → blaues **„+“** → **New App**:
    - **Platforms:** iOS
-   - **Name:** `Restzeit` (max. 30 Zeichen). Ist er vergeben, eine Variante aus [`AppStore-Texte.md`](AppStore-Texte.md).
+   - **Name:** aus [`AppStore-Texte.md`](AppStore-Texte.md) (max. 30 Zeichen). Ist er vergeben, einen anderen Zusatz wählen.
    - **Primary Language:** German
    - **Bundle ID:** `kayu.restzeit` aus der Liste wählen. Sie erscheint erst, nachdem Xcode in
      Phase 5 einmal auf das iPhone gebaut hat.
@@ -347,11 +355,12 @@ TestFlight installiert genau die Version, die Apple prüft, und nutzt die echte 
 | Entwicklermodus fehlt in den iPhone-Einstellungen | iPhone per Kabel mit dem Mac verbinden, Xcode geöffnet lassen |
 | iCloud-Status „Kein iCloud-Account angemeldet“ | Auf dem iPhone in iCloud anmelden |
 | Die App-Store-Version synchronisiert nicht | Phase 6 fehlt oder wurde nach einer Modelländerung (z. B. 1.1) nicht wiederholt |
-| Restzeit fehlt beim Teilen | App einmal öffnen. In der App-Reihe ganz rechts auf „Mehr“ tippen und Restzeit einschalten |
+| Takt fehlt beim Teilen | App einmal öffnen. In der App-Reihe ganz rechts auf „Mehr“ tippen und Takt einschalten |
+| Aufgaben fehlen im Apple Kalender | In der Kalender-App unter *Kalender* den Eintrag *Geplante Erinnerungen* einschalten (ab iOS 18) |
 | Neue Version lässt sich in App Store Connect nicht anlegen | Die vorige Version muss erst „Bereit für den Vertrieb“ sein |
 | Die Bundle-ID fehlt beim Anlegen in App Store Connect | Zuerst einmal aus Xcode auf das iPhone bauen (Phase 5) |
 | Der Build erscheint nicht in App Store Connect | Auf die E-Mail nach der Verarbeitung warten, auch im Spam-Ordner nachsehen |
-| Der Name „Restzeit“ ist vergeben | Eine Variante aus `AppStore-Texte.md` nehmen |
+| Der Name ist vergeben | Einen anderen Zusatz wählen, siehe `AppStore-Texte.md` |
 | Alles andere | Meldung kopieren und Claude schicken |
 
 ## Rechtliches in Kürze

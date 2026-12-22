@@ -1,19 +1,23 @@
-# Restzeit
+# Takt
 
-Restzeit ist eine iPhone-App, die zeigt, wie viel Zeit bis zu einem Termin bleibt – für Aufgaben, Fristen und
+Takt ist eine iPhone-App, die zeigt, wie viel Zeit bis zu einem Termin bleibt – für Aufgaben, Fristen und
 Ereignisse, einmalig, wiederkehrend oder ganz ohne Termin. Was nicht rechtzeitig erledigt wird, bleibt offen, bis du
-es abhakst. Auf Wunsch gleicht sich die App in beide Richtungen mit Kalender und Erinnerungen ab.
+es abhakst. Einmal verbunden, hält die App Kalender und Erinnerungen von selbst auf demselben Stand.
+
+**Zum Namen:** Bis Version 1.0 hieß die App „Restzeit“, ab 1.1 heißt sie vorerst „Takt“. Das Projekt, seine Dateien und alle
+Kennungen heißen weiter „Restzeit“ bzw. `kayu.restzeit`, sonst wäre es für Apple eine neue App. Wo der Name steht, sagt der
+Abschnitt [Den Namen ändern](#den-namen-ändern).
 
 **Stand:** Version 1.0 ist seit dem 21. Dezember 2026 [im App Store](https://apps.apple.com/de/app/restzeit-t/id6848832170)
-(dort heißt sie „Restzeit T-“). Version 1.1 entsteht im Zweig `version-1.1`. Ihre Kernlogik
-(Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 111 Unit-Tests abgesichert. App,
+(dort als „Restzeit T-“). Version 1.1 entsteht im Zweig `version-1.1`. Ihre Kernlogik
+(Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 115 Unit-Tests abgesichert. App,
 Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 
 ---
 
 ## Funktionen
 
-**Restzeiten**
+**Countdown**
 - Countdown in Tagen („In 12 Tagen“) oder als Jahre, Monate, Tage („In 1 Jahr, 2 Monaten und 3 Tagen“), mit Uhrzeit
   am Tag selbst laufend.
 - **Aufgaben** werden abgehakt. Was am Termin nicht erledigt ist, bleibt als *überfällig* stehen. Aufgaben gehen auch
@@ -32,27 +36,28 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
   Englisch).
 - Das Schreibfeld lässt sich beim Öffnen der App sofort zeigen (*Einstellungen → Darstellung*).
 - **Einsprechen** über das Mikrofon, die Erkennung läuft auf dem iPhone. Ohne App geht es über Siri: „Neuer Eintrag in
-  Restzeit“.
-- **Teilen an Restzeit** aus anderen Apps: Text, Webseiten, Links, Bilder, PDF- und Kalenderdateien, Kontakte und Orte.
+  Takt“.
+- **Teilen an Takt** aus anderen Apps: Text, Webseiten, Links, Bilder, PDF- und Kalenderdateien, Kontakte und Orte.
   Datum, Ort und Notiz füllt die App vor.
 - Frisch Angelegtes steht zuerst oben und reiht sich beim Wechsel der Ansicht ein.
 
 **Überblick und Auswertung**
 - Übersicht in drei Ansichten: *Zeit* (nach Dringlichkeit), *Listen* (Kacheln und eigene Listen wie in der App
   Erinnerungen) und *Alles* (Aufgaben und Ereignisse in einer einzigen Liste), mit Suche und Filter.
-- Monatskalender mit eigenen Terminen und auf Wunsch den Terminen aus iOS-Kalendern.
+- Monatskalender mit eigenen Terminen und denen aus den verbundenen iOS-Kalendern.
 - Statistik für Woche, Monat und Jahr: Pünktlichkeit, Erledigtes im Verlauf, was in den nächsten Wochen ansteht.
 - Liste als **PDF** (Menü „Mehr“ in Übersicht und Listen).
 
 **Kalender und Erinnerungen** (Details unten)
-- Abgleich in beide Richtungen, pro Kalender und Liste einzeln einschaltbar. Abgehakt in Restzeit heißt auch dort abgehakt.
+- Ein Tipp auf „Verbinden“, danach läuft der Abgleich in beide Richtungen von selbst. Deine Einträge stehen auch im Apple
+  Kalender, neue Termine von dort erscheinen hier, und abgehakt ist in beiden Apps abgehakt.
 - Einmaliger Import aus allen Kalendern in iOS (iCloud, Google, Outlook/Exchange, Yahoo, CalDAV), aus .ics-Dateien und Abo-Adressen.
 
 **Aussehen**
-- Acht Farbthemen (Standard: Marine), hell und dunkel. App-Symbol zur Wahl: Treppe, Uhr oder Schlange.
+- Vier Farbthemen (Marine, Tanne, Kupfer, Graphit), hell und dunkel. App-Symbol zur Wahl: Treppe, Uhr oder Schlange.
 - Privat und Arbeit lassen sich trennen. „Arbeit“ zeigt die Einträge als schlichte Tabelle.
 - Deutsch und Englisch, umschaltbar in den Einstellungen.
-- „Hannahconda Beta“: Spielmodus mit Punkten und selbst festgelegten Belohnungen (*Einstellungen → Über Restzeit*, dort
+- „Hannahconda Beta“: Spielmodus mit Punkten und selbst festgelegten Belohnungen (*Einstellungen → Über Takt*, dort
   steht ein kleiner Tipp).
 
 **Widgets** für Home-Bildschirm und Sperrbildschirm, Aufgaben lassen sich direkt im Widget abhaken.
@@ -60,8 +65,8 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 **Mitteilungen** mit Vorlaufzeiten pro Eintrag, täglicher Erinnerung bei Überfälligkeit, optionaler Tagesübersicht,
 Zahl am App-Symbol und den Aktionen „Erledigt“ und „Morgen erinnern“.
 
-**Siri und Kurzbefehle**: „Neuer Eintrag in Restzeit“, „Was steht an in Restzeit“, „Erledige *Eintrag* in Restzeit“,
-„Öffne *Eintrag* in Restzeit“.
+**Siri und Kurzbefehle**: „Neuer Eintrag in Takt“, „Was steht an in Takt“, „Erledige *Eintrag* in Takt“,
+„Öffne *Eintrag* in Takt“.
 
 **Datensicherung**: iCloud-Synchronisierung, automatische Sicherung (Ordner auf dem iPhone oder z. B. in iCloud Drive),
 Export und Wiederherstellung als Datei, CSV-Export. Details unten.
@@ -80,7 +85,7 @@ Export und Wiederherstellung als Datei, CSV-Export. Details unten.
 | | Kostenloser Account | Apple Developer Program |
 |---|---|---|
 | App auf eigenem iPhone | ja, läuft aber nach **7 Tagen** ab (aus Xcode neu starten) | ja, 1 Jahr gültig |
-| Widgets mit Daten und Teilen an Restzeit (App Group) | nicht sicher. Scheitert das Signieren, `RZ_ENABLE_APP_GROUP = NO` (Widgets zeigen dann nur einen Hinweis, Teilen geht nicht) | ja |
+| Widgets mit Daten und Teilen-Funktion (App Group) | nicht sicher. Scheitert das Signieren, `RZ_ENABLE_APP_GROUP = NO` (Widgets zeigen dann nur einen Hinweis, Teilen geht nicht) | ja |
 | iCloud-Synchronisierung | nein | ja (`RZ_ENABLE_CLOUDKIT = YES`) |
 | Automatische Sicherung in iCloud Drive | ja | ja |
 | TestFlight und App Store | nein | ja |
@@ -104,16 +109,17 @@ SideStore installiert sie mit einem kostenlosen Apple Account. Schritt für Schr
    - *Einstellungen → Datenschutz & Sicherheit → Entwicklermodus* einschalten (Neustart nötig).
    - Mit kostenlosem Account: *Einstellungen → Allgemein → VPN & Geräteverwaltung* → dem Entwickler vertrauen.
 
-Beim ersten Start wählst du, ob es mit Beispielen, mit verbundenem Kalender, leer oder aus einer Sicherung losgeht.
-Beispiele lassen sich später in den Einstellungen wieder entfernen.
+Beim ersten Start verbindest du auf Wunsch Kalender und Erinnerungen, schaltest Mitteilungen ein und legst leer, mit
+Beispielen oder aus einer Sicherung los. Beispiele lassen sich später in den Einstellungen wieder entfernen.
 
 ### Schalter in `Config/Restzeit.xcconfig`
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
+| `RZ_APP_NAME` | `Takt` | Name unter dem App-Symbol (siehe [Den Namen ändern](#den-namen-ändern)). |
 | `RZ_BUNDLE_PREFIX` | `kayu` | Präfix aller Kennungen. Daraus entstehen App `kayu.restzeit`, Widgets `kayu.restzeit.widgets`, Teilen-Funktion `kayu.restzeit.share`, App Group `group.kayu.restzeit` und iCloud-Container `iCloud.kayu.restzeit`. Seit dem ersten Upload fest. |
 | `DEVELOPMENT_TEAM` | eingetragen | Team-ID. |
-| `RZ_ENABLE_APP_GROUP` | `YES` | Gemeinsamer Speicher für App, Widgets und Teilen-Funktion. Scheitert das Signieren daran (kann bei kostenlosen Accounts passieren), auf `NO` stellen. Die App läuft dann normal, Widgets zeigen aber nur einen Hinweis, und das Teilen an Restzeit geht nicht. |
+| `RZ_ENABLE_APP_GROUP` | `YES` | Gemeinsamer Speicher für App, Widgets und Teilen-Funktion. Scheitert das Signieren daran (kann bei kostenlosen Accounts passieren), auf `NO` stellen. Die App läuft dann normal, Widgets zeigen aber nur einen Hinweis, und das Teilen an die App geht nicht. |
 | `RZ_ENABLE_CLOUDKIT` | `YES` | iCloud-Synchronisierung über CloudKit. Nur mit Developer Program. |
 | `MARKETING_VERSION` | `1.1` | Versionsnummer im App Store. Für jedes Update erhöhen. Nur hier ändern, nicht im Reiter *General*, sonst unterscheiden sich die Targets. |
 | `CURRENT_PROJECT_VERSION` | `2` | Build-Nummer. Xcode zählt sie beim Hochladen normalerweise selbst hoch. |
@@ -125,41 +131,61 @@ die App Group und den iCloud-Container anlegen, dann in Xcode *Try Again*
 Lässt sich die iCloud-Datenbank beim Start nicht einrichten, arbeitet die App mit der lokalen Datenbank weiter.
 Den Stand zeigt *Einstellungen → Sicherung und iCloud*.
 
+### Den Namen ändern
+
+Der Name steht an zwei Stellen, die zusammenpassen müssen:
+
+1. `RZ_APP_NAME` in `Config/Restzeit.xcconfig` (Home-Bildschirm, iOS-Einstellungen, Siri)
+2. `AppName.current` in `Packages/RestzeitCore/Sources/RestzeitCore/AppName.swift` (alle Texte in der App). Den bisherigen
+   Namen dort in `AppName.all` stehen lassen, dann findet die App ihren Kalender und ihre Sicherungen wieder.
+
+Dazu kommen der Name in App Store Connect, die Texte in [`docs/AppStore-Texte.md`](docs/AppStore-Texte.md) und die Webseiten.
+Bundle-IDs, App Group und iCloud-Container **nie** umbenennen: Damit verlöre jeder seine Daten.
+
 ---
 
 ## Kalender und Erinnerungen
 
-Restzeit arbeitet mit den Kalendern und Listen, die in iOS eingerichtet sind. Zugangsdaten bekommt die App dabei nie zu
+Takt arbeitet mit den Kalendern und Listen, die in iOS eingerichtet sind. Zugangsdaten bekommt die App dabei nie zu
 sehen. **Google, Outlook, Exchange, Yahoo und andere** fügst du auf dem iPhone hinzu: *Einstellungen → Apps → Kalender →
-Kalenderaccounts → Account hinzufügen*. Danach erscheinen sie in Restzeit.
+Kalenderaccounts → Account hinzufügen*. Danach erscheinen sie in Takt.
 
-### Abgleichen (in beide Richtungen)
+### Automatisch verbinden
 
-*Einstellungen → Kalender und Erinnerungen.* Von Haus aus ist alles aus. Du entscheidest pro Liste und Kalender:
+Ein Tipp auf **Verbinden** und die Erlaubnis von iOS genügen. Die App bietet das beim ersten Start an, nach dem Update auf
+1.1 einmal von selbst und jederzeit unter *Einstellungen → Kalender und Erinnerungen*. Danach läuft alles von allein:
 
 | | Wirkung |
 |---|---|
-| Erinnerungsliste **an** | Jede Erinnerung wird eine Aufgabe in einer gleichnamigen Liste. Anlegen, Ändern, Abhaken und Löschen wirken in beide Richtungen. |
-| Kalender **Nur anzeigen** | Termine erscheinen im Kalender der App, ohne Einträge anzulegen. |
-| Kalender **Abgleichen** | Termine werden Einträge mit Restzeit und umgekehrt. Kalender kennen kein „erledigt“, deshalb bekommen abgehakte Termine dort ein „✓“ vor den Titel. |
+| Deine **Aufgaben** | stehen auch in Erinnerungen, in der Liste „Takt“ |
+| Deine **Ereignisse** | stehen auch im Kalender „Takt“ |
+| **Erinnerungslisten** und **Kalender** aus iOS | werden zu Listen in Takt, auch neue. Anlegen, Ändern, Abhaken und Löschen wirken in beide Richtungen. |
+| **Feiertage, Geburtstage, Abos** | erscheinen nur im Monatskalender der App, denn dort lässt sich nichts ändern. |
 
-- Abgeglichen wird beim Öffnen der App, sofort bei Änderungen, solange sie offen ist, und gelegentlich im Hintergrund.
-  Den Zeitpunkt im Hintergrund bestimmt iOS.
+- **Alles im Apple Kalender:** Ab iOS 18 zeigt er auch Erinnerungen mit Termin. Fehlen sie, dort unter *Kalender* den Eintrag
+  *Geplante Erinnerungen* einschalten.
+- **Aktualisiert** wird beim Öffnen, bei jeder Änderung, alle fünf Minuten, solange die App offen ist, durch Herunterziehen
+  und von Zeit zu Zeit im Hintergrund. Den Zeitpunkt im Hintergrund bestimmt iOS.
+- **Nichts doppelt:** Steht derselbe Termin schon in beiden Apps, werden die Einträge verbunden.
+- **Abhaken:** Kalender kennen kein „erledigt“, deshalb bekommen abgehakte Termine dort ein „✓“ vor den Titel.
+- **Löschen:** Eigene Einträge verschwinden zusammen mit ihrer Kopie unter „Takt“. Kommt ein Eintrag aus einem anderen
+  Kalender, fragt die App, ob er auch dort weg soll. Fehlen auf einmal sehr viele Termine (z. B. weil ein Account abgemeldet
+  wurde), fragt sie ebenfalls nach.
+- **Feinauswahl:** Jede Liste und jeder Kalender lässt sich einzeln abschalten oder auf *Nur anzeigen* stellen. In Kalender
+  und Erinnerungen bleibt dabei alles, wie es ist.
 - Übernommen werden Termine der nächsten 6 Monate (einstellbar von 30 Tagen bis 1 Jahr).
-- Doppelte Mitteilungen gibt es nicht: Bei abgeglichenen Einträgen melden sich Kalender und Erinnerungen selbst. Wer
-  lieber von Restzeit erinnert wird, schaltet das dort ein.
-- Beim Löschen fragt Restzeit, ob der Eintrag auch in Kalender oder Erinnerungen verschwinden soll. Fehlen auf einmal
-  sehr viele Termine (z. B. weil ein Account abgemeldet wurde), fragt die App nach, bevor sie etwas löscht.
-- Serien mit ungewöhnlichem Rhythmus (z. B. „jeden 2. Dienstag“) zeigt Restzeit an, ihre Regel ändert es nicht.
+- An übernommene Einträge erinnern Kalender und Erinnerungen selbst, an deine eigenen erinnert Takt. Wer von Takt an alles
+  erinnert werden möchte, schaltet das dort ein.
+- Serien mit ungewöhnlichem Rhythmus (z. B. „jeden 2. Dienstag“) zeigt Takt an, ihre Regel ändert es nicht.
 
 ### Einmalig importieren
 
 *Übersicht → Mehr (…) → Importieren* oder *Einstellungen → Importieren*: Termine aus Kalendern, Erinnerungen,
 Kalenderdateien (.ics) oder Abo-Adressen auswählen und als Kopie übernehmen. Eine .ics-Datei öffnest du auch direkt aus
-Mail oder Dateien mit *Teilen → Restzeit*.
+Mail oder Dateien mit *Teilen → Takt*.
 
 **Abo-Adresse von Google:** Im Browser unter *Google Kalender → Einstellungen → Kalender auswählen → Kalender integrieren*
-die „Privatadresse im iCal-Format“ kopieren und in Restzeit einfügen. Sie bleibt nur auf dem Gerät gespeichert.
+die „Privatadresse im iCal-Format“ kopieren und in Takt einfügen. Sie bleibt nur auf dem Gerät gespeichert.
 
 Umgekehrt trägt *Mehr (…) → In Kalender eintragen* auf der Detailseite einen einzelnen Eintrag in den iOS-Kalender ein.
 
@@ -169,12 +195,12 @@ Umgekehrt trägt *Mehr (…) → In Kalender eintragen* auf der Detailseite eine
 
 | Widget | Home-Bildschirm | Sperrbildschirm | Einstellbar |
 |---|---|---|---|
-| **Ablaufende Zeit**: Sanduhr, deren Sand ausläuft, am letzten Tag mit laufenden Stunden | klein, mittel, groß | rund, rechteckig, Zeile über der Uhr | Eintrag. Ohne Auswahl der angeheftete bzw. nächste. |
-| **Countdown**: ein Eintrag | klein, mittel | rund (mit Fortschrittsring), rechteckig, Zeile | Eintrag. Ohne Auswahl der angeheftete bzw. nächste. |
-| **Anstehend**: Liste | klein, mittel, groß | rechteckig | Liste, nur Aufgaben oder nur Ereignisse |
-| **Überblick**: Zahlen | klein | rund, rechteckig, Zeile | – |
+| **Ablaufende Zeit**: ein Strich je Tag auf einer Skala, groß als Kalenderblatt, dazu die laufende Uhr. Am letzten Tag zählen die Striche Stunden. | klein, mittel, groß | rund, rechteckig, Zeile über der Uhr | Eintrag. Ohne Auswahl der angeheftete bzw. nächste. |
+| **Countdown**: ein Eintrag mit den Tagen bis dahin | klein, mittel | rund (mit Fortschrittsring), rechteckig, Zeile | Eintrag. Ohne Auswahl der angeheftete bzw. nächste. |
+| **Anstehend**: Liste mit Datum, Titel und verbleibender Zeit | klein, mittel, groß | rechteckig | Liste, nur Aufgaben oder nur Ereignisse |
+| **Überblick**: überfällig, heute, sieben Tage | klein | rund, rechteckig, Zeile | – |
 
-- **Home-Bildschirm:** Lange auf eine freie Stelle drücken → *Bearbeiten → Widget hinzufügen* → „Restzeit“.
+- **Home-Bildschirm:** Lange auf eine freie Stelle drücken → *Bearbeiten → Widget hinzufügen* → „Takt“.
 - **Sperrbildschirm:** Sperrbildschirm gedrückt halten → *Anpassen → Sperrbildschirm* → auf den Widget-Bereich tippen.
 - **Anpassen:** Widget lange drücken → *Widget bearbeiten*.
 - **Abhaken im Widget:** Das Häkchen erscheint sofort. Den Verlauf, den nächsten Termin und neue Erinnerungen
@@ -184,13 +210,13 @@ Umgekehrt trägt *Mehr (…) → In Kalender eintragen* auf der Detailseite eine
 
 ## Datensicherung und Wiederherstellung
 
-iOS löscht beim Entfernen einer App alle ihre Daten. Restzeit bietet deshalb mehrere Wege, die Daten außerhalb
+iOS löscht beim Entfernen einer App alle ihre Daten. Takt bietet deshalb mehrere Wege, die Daten außerhalb
 der App aufzubewahren. Einstellbar unter *Einstellungen → Sicherung und iCloud*.
 
 1. **iCloud-Synchronisierung** (mit Developer Program): Die Daten liegen in deiner privaten iCloud-Datenbank. Nach einer
    Neuinstallation mit derselben Apple-ID kommen sie von selbst zurück.
 2. **Automatisch sichern:** Schalter an, fertig. Die Dateien landen in der App *Dateien* unter *Auf meinem iPhone →
-   Restzeit*. Dieser Ordner verschwindet mit der App, deshalb besser *Eigenen Ordner wählen …* und einen Ordner in
+   Takt*. Dieser Ordner verschwindet mit der App, deshalb besser *Eigenen Ordner wählen …* und einen Ordner in
    **iCloud Drive** nehmen. Gesichert wird nach jeder Änderung, täglich oder wöchentlich; die letzten 14 bleiben erhalten.
 3. **Von Hand:** *Sicherung exportieren* speichert eine Datei mit allen Einträgen, Listen und dem Verlauf.
    *Als Tabelle exportieren (CSV)* erzeugt eine Datei für Numbers oder Excel.
@@ -218,7 +244,7 @@ fertige Texte für den App Store in [`docs/AppStore-Texte.md`](docs/AppStore-Tex
    Felder in der Development-Umgebung an, auch Felder, die beim Testen leer geblieben sind. Danach im
    [CloudKit-Dashboard](https://icloud.developer.apple.com) das Schema mit *Deploy Schema Changes* nach **Production** übertragen.
    Ohne diesen Schritt synchronisiert die App-Store-Version nicht.
-4. **App Store Connect:** App anlegen. Der Name „Restzeit“ ist dort eventuell schon vergeben, dann einen Zusatz wählen.
+4. **App Store Connect:** App anlegen. Kurze Namen wie „Takt“ sind dort meist vergeben, dann einen Zusatz wählen.
    Kategorie *Produktivität*.
 5. **Datenschutz:**
    - Angabe zur Datenerfassung: **„Keine Daten erfasst“**. Das gilt, solange keine Analyse-, Werbe- oder Absturzdienste von Drittanbietern eingebaut werden.
@@ -281,12 +307,12 @@ Restzeit/
 │   ├── Info.plist
 │   └── PrivacyInfo.xcprivacy
 ├── Widgets/                    Widget-Erweiterung (Ablaufende Zeit, Countdown, Anstehend, Überblick)
-├── Share/                      Teilen an Restzeit: liest Text, Webseiten, Bilder, PDF- und Kalenderdateien
-├── Shared/                     Gemeinsam genutzt (App Group, Farbthemen, Formatierung, Mitteilungen, App Intents)
+├── Share/                      Teilen-Funktion: liest Text, Webseiten, Bilder, PDF- und Kalenderdateien
+├── Shared/                     Gemeinsam genutzt (App Group, Farbthemen, Zeitskala, Formatierung, Mitteilungen, App Intents)
 ├── Packages/RestzeitCore/      Plattformunabhängige Kernlogik mit Unit-Tests
 │   ├── Sources/RestzeitCore/   Termine und Wiederholungen, Texterkennung, Abgleichplanung, Texte (de/en), Kalenderdateien,
 │   │                           Sicherung, Statistik, Punkte, Widget-Daten, Symbolvorschläge
-│   └── Tests/                  111 Tests
+│   └── Tests/                  115 Tests
 ├── Config/Restzeit.xcconfig    Eigene Einstellungen (Kennung, Team, App Group, iCloud, Version)
 ├── .github/workflows/ipa.yml   GitHub baut bei jedem Code-Push eine IPA-Datei (für SideStore)
 ├── docs/
@@ -311,7 +337,7 @@ Restzeit/
 
 - Nur iPhone, Hochformat. Kein eigenes iPad- oder Mac-Layout.
 - iOS lässt Apps im Hintergrund nur gelegentlich laufen. Ein neuer Kalendertermin erscheint deshalb spätestens beim
-  nächsten Öffnen, nicht immer sofort im Widget.
+  nächsten Öffnen, nicht immer sofort im Widget. Umgekehrt steht ein neuer Eintrag sofort im Apple Kalender.
 - Im Widget abgehakte Aufgaben verarbeitet die App vollständig erst beim nächsten Öffnen oder bei der nächsten
   Hintergrundaktualisierung.
 - Einsprechen in der App braucht ein iPhone und eine Sprache, die iOS ohne Internet erkennt. Sonst hilft Siri.

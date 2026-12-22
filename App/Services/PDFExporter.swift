@@ -139,7 +139,8 @@ enum PDFExporter {
             showsBox = options.includesCheckboxes && item.kind == .task
             isDone = schedule.isCompleted
             textX = Page.margin + (options.includesCheckboxes ? 22 : 0)
-            textWidth = Page.margin + Page.width - Self.dateWidth - Self.restWidth - 12 - textX
+            let width = Page.margin + Page.width - Self.dateWidth - Self.restWidth - 12 - textX
+            textWidth = width
 
             title = text(item.title, font: .systemFont(ofSize: 11.5, weight: .semibold), color: isDone ? gray : ink)
             var parts: [String] = []
@@ -164,9 +165,9 @@ enum PDFExporter {
                 font: .monospacedDigitSystemFont(ofSize: 10, weight: .semibold),
                 color: state == .overdue ? red : ink, alignment: .right
             )
-            titleHeight = measure(title, width: textWidth)
-            detailHeight = parts.isEmpty ? 0 : measure(detail, width: textWidth)
-            notesHeight = notes.map { measure($0, width: textWidth) + 3 } ?? 0
+            titleHeight = measure(title, width: width)
+            detailHeight = parts.isEmpty ? 0 : measure(detail, width: width)
+            notesHeight = notes.map { measure($0, width: width) + 3 } ?? 0
         }
 
         func draw(at y: CGFloat) {
