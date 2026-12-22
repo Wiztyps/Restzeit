@@ -27,7 +27,10 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UILaunchScreen</key>
-	<dict/>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -47,9 +50,13 @@
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).refresh</string>
 	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Restzeit liest deine Kalendertermine nur, wenn du sie importieren möchtest. Es werden keine Daten verändert oder weitergegeben.</string>
+	<string>Restzeit zeigt deine Kalendertermine mit ihrer Restzeit an. Wählst du einen Kalender zum Abgleichen aus, trägt die App dort auch neue und geänderte Termine ein. Ohne deine Auswahl ändert sie nichts.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Restzeit liest deine Erinnerungen nur, wenn du sie als Aufgaben importieren möchtest. Es werden keine Daten verändert oder weitergegeben.</string>
+	<string>Restzeit zeigt deine Erinnerungen als Aufgaben an. Wählst du eine Liste zum Abgleichen aus, legt die App dort auch neue Erinnerungen an und hakt erledigte ab. Ohne deine Auswahl ändert sie nichts.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Mit dem Mikrofon kannst du neue Einträge einsprechen, zum Beispiel „Zahnarzt am 5. Januar um 10 Uhr“. Aufnahmen werden nicht gespeichert.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Restzeit wandelt Gesprochenes in Text um und macht daraus einen Eintrag. Das geschieht direkt auf deinem iPhone, ohne Internet.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -77,7 +84,9 @@
 		</dict>
 	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<false/>
+	<true/>
+	<key>UIFileSharingEnabled</key>
+	<true/>
 	<key>RZAppGroupIdentifier</key>
 	<string>$(RZ_APP_GROUP_ID)</string>
 	<key>RZCloudKitContainer</key>

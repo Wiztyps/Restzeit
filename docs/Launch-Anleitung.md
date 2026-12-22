@@ -3,11 +3,12 @@
 Diese Anleitung führt vom Code bis zur fertigen App im App Store, auch ohne Vorerfahrung.
 Fertige Texte zum Kopieren stehen in [`AppStore-Texte.md`](AppStore-Texte.md).
 
-> **Wichtig:** Die App wurde noch nie in Xcode gebaut, weil beim Erstellen kein Mac zur Verfügung stand.
-> Rechne beim ersten Bauen mit Fehlermeldungen. Kopiere sie in den Chat mit Claude, dann wird der Code korrigiert.
+> **Stand:** Version 1.0 ist gebaut, hochgeladen und liegt bei Apple zur Prüfung. Für das nächste Update gilt der
+> Abschnitt [Version 1.1 veröffentlichen](#version-11-veröffentlichen). Die Phasen 1 bis 13 beschreiben den Weg von Anfang an.
 
 Xcode gibt es nur auf Englisch, deshalb stehen Menüs und Schaltflächen hier englisch. App Store Connect zeigt
-je nach Spracheinstellung deutsche oder englische Bezeichnungen.
+je nach Spracheinstellung deutsche oder englische Bezeichnungen. Bei Phase 8 bis 13 stehen die englischen; die deutschen
+liegen meist an derselben Stelle.
 
 ## Überblick
 
@@ -20,6 +21,44 @@ je nach Spracheinstellung deutsche oder englische Bezeichnungen.
 **Ablauf:** 1 Code sichern → 2 Developer Program → 3 Mac einrichten → 4 Projekt einstellen → 5 auf dem iPhone testen →
 6 iCloud freischalten → 7 Webseiten → 8 App in App Store Connect anlegen → 9 App-Seite ausfüllen → 10 hochladen →
 11 TestFlight → 12 einreichen → 13 veröffentlichen
+
+---
+
+## Version 1.1 veröffentlichen
+
+**Reihenfolge:** App Store Connect legt eine neue Version erst an, wenn die alte „Bereit für den Vertrieb“ ist. Also zuerst
+1.0 durch die Prüfung bringen und veröffentlichen. Testen und über TestFlight verteilen geht schon vorher.
+
+1. **Neuen Stand holen:** GitHub Desktop → **Fetch origin** → oben bei *Current Branch* den Zweig **`version-1.1`** wählen →
+   **Pull origin**. Danach `Restzeit.xcodeproj` öffnen.
+2. **Signing prüfen** (Phase 4, Schritt 4): Neu ist das dritte Target **RestzeitShare** (Teilen an Restzeit). Xcode meldet
+   dafür die Kennung `kayu.restzeit.share` selbst an. Bei einem roten Fehler auf **Try Again** klicken.
+3. **Vorher sichern:** in der App auf dem iPhone eine Sicherung exportieren und in „Dateien“ ablegen.
+4. **Auf das iPhone bauen** (⌘R) und testen:
+   - Sind alle Einträge noch da? Stimmt der iCloud-Stand unter *Einstellungen → Sicherung und iCloud*?
+   - *Einstellungen → Kalender und Erinnerungen:* zuerst **eine Testliste** verbinden. Eintrag dort anlegen, hier abhaken,
+     dann umgekehrt.
+   - Schreibfeld: „Zahnarzt am 5. Januar 10 Uhr“. Danach das Mikrofon.
+   - In Safari eine Seite und in Fotos ein Bild mit einem Datum an Restzeit teilen.
+   - Farbthema, hell und dunkel, App-Symbol, Sprache und Arbeitsansicht umschalten.
+   - Widgets neu hinzufügen, vor allem „Ablaufende Zeit“, und eine Aufgabe im Widget abhaken.
+5. **iCloud-Schema neu übertragen** (Phase 6 komplett wiederholen). 1.1 bringt neue Felder und zwei neue Datentypen mit.
+   **Ohne diesen Schritt synchronisiert die App-Store-Version nicht mehr richtig.** Der Weg in der App heißt jetzt
+   *Einstellungen → Sicherung und iCloud → Entwicklung → iCloud-Schema anlegen*. Danach stehen unter *Record Types* fünf
+   Einträge: `CD_CountdownItem`, `CD_ItemCategory`, `CD_CompletionRecord`, `CD_RewardItem`, `CD_PointEntry`.
+6. **Archivieren und hochladen** (Phase 10), dann am besten kurz über **TestFlight** testen (Phase 11).
+7. **Webseiten:** Claude Bescheid sagen. Die neuen Fassungen von Datenschutzerklärung und Support-Seite sind vorbereitet und
+   müssen online sein, bevor 1.1 eingereicht wird.
+8. **App Store Connect** → Restzeit → links neben „iOS-App“ auf **„+“** → `1.1` → **Erstellen**. Die Angaben von 1.0 sind
+   übernommen. Aus [`AppStore-Texte.md`](AppStore-Texte.md) neu einfügen: Werbetext, Beschreibung, Keywords,
+   **Neuerungen in dieser Version** und die **Hinweise** für die App-Prüfung. Neue Screenshots hochladen.
+   Wer möchte, fügt oben rechts bei der Sprache **Englisch (USA)** hinzu und trägt die englischen Texte ein.
+9. **App-Datenschutz** bleibt bei „Daten werden nicht erfasst“.
+10. **Build** auswählen → **Zur Prüfung hinzufügen** → **An App-Prüfung übermitteln** (Phase 12).
+
+**Fragt Apple nach („Guideline 2.1 – Information Needed“):** Das ist keine Ablehnung. Über **App-Prüfung** im Seitenmenü auf
+die Nachricht antworten, ohne die Übermittlung abzubrechen. Verlangt Apple ein Video, die Funktionen auf dem iPhone mit der
+Bildschirmaufnahme zeigen und an die Antwort anhängen. Den Text schreibt Claude.
 
 ---
 
@@ -71,20 +110,20 @@ Alle eigenen Einstellungen stehen in einer einzigen Datei.
 2. Diese vier Zeilen ändern bzw. prüfen:
 
    ```
-   RZ_BUNDLE_PREFIX = de.vornamenachname
-   DEVELOPMENT_TEAM = ABCDE12345
+   RZ_BUNDLE_PREFIX = kayu
+   DEVELOPMENT_TEAM = DXLUP4D5XB
    RZ_ENABLE_APP_GROUP = YES
    RZ_ENABLE_CLOUDKIT = YES
    ```
 
-   - **`RZ_BUNDLE_PREFIX`**: deine eigene Kennung, rückwärts geschrieben wie eine Internetadresse. Nur Kleinbuchstaben,
-     Ziffern, Punkte und Bindestriche, keine Umlaute. Eine eigene Domain brauchst du nicht, die Kennung muss nur
-     weltweit einmalig sein. **Nach der Veröffentlichung nie mehr ändern**, sonst ist es für Apple eine neue App.
+   - **`RZ_BUNDLE_PREFIX`**: die eigene Kennung. Nur Kleinbuchstaben, Ziffern, Punkte und Bindestriche. Sie muss weltweit
+     einmalig sein. **Seit dem ersten Upload nie mehr ändern**, sonst ist es für Apple eine neue App.
      Daraus entstehen automatisch:
-     - App: `de.vornamenachname.restzeit`
-     - Widgets: `de.vornamenachname.restzeit.widgets`
-     - App Group: `group.de.vornamenachname.restzeit`
-     - iCloud-Container: `iCloud.de.vornamenachname.restzeit`
+     - App: `kayu.restzeit`
+     - Widgets: `kayu.restzeit.widgets`
+     - Teilen-Funktion (ab 1.1): `kayu.restzeit.share`
+     - App Group: `group.kayu.restzeit`
+     - iCloud-Container: `iCloud.kayu.restzeit`
    - **`DEVELOPMENT_TEAM`**: deine Team-ID (10 Zeichen). Sie steht auf
      [developer.apple.com/account](https://developer.apple.com/account) unter *Membership details*.
    - **`RZ_ENABLE_CLOUDKIT = YES`** schaltet die iCloud-Synchronisierung ein. Damit kommen die Daten nach dem Löschen
@@ -94,15 +133,15 @@ Alle eigenen Einstellungen stehen in einer einzigen Datei.
    „Restzeit“ wählen → Reiter **Signing & Capabilities**:
    - **Automatically manage signing** ist angehakt.
    - **Team** zeigt deinen Namen (nicht „Personal Team“).
-   - **Bundle Identifier** zeigt `de.vornamenachname.restzeit`. **Hier nichts eintippen**, nur in der xcconfig ändern.
+   - **Bundle Identifier** zeigt `kayu.restzeit`. **Hier nichts eintippen**, nur in der xcconfig ändern.
    - Darunter stehen App Groups, iCloud (CloudKit), Push Notifications und Background Modes.
-   - Danach dasselbe beim Target **RestzeitWidgets** prüfen (dort steht nur App Groups).
+   - Danach dasselbe bei den Targets **RestzeitWidgets** und **RestzeitShare** prüfen (dort steht nur App Groups).
 
    Normalerweise legt Xcode App-ID, App Group und iCloud-Container dabei selbst in deinem Developer-Account an.
 5. **Rote Fehler bei App Groups oder iCloud?** Dann die Kennungen einmal von Hand anlegen:
    [developer.apple.com/account](https://developer.apple.com/account) → **Certificates, IDs & Profiles** → **Identifiers** → **„+“**
-   - **App Groups** → Description „Restzeit“, Identifier `group.de.vornamenachname.restzeit` → Continue → Register
-   - noch einmal **„+“** → **iCloud Containers** → Identifier `iCloud.de.vornamenachname.restzeit` → Continue → Register
+   - **App Groups** → Description „Restzeit“, Identifier `group.kayu.restzeit` → Continue → Register
+   - noch einmal **„+“** → **iCloud Containers** → Identifier `iCloud.kayu.restzeit` → Continue → Register
 
    Zurück in Xcode auf **Try Again** klicken.
 6. **„Failed to register bundle identifier“** heißt: Die Kennung ist schon vergeben. Einen anderen
@@ -121,11 +160,12 @@ Alle eigenen Einstellungen stehen in einer einzigen Datei.
    Claude einfügen. Gern alle auf einmal.
 6. **Durchtesten** (ca. 15 Minuten):
    - Beim Start „Mit Beispielen starten“ wählen und Mitteilungen erlauben.
-   - Neue Einträge anlegen: einmalig, fester Rhythmus und „ab Erledigung“.
+   - Neue Einträge anlegen: einmalig, fester Rhythmus, „ab Erledigung“ und ohne Termin.
    - Eine Aufgabe erledigen: Stimmt der nächste Termin?
-   - Kalender-Import: auf „Übersicht“ lange auf **„+“** drücken → **Aus Kalender übernehmen**.
+   - Kalender-Import: *Übersicht → Mehr (…) → Importieren*.
    - Widgets auf Home- und Sperrbildschirm hinzufügen, eine Aufgabe im Widget abhaken.
-   - *Einstellungen → Datensicherung & iCloud*: Der iCloud-Status zeigt „Aktiv“. **Sicherung exportieren …** ausprobieren.
+   - *Einstellungen → Sicherung und iCloud*: Der iCloud-Stand zeigt „Aktiv“. **Sicherung exportieren** ausprobieren.
+   - Für 1.1 zusätzlich die Liste oben unter [Version 1.1 veröffentlichen](#version-11-veröffentlichen).
 
 ## 6. iCloud für den App Store freischalten
 
@@ -133,30 +173,21 @@ Builds aus Xcode nutzen die Testumgebung von iCloud („Development“), die App
 Die Datenstruktur, das „Schema“, muss einmal von Development nach Production übertragen werden.
 **Ohne diesen Schritt synchronisiert die App-Store-Version nicht.**
 
-1. In der App auf dem iPhone (aus Xcode gestartet): *Einstellungen → Datensicherung & iCloud* → ganz unten im
+1. In der App auf dem iPhone (aus Xcode gestartet): *Einstellungen → Sicherung und iCloud* → ganz unten im
    Abschnitt **Entwicklung** auf **iCloud-Schema anlegen** tippen. Warten, bis „iCloud-Schema angelegt“ erscheint
    (bis zu einer Minute). Das iPhone muss dafür in iCloud angemeldet sein. Der Abschnitt fehlt in der App-Store-Version.
 2. Im Browser [icloud.developer.apple.com](https://icloud.developer.apple.com) öffnen, anmelden → **CloudKit Database**.
-3. Oben den Container `iCloud.de.vornamenachname.restzeit` wählen und die Umgebung **Development**.
+3. Oben den Container `iCloud.kayu.restzeit` wählen und die Umgebung **Development**.
 4. Links unter **Schema → Record Types** prüfen, ob `CD_CountdownItem`, `CD_ItemCategory` und `CD_CompletionRecord`
-   da sind.
+   da sind, ab Version 1.1 auch `CD_RewardItem` und `CD_PointEntry`.
 5. Links unten **Deploy Schema Changes…** → Übersicht prüfen → **Deploy**.
-6. Zur Kontrolle oben auf **Production** umschalten: Die drei Record Types sind jetzt auch dort.
+6. Zur Kontrolle oben auf **Production** umschalten: Dieselben Record Types sind jetzt auch dort.
 
-Bei späteren Updates, die das Datenmodell ändern, sagt Claude Bescheid. Dann diese Phase wiederholen.
+Ändert ein Update das Datenmodell, diese Phase wiederholen, bevor es erscheint. **Bei 1.1 ist das der Fall.**
 
 ## 7. Zwei Webseiten: Datenschutz und Support
 
-App Store Connect verlangt zwei öffentlich erreichbare Adressen:
-
-- **Datenschutzerklärung:** Vorlage in [`Datenschutz.md`](Datenschutz.md). Die Platzhalter [Name], [Anschrift],
-  [Kontaktadresse] und [Datum] ersetzen.
-- **Support-Seite:** Ein paar Sätze reichen, z. B. „Fragen oder Probleme mit Restzeit? Schreib an …“ mit E-Mail-Adresse.
-
-Ohne Programmierkenntnisse und kostenlos geht das z. B. mit Google Sites oder Notion: Seite anlegen, veröffentlichen,
-Link kopieren. GitHub Pages geht auch, mit einem kostenlosen GitHub-Konto aber nur aus einem öffentlichen Repository.
-Dafür ein eigenes öffentliches Repository nur mit diesen zwei Seiten anlegen, nicht das mit dem Code. Claude kann
-die Seiten vorbereiten.
+App Store Connect verlangt zwei öffentlich erreichbare Adressen: eine Datenschutzerklärung und eine Support-Seite.
 
 **In diesem Projekt:** Das Repository ist öffentlich, deshalb liegen die fertigen Seiten (Start, Support,
 Datenschutz) im eigenen Zweig `gh-pages` und nicht neben dem Code. Sie nennen nur Name und E-Mail, keine Anschrift.
@@ -190,7 +221,7 @@ Tipp: Die E-Mail-Adresse wird öffentlich. Eine eigene Adresse nur für die App 
    - **Platforms:** iOS
    - **Name:** `Restzeit` (max. 30 Zeichen). Ist er vergeben, eine Variante aus [`AppStore-Texte.md`](AppStore-Texte.md).
    - **Primary Language:** German
-   - **Bundle ID:** `de.vornamenachname.restzeit` aus der Liste wählen. Sie erscheint erst, nachdem Xcode in
+   - **Bundle ID:** `kayu.restzeit` aus der Liste wählen. Sie erscheint erst, nachdem Xcode in
      Phase 5 einmal auf das iPhone gebaut hat.
    - **SKU:** eine interne Kennung, z. B. `restzeit-001`. Sie ist nirgends öffentlich sichtbar.
    - **User Access:** Full Access
@@ -211,7 +242,7 @@ Alle Texte zum Kopieren stehen in [`AppStore-Texte.md`](AppStore-Texte.md).
 - **Availability:** alle Länder oder nur ausgewählte, z. B. die deutschsprachigen
 
 **App Privacy**
-- **Privacy Policy URL:** die Adresse aus Phase 7
+- **Privacy Policy** → **Edit** → bei **Privacy Policy URL** die Adresse aus Phase 7
 - Bei der Datenerfassung **Get Started** → **„No, we do not collect data from this app“** → Save → **Publish**
 
 **Version 1.0** (links unter „iOS App“)
@@ -230,10 +261,9 @@ Alle Texte zum Kopieren stehen in [`AppStore-Texte.md`](AppStore-Texte.md).
 3. Im Simulator-Fenster **File → Save Screen** (⌘S). Die Bilder landen auf dem Schreibtisch.
 4. Die gewünschten Ansichten nacheinander aufnehmen (Vorschlag in `AppStore-Texte.md`), auch den Home-Bildschirm
    mit Widgets.
-5. In App Store Connect bei Version 1.0 in den Bereich für **iPhone 6,9"** ziehen (1 bis 10 Bilder). Passende Größen im
-   Hochformat sind 1320 × 2868, 1290 × 2796 oder 1260 × 2736 Pixel. Welche Größen Pflicht sind, zeigt App Store Connect
-   direkt im Screenshot-Bereich. Lehnt es ein Bild ab, im Simulator ein Modell mit passender Größe wählen
-   (z. B. iPhone 16 Pro Max = 1320 × 2868).
+5. In App Store Connect in den Screenshot-Bereich ziehen (1 bis 10 Bilder je Größe). Apple verlangt derzeit Bilder für das
+   mittlere iPhone mit Dynamic Island (1206 × 2622 oder 1179 × 2556, z. B. iPhone 17 Pro) und für das große (1320 × 2868,
+   1290 × 2796 oder 1260 × 2736, z. B. iPhone 17 Pro Max). Fehlt eine Größe, zeigt App Store Connect das direkt an.
 
 ## 10. Hochladen
 
@@ -256,20 +286,20 @@ Gut zu wissen:
 
 TestFlight installiert genau die Version, die Apple prüft, und nutzt die echte iCloud.
 
-1. **Vorher sichern:** In der Xcode-Version der App *Einstellungen → Datensicherung & iCloud →*
-   **Sicherung exportieren …** und die Datei in „Dateien“ speichern, z. B. in iCloud Drive.
+1. **Vorher sichern:** In der Xcode-Version der App *Einstellungen → Sicherung und iCloud →*
+   **Sicherung exportieren** und die Datei in „Dateien“ speichern, z. B. in iCloud Drive.
    Grund: Development und Production sind in iCloud getrennt. Was du bisher eingegeben hast, gibt es in der echten
    iCloud noch nicht.
 2. Die Xcode-Version vom iPhone löschen: App-Symbol lange drücken → **App entfernen** → **App löschen**.
 3. App Store Connect → deine App → **TestFlight** → bei **Internal Testing** auf **„+“** → Gruppe anlegen (z. B. „Ich“) →
    dich selbst als Tester hinzufügen → den Build zur Gruppe hinzufügen. Für interne Tests prüft Apple nichts vorab.
 4. Auf dem iPhone die App **TestFlight** aus dem App Store laden, die Einladung annehmen → **Installieren**.
-5. Beim ersten Start **Aus Sicherung wiederherstellen …** wählen und die Datei aus Schritt 1 öffnen.
+5. Beim ersten Start **Aus Sicherung wiederherstellen** wählen und die Datei aus Schritt 1 öffnen.
 6. Kurz durchtesten, vor allem Widgets und den iCloud-Status.
 
 ## 12. Zur Prüfung einreichen
 
-1. App Store Connect → deine App → Version **1.0** → Abschnitt **Build** → Build hinzufügen und auswählen.
+1. App Store Connect → deine App → die neue Version → Abschnitt **Build** → Build hinzufügen und auswählen.
 2. Oben rechts **Add for Review**. Fehlt noch eine Angabe, zeigt App Store Connect sie an.
 3. Danach **Submit to App Review**.
 4. Der Status wechselt von **Waiting for Review** über **In Review** zu **Pending Developer Release**, meist innerhalb
@@ -288,15 +318,11 @@ TestFlight installiert genau die Version, die Apple prüft, und nutzt die echte 
 
 ## Updates mit Claude
 
-1. Neue Sitzung mit Claude starten (mit dem GitHub-Repository oder der ZIP-Datei) und die Änderung beschreiben.
-   Claude ändert den Code und erhöht `MARKETING_VERSION`, z. B. auf 1.1.
-2. Auf dem Mac den neuen Stand holen (GitHub Desktop: **Fetch origin**, dann **Pull origin**) und auf dem iPhone
-   testen (Phase 5).
-3. Ändert sich das Datenmodell, sagt Claude Bescheid. Dann Phase 6 wiederholen, **bevor** das Update erscheint.
-4. Archivieren und hochladen (Phase 10).
-5. App Store Connect → deine App → links neben „iOS App“ auf **„+“** → neue Versionsnummer (z. B. 1.1) →
-   **What's New in This Version** ausfüllen → Build wählen → einreichen (Phase 12).
-6. Die Mitgliedschaft jedes Jahr verlängern (automatische Verlängerung lässt sich einschalten). Läuft sie aus,
+1. Neue Sitzung mit Claude starten (mit dem GitHub-Repository) und die Änderung beschreiben. Claude ändert den Code in einem
+   eigenen Zweig und erhöht `MARKETING_VERSION`.
+2. Danach dieselben Schritte wie unter [Version 1.1 veröffentlichen](#version-11-veröffentlichen). Das iCloud-Schema
+   (Schritt 5) nur, wenn sich das Datenmodell geändert hat. Claude sagt Bescheid.
+3. Die Mitgliedschaft jedes Jahr verlängern (automatische Verlängerung lässt sich einschalten). Läuft sie aus,
    verschwindet die App aus dem App Store. Bereits installierte Apps funktionieren weiter.
 
 ## Kein eigener Mac?
@@ -320,7 +346,9 @@ TestFlight installiert genau die Version, die Apple prüft, und nutzt die echte 
 | Rote Fehler bei App Groups oder iCloud | Kennungen von Hand anlegen (Phase 4, Schritt 5), dann *Try Again* |
 | Entwicklermodus fehlt in den iPhone-Einstellungen | iPhone per Kabel mit dem Mac verbinden, Xcode geöffnet lassen |
 | iCloud-Status „Kein iCloud-Account angemeldet“ | Auf dem iPhone in iCloud anmelden |
-| Die App-Store-Version synchronisiert nicht | Phase 6 fehlt oder wurde nach einer Modelländerung nicht wiederholt |
+| Die App-Store-Version synchronisiert nicht | Phase 6 fehlt oder wurde nach einer Modelländerung (z. B. 1.1) nicht wiederholt |
+| Restzeit fehlt beim Teilen | App einmal öffnen. In der App-Reihe ganz rechts auf „Mehr“ tippen und Restzeit einschalten |
+| Neue Version lässt sich in App Store Connect nicht anlegen | Die vorige Version muss erst „Bereit für den Vertrieb“ sein |
 | Die Bundle-ID fehlt beim Anlegen in App Store Connect | Zuerst einmal aus Xcode auf das iPhone bauen (Phase 5) |
 | Der Build erscheint nicht in App Store Connect | Auf die E-Mail nach der Verarbeitung warten, auch im Spam-Ordner nachsehen |
 | Der Name „Restzeit“ ist vergeben | Eine Variante aus `AppStore-Texte.md` nehmen |
@@ -330,7 +358,7 @@ TestFlight installiert genau die Version, die Apple prüft, und nutzt die echte 
 
 Keine Rechtsberatung, nur Hinweise:
 
-- Die **Datenschutzerklärung** ist Pflicht. Die Vorlage nennt dich mit Anschrift als Verantwortlichen.
+- Die **Datenschutzerklärung** ist Pflicht. Die Vorlage sieht eine Anschrift vor; die veröffentlichte Fassung nennt bewusst nur Name und E-Mail (Phase 7).
 - Die **Trader-Angabe** für die EU ist Pflicht (Phase 8).
 - Ob du zusätzlich ein **Impressum** brauchst, hängt davon ab, ob dein Angebot als geschäftsmäßig gilt.
   Im Zweifel kurz prüfen lassen.
@@ -338,6 +366,7 @@ Keine Rechtsberatung, nur Hinweise:
 ## Quellen
 
 - [Apple Developer Program: Anmeldung](https://developer.apple.com/programs/enroll/)
+- [Neue Version anlegen](https://developer.apple.com/help/app-store-connect/update-your-app/create-a-new-version/)
 - [Upload-Voraussetzungen (Xcode 26 seit 28. April 2026)](https://developer.apple.com/news/upcoming-requirements/?id=04282026a)
 - [Aktuelle Xcode-Versionen und macOS-Voraussetzungen](https://developer.apple.com/support/xcode/)
 - [Screenshot-Größen](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/)

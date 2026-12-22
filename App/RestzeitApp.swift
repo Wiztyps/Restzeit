@@ -1,26 +1,42 @@
+import RestzeitCore
 import SwiftData
 import SwiftUI
 
 @main
 struct RestzeitApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var router = AppRouter.shared
-    @State private var toasts = ToastCenter.shared
-    @State private var calendarService = CalendarImportService()
+    @State private var container: ModelContainer?
 
     init() {
         AppSettings.registerDefaults()
+        LanguageChoice.apply()
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(router)
-                .environment(toasts)
-                .environment(calendarService)
-                .environment(\.locale, AppFormat.locale)
+            Group {
+                if let container {
+                    RootView()
+                        .modelContainer(container)
+                } else {
+                    // Der letzte Stand steht sofort da, während die Datenbank im Hintergrund öffnet.
+                    LaunchPreview()
+                }
+            }
+            .environment(AppRouter.shared)
+            .environment(ToastCenter.shared)
+            .environment(FreshItems.shared)
+            .environment(MirrorService.shared)
+            .environment(CalendarImportService.shared)
+            // Schon hier, sonst ginge ein Antippen im Widget verloren, solange die Datenbank noch öffnet.
+            .onOpenURL { AppRouter.shared.handle(url: $0) }
+            .task {
+                guard container == nil else { return }
+                let opened = await DataStack.open()
+                DataCoordinator.shared.start(context: opened.mainContext)
+                container = opened
+            }
         }
-        .modelContainer(DataStack.shared)
         .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
             await BackgroundRefresh.run()
         }

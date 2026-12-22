@@ -52,34 +52,35 @@ private enum ImporterKind {
 enum CloudStatus {
     static func describe() async -> (text: String, isActive: Bool) {
         guard DataStack.isCloudKitConfigured else {
-            return ("In diesem Build nicht eingerichtet", false)
+            return (L("In diesem Build nicht eingerichtet", "Not set up in this build"), false)
         }
         guard DataStack.isCloudSyncActive, let identifier = DataStack.cloudKitContainerIdentifier else {
-            return ("Nicht aktiv – Daten liegen nur auf diesem Gerät", false)
+            return (L("Nicht aktiv, Daten liegen nur auf diesem Gerät", "Not active, data is on this device only"), false)
         }
         do {
             switch try await CKContainer(identifier: identifier).accountStatus() {
             case .available:
-                return ("Aktiv – Daten werden in deiner privaten iCloud gespeichert", true)
+                return (L("Aktiv, Daten liegen in deiner privaten iCloud", "Active, data is stored in your private iCloud"), true)
             case .noAccount:
-                return ("Kein iCloud-Account angemeldet", false)
+                return (L("Kein iCloud-Account angemeldet", "Not signed in to iCloud"), false)
             case .restricted:
-                return ("iCloud ist eingeschränkt", false)
+                return (L("iCloud ist eingeschränkt", "iCloud is restricted"), false)
             case .temporarilyUnavailable:
-                return ("iCloud ist vorübergehend nicht verfügbar", false)
+                return (L("iCloud ist vorübergehend nicht verfügbar", "iCloud is temporarily unavailable"), false)
             case .couldNotDetermine:
-                return ("Status konnte nicht ermittelt werden", false)
+                return (L("Stand nicht feststellbar", "Status unavailable"), false)
             @unknown default:
-                return ("Status unbekannt", false)
+                return (L("Stand unbekannt", "Status unknown"), false)
             }
         } catch {
-            return ("Status konnte nicht ermittelt werden", false)
+            return (L("Stand nicht feststellbar", "Status unavailable"), false)
         }
     }
 }
 
 struct BackupView: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.theme) private var theme
     @Environment(ToastCenter.self) private var toasts
     @Query private var items: [CountdownItem]
     @Query private var categories: [ItemCategory]
@@ -89,7 +90,7 @@ struct BackupView: View {
     @AppStorage(SettingsKey.autoBackupFolderName, store: AppGroup.defaults) private var folderName = ""
     @AppStorage(SettingsKey.lastAutoBackup, store: AppGroup.defaults) private var lastBackup: Double = 0
 
-    @State private var cloudText = "Wird geprüft …"
+    @State private var cloudText = L("Wird geprüft …", "Checking …")
     @State private var cloudActive = false
     @State private var importerKind: ImporterKind = .backup
     @State private var showImporter = false
@@ -97,28 +98,35 @@ struct BackupView: View {
     @State private var showExporter = false
     @State private var pendingRestore: PendingRestore?
     @State private var showDeleteAll = false
-    @State private var errorMessage: String?
+    @State private var errorMessage = ""
+    @State private var showError = false
+    @State private var isSaving = false
 #if DEBUG
     @State private var schemaSetupRunning = false
 #endif
 
     var body: some View {
         Form {
-            cloudSection
-            autoBackupSection
-            manualSection
-            Section {
-                Button("Alle Daten löschen …", role: .destructive) {
-                    showDeleteAll = true
+            Group {
+                autoBackupSection
+                cloudSection
+                manualSection
+                Section {
+                    Button(L("Alle Daten löschen", "Delete all data"), role: .destructive) {
+                        showDeleteAll = true
+                    }
+                } footer: {
+                    Text(L("\(AppText.entries(items.count)) in \(categories.count) Listen", "\(AppText.entries(items.count)) in \(categories.count) lists"))
                 }
-            } footer: {
-                Text("\(items.count) Einträge · \(categories.count) Kategorien")
-            }
 #if DEBUG
-            developerSection
+                developerSection
 #endif
+            }
+            .themedRows()
         }
-        .navigationTitle("Datensicherung")
+        .themedList()
+        .navigationTitle(L("Sicherung und iCloud", "Backup and iCloud"))
+        .navigationBarTitleDisplayMode(.inline)
         .task {
             let status = await CloudStatus.describe()
             cloudText = status.text
@@ -134,29 +142,33 @@ struct BackupView: View {
             defaultFilename: exportDocument?.fileName
         ) { result in
             switch result {
-            case .success:
-                toasts.show("Datei gespeichert", systemImage: "checkmark.circle.fill")
-            case .failure(let error):
-                errorMessage = error.localizedDescription
+            case .success: toasts.show(L("Datei gespeichert", "File saved"))
+            case .failure(let error): fail(error)
             }
         }
         .sheet(item: $pendingRestore) { pending in
             RestoreConfirmView(pending: pending)
         }
-        .confirmationDialog("Wirklich alle Daten löschen?", isPresented: $showDeleteAll, titleVisibility: .visible) {
-            Button("Alles löschen", role: .destructive) {
+        .confirmationDialog(L("Wirklich alle Daten löschen?", "Really delete all data?"), isPresented: $showDeleteAll, titleVisibility: .visible) {
+            Button(L("Alles löschen", "Delete everything"), role: .destructive) {
+                MirrorService.shared.disconnectAll()
                 BackupService.deleteAllData(context: context)
-                Task { await DerivedData.refresh(context: context) }
-                toasts.show("Alle Daten gelöscht", systemImage: "trash.fill")
+                toasts.show(L("Alle Daten gelöscht", "All data deleted"), systemImage: "trash.fill")
             }
         } message: {
-            Text("Einträge, Kategorien und Verlauf werden gelöscht – mit iCloud auch auf deinen anderen Geräten. Erstelle vorher eine Sicherung, wenn du die Daten noch brauchst.")
+            Text(L("Einträge, Listen und Verlauf werden gelöscht, mit iCloud auch auf deinen anderen Geräten. Kalender und Erinnerungen bleiben unverändert. Erstelle vorher eine Sicherung, wenn du die Daten noch brauchst.",
+                   "Entries, lists and history are deleted, with iCloud also on your other devices. Calendar and Reminders stay as they are. Create a backup first if you still need the data."))
         }
-        .alert("Fehler", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+        .alert(L("Das hat nicht geklappt", "That didn't work"), isPresented: $showError) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(errorMessage ?? "")
+            Text(errorMessage)
         }
+    }
+
+    private func fail(_ error: Error) {
+        errorMessage = error.localizedDescription
+        showError = true
     }
 
     // MARK: Abschnitte
@@ -198,6 +210,7 @@ struct BackupView: View {
             schemaSetupRunning = false
             if let failure {
                 errorMessage = "iCloud-Schema konnte nicht angelegt werden: \(failure)"
+                showError = true
             } else {
                 toasts.show("iCloud-Schema angelegt", systemImage: "checkmark.icloud.fill")
             }
@@ -207,65 +220,70 @@ struct BackupView: View {
 
     private var cloudSection: some View {
         Section {
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("iCloud-Synchronisierung")
-                    Text(cloudText)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            } icon: {
+            HStack(spacing: 12) {
                 Image(systemName: cloudActive ? "checkmark.icloud.fill" : "icloud.slash")
-                    .foregroundStyle(cloudActive ? Color.green : Color.secondary)
+                    .foregroundStyle(cloudActive ? theme.good : theme.ink2)
+                    .frame(width: 26)
+                SettingsText(L("iCloud-Synchronisierung", "iCloud sync"), detail: cloudText)
             }
+        } header: {
+            SectionTitle(title: "iCloud")
         } footer: {
             Text(cloudActive
-                 ? "Deine Einträge werden automatisch mit deinen Geräten abgeglichen. Nach einer Neuinstallation (gleiche Apple-ID) kommen sie von selbst zurück."
-                 : "Ohne iCloud schützt dich die automatische Sicherung unten: Die Dateien liegen außerhalb der App und bleiben beim Löschen der App erhalten.")
+                 ? L("Deine Einträge erscheinen auf allen deinen Geräten und kommen nach einer Neuinstallation von selbst zurück.",
+                     "Your entries appear on all your devices and come back by themselves after reinstalling.")
+                 : L("Ohne iCloud schützt dich die automatische Sicherung.", "Without iCloud, the automatic backup protects you."))
         }
     }
 
     private var autoBackupSection: some View {
         Section {
-            if folderName.isEmpty {
-                Button {
-                    importerKind = .folder
-                    showImporter = true
-                } label: {
-                    Label("Ordner auswählen …", systemImage: "folder.badge.plus")
+            Toggle(isOn: $autoEnabled.animation()) {
+                SettingsText(L("Automatisch sichern", "Back up automatically"),
+                             detail: L("Die letzten 14 Sicherungen bleiben erhalten", "The last 14 backups are kept"))
+            }
+            if autoEnabled {
+                Picker(L("Wann", "When"), selection: $intervalRaw) {
+                    ForEach(AutoBackupInterval.allCases) { Text($0.title).tag($0.rawValue) }
                 }
-            } else {
-                Toggle("Automatisch sichern", isOn: $autoEnabled)
-                LabeledContent("Ordner", value: folderName)
-                Picker("Häufigkeit", selection: $intervalRaw) {
-                    ForEach(AutoBackupInterval.allCases) { interval in
-                        Text(interval.title).tag(interval.rawValue)
+                Menu {
+                    Button(L("Ordner „Restzeit“ auf dem iPhone", "“Restzeit” folder on iPhone")) {
+                        AutoBackup.removeFolder()
+                        folderName = ""
                     }
-                }
-                LabeledContent("Letzte Sicherung", value: lastBackup > 0
-                               ? AppFormat.listDate(Date(timeIntervalSince1970: lastBackup), isAllDay: false)
-                               : "Noch keine")
-                Button {
-                    backupNow()
+                    Button(L("Eigenen Ordner wählen …", "Choose your own folder …")) {
+                        importerKind = .folder
+                        showImporter = true
+                    }
                 } label: {
-                    Label("Jetzt sichern", systemImage: "arrow.clockwise.icloud")
+                    LabeledContent(L("Ordner", "Folder"), value: folderName.isEmpty ? L("Auf dem iPhone", "On iPhone") : folderName)
                 }
-                Button {
-                    importerKind = .folder
-                    showImporter = true
-                } label: {
-                    Label("Anderen Ordner wählen …", systemImage: "folder")
-                }
-                Button("Automatische Sicherung beenden", role: .destructive) {
-                    AutoBackup.removeFolder()
-                    folderName = ""
-                    autoEnabled = false
+                HStack {
+                    SettingsText(L("Letzte Sicherung", "Last backup"), detail: lastBackup > 0
+                                 ? AppFormat.listDate(Date(timeIntervalSince1970: lastBackup), isAllDay: false)
+                                 : L("Noch keine", "None yet"))
+                    Spacer()
+                    if isSaving {
+                        ProgressView()
+                    } else {
+                        Button(L("Jetzt sichern", "Back up now")) { backupNow() }
+                            .buttonStyle(.borderless)
+                    }
                 }
             }
         } header: {
-            Text("Automatische Sicherung")
+            SectionTitle(title: L("Automatische Sicherung", "Automatic backup"))
         } footer: {
-            Text("Empfohlen: einen Ordner in „iCloud Drive“ wählen. Restzeit legt dort regelmäßig eine Sicherungsdatei ab (die letzten 14 bleiben erhalten). Nach einer Neuinstallation kannst du sie unten über „Sicherung wiederherstellen“ einlesen.")
+            if autoEnabled {
+                Text(folderName.isEmpty
+                     ? L("Du findest die Dateien in der App „Dateien“ unter „Auf meinem iPhone“, Restzeit. Dieser Ordner verschwindet mit der App. Ein eigener Ordner in iCloud Drive bleibt auch danach erhalten.",
+                         "You find the files in the Files app under “On My iPhone”, Restzeit. This folder disappears together with the app. A folder of your own in iCloud Drive stays.")
+                     : L("Die Dateien liegen in deinem Ordner und bleiben auch erhalten, wenn du die App löschst.",
+                         "The files are in your folder and stay there even if you delete the app."))
+            }
+        }
+        .onChange(of: autoEnabled) { _, isOn in
+            if isOn { backupNow() }
         }
     }
 
@@ -274,23 +292,24 @@ struct BackupView: View {
             Button {
                 exportBackup()
             } label: {
-                Label("Sicherung exportieren …", systemImage: "square.and.arrow.up")
+                SettingsLabel(L("Sicherung exportieren", "Export backup"), symbol: "square.and.arrow.up")
             }
             Button {
                 importerKind = .backup
                 showImporter = true
             } label: {
-                Label("Sicherung wiederherstellen …", systemImage: "square.and.arrow.down")
+                SettingsLabel(L("Sicherung wiederherstellen", "Restore backup"), symbol: "clock.arrow.circlepath")
             }
             Button {
                 exportCSV()
             } label: {
-                Label("Als Tabelle exportieren (CSV)", systemImage: "tablecells")
+                SettingsLabel(L("Als Tabelle exportieren (CSV)", "Export as table (CSV)"), symbol: "tablecells")
             }
         } header: {
-            Text("Manuell")
+            SectionTitle(title: L("Von Hand", "Manual"))
         } footer: {
-            Text("Die Sicherung ist eine JSON-Datei mit allen Einträgen, Kategorien und dem Verlauf. Die Tabelle lässt sich in Numbers oder Excel öffnen.")
+            Text(L("Eine Sicherung enthält alle Einträge, Listen und den Verlauf. Die Tabelle lässt sich in Numbers oder Excel öffnen.",
+                   "A backup contains all entries, lists and the history. The table opens in Numbers or Excel."))
         }
     }
 
@@ -298,15 +317,14 @@ struct BackupView: View {
 
     private func exportBackup() {
         do {
-            let data = try BackupService.exportData(context: context)
             exportDocument = ExportDocument(
-                data: data,
+                data: try BackupService.exportData(context: context),
                 contentType: .json,
                 fileName: BackupService.exportFileName.replacingOccurrences(of: ".json", with: "")
             )
             showExporter = true
         } catch {
-            errorMessage = error.localizedDescription
+            fail(error)
         }
     }
 
@@ -320,38 +338,33 @@ struct BackupView: View {
     }
 
     private func backupNow() {
-        do {
-            try AutoBackup.performBackup(context: context)
-            lastBackup = AppSettings.defaults.double(forKey: SettingsKey.lastAutoBackup)
-            toasts.show("Sicherung gespeichert", systemImage: "checkmark.icloud.fill")
-        } catch {
-            errorMessage = error.localizedDescription
+        guard !isSaving else { return }
+        isSaving = true
+        Task {
+            do {
+                try await AutoBackup.performBackup(context: context)
+                toasts.show(L("Sicherung gespeichert", "Backup saved"))
+            } catch {
+                fail(error)
+            }
+            isSaving = false
         }
     }
 
     private func handleImport(_ result: Result<URL, Error>) {
-        switch result {
-        case .failure(let error):
-            errorMessage = error.localizedDescription
-        case .success(let url):
+        do {
+            let url = try result.get()
             switch importerKind {
             case .folder:
-                do {
-                    try AutoBackup.setFolder(url)
-                    folderName = AutoBackup.folderName ?? url.lastPathComponent
-                    autoEnabled = true
-                    backupNow()
-                } catch {
-                    errorMessage = error.localizedDescription
-                }
+                try AutoBackup.setFolder(url)
+                folderName = AutoBackup.folderName ?? url.lastPathComponent
+                autoEnabled = true
+                backupNow()
             case .backup:
-                do {
-                    let archive = try BackupService.readArchive(from: url)
-                    pendingRestore = PendingRestore(archive: archive, fileName: url.lastPathComponent)
-                } catch {
-                    errorMessage = error.localizedDescription
-                }
+                pendingRestore = PendingRestore(archive: try BackupService.readArchive(from: url), fileName: url.lastPathComponent)
             }
+        } catch {
+            fail(error)
         }
     }
 }
@@ -369,39 +382,44 @@ struct RestoreConfirmView: View {
         let plan = BackupService.plan(for: pending.archive, mode: mode, context: context)
         NavigationStack {
             Form {
-                Section("Sicherung") {
-                    LabeledContent("Datei", value: pending.fileName)
-                    LabeledContent("Erstellt", value: AppFormat.listDate(pending.archive.exportedAt, isAllDay: false))
-                    LabeledContent("Einträge", value: "\(pending.archive.items.count)")
-                    LabeledContent("Kategorien", value: "\(pending.archive.categories.count)")
-                    LabeledContent("Verlaufseinträge", value: "\(pending.archive.completionCount)")
-                }
-                Section {
-                    Picker("Art", selection: $mode) {
-                        Text("Zusammenführen").tag(RestoreMode.merge)
-                        Text("Ersetzen").tag(RestoreMode.replace)
+                Group {
+                    Section {
+                        LabeledContent(L("Datei", "File"), value: pending.fileName)
+                        LabeledContent(L("Erstellt", "Created"), value: AppFormat.listDate(pending.archive.exportedAt, isAllDay: false))
+                        LabeledContent(L("Einträge", "Entries"), value: "\(pending.archive.items.count)")
+                        LabeledContent(L("Listen", "Lists"), value: "\(pending.archive.categories.count)")
+                        LabeledContent(L("Erledigungen", "Completions"), value: "\(pending.archive.completionCount)")
                     }
-                    .pickerStyle(.segmented)
-                    Text(plan.summary)
-                        .font(.subheadline)
-                } footer: {
-                    Text(mode == .merge
-                         ? "Fehlende Einträge werden ergänzt. Vorhandene werden nur aktualisiert, wenn sie in der Sicherung neuer sind."
-                         : "Alle aktuellen Einträge, Kategorien und der Verlauf werden gelöscht und durch die Sicherung ersetzt.")
+                    Section {
+                        Picker(L("Art", "Mode"), selection: $mode) {
+                            Text(L("Zusammenführen", "Merge")).tag(RestoreMode.merge)
+                            Text(L("Ersetzen", "Replace")).tag(RestoreMode.replace)
+                        }
+                        .pickerStyle(.segmented)
+                        Text(plan.summary)
+                            .font(.subheadline)
+                    } footer: {
+                        Text(mode == .merge
+                             ? L("Fehlende Einträge werden ergänzt. Vorhandene ändern sich nur, wenn sie in der Sicherung neuer sind.",
+                                 "Missing entries are added. Existing ones only change if the backup has a newer version.")
+                             : L("Alle aktuellen Einträge, Listen und der Verlauf werden gelöscht und durch die Sicherung ersetzt.",
+                                 "All current entries, lists and the history are deleted and replaced by the backup."))
+                    }
                 }
+                .themedRows()
             }
-            .navigationTitle("Wiederherstellen")
+            .themedList()
+            .navigationTitle(L("Wiederherstellen", "Restore"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
+                    Button(L("Abbrechen", "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Wiederherstellen") {
+                    Button(L("Wiederherstellen", "Restore")) {
                         let result = BackupService.restore(pending.archive, mode: mode, context: context)
-                        Task { await DerivedData.refresh(context: context) }
                         let count = result.itemsToInsert.count + result.itemsToUpdate.count
-                        toasts.show(count == 1 ? "1 Eintrag wiederhergestellt" : "\(count) Einträge wiederhergestellt", systemImage: "arrow.down.doc.fill")
+                        toasts.show(L("\(AppText.entries(count)) wiederhergestellt", "\(AppText.entries(count)) restored"), systemImage: "arrow.down.doc.fill")
                         dismiss()
                     }
                     .fontWeight(.semibold)

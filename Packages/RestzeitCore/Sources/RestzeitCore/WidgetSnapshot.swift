@@ -11,13 +11,19 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var countdownStyle: CountdownStyle
     public var items: [WidgetItem]
     public var categories: [WidgetCategory]
+    /// Darstellung der App (Kennung des Stils), damit Widgets dazu passen.
+    public var styleID: String?
 
-    public init(generatedAt: Date, countdownStyle: CountdownStyle, items: [WidgetItem], categories: [WidgetCategory]) {
+    public init(
+        generatedAt: Date, countdownStyle: CountdownStyle, items: [WidgetItem], categories: [WidgetCategory],
+        styleID: String? = nil
+    ) {
         self.version = Self.currentVersion
         self.generatedAt = generatedAt
         self.countdownStyle = countdownStyle
         self.items = items
         self.categories = categories
+        self.styleID = styleID
     }
 
     public static let empty = WidgetSnapshot(generatedAt: .distantPast, countdownStyle: .days, items: [], categories: [])
@@ -119,6 +125,27 @@ public enum WidgetKindFilter: String, Codable, Sendable, CaseIterable {
 }
 
 public extension WidgetSnapshot {
+    /// Schnappschuss mit geteilten oder eingesprochenen Einträgen, die die App noch nicht übernommen hat.
+    /// `fallbackColorHex` gilt für Einträge ohne Liste.
+    func adding(_ inbox: [InboxEntry], fallbackColorHex: String = "#5F6875") -> WidgetSnapshot {
+        guard !inbox.isEmpty else { return self }
+        var copy = self
+        let known = Set(copy.items.map(\.id))
+        for entry in inbox where !known.contains(entry.id) {
+            let category = categories.first { $0.id == entry.categoryID }
+            copy.items.append(WidgetItem(
+                id: entry.id,
+                title: entry.parsed.title,
+                symbolName: SymbolGuesser.symbol(for: entry.parsed.title, kind: entry.parsed.kind),
+                colorHex: category?.colorHex ?? fallbackColorHex,
+                categoryID: entry.categoryID,
+                isPinned: false,
+                schedule: entry.parsed.schedule(createdAt: entry.createdAt)
+            ))
+        }
+        return copy
+    }
+
     /// Schnappschuss mit noch nicht von der App verarbeiteten Widget-Aktionen.
     func applying(_ actions: [PendingAction], calendar: Calendar) -> WidgetSnapshot {
         guard !actions.isEmpty else { return self }
@@ -178,10 +205,151 @@ public enum WidgetTimelinePlanner {
             dayStart = next
         }
         let horizon = calendar.date(byAdding: .day, value: days, to: now) ?? now
-        for item in items where !item.schedule.isAllDay {
+        for item in items where !item.schedule.isAllDay && item.schedule.hasDueDate {
             let due = item.schedule.effectiveDueDate(now: now, calendar: calendar)
             if due > now && due < horizon { dates.insert(due.addingTimeInterval(1)) }
         }
         return dates.sorted()
+    }
+}
+
+/// Eintrag aus der Teilen-Funktion oder einem Kurzbefehl, den die App beim nächsten Öffnen übernimmt.
+public struct InboxEntry: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var createdAt: Date
+    public var parsed: ParsedEntry
+    public var categoryID: UUID?
+    /// Bereich („personal“/„work“), wenn keine Liste gewählt ist.
+    public var space: String
+
+    public init(id: UUID = UUID(), createdAt: Date, parsed: ParsedEntry, categoryID: UUID? = nil, space: String = "") {
+        self.id = id
+        self.createdAt = createdAt
+        self.parsed = parsed
+        self.categoryID = categoryID
+        self.space = space
+    }
+
+    public static func encode(_ entries: [InboxEntry]) throws -> Data { try JSONEncoder().encode(entries) }
+
+    public static func decode(_ data: Data) -> [InboxEntry] {
+        (try? JSONDecoder().decode([InboxEntry].self, from: data)) ?? []
+    }
+}
+
+/// Abschnitte der Listen-Widgets. Gröber als in der App, damit jede Zeile dem Inhalt gehört.
+public enum WidgetGroupKind: String, CaseIterable, Sendable {
+    case overdue, today, week, later, unscheduled
+
+    public var title: String {
+        switch self {
+        case .overdue: return L("Überfällig", "Overdue")
+        case .today: return L("Heute", "Today")
+        case .week: return L("Nächste 7 Tage", "Next 7 days")
+        case .later: return L("Später", "Later")
+        case .unscheduled: return AppText.noDate
+        }
+    }
+}
+
+public struct WidgetGroup: Identifiable, Sendable, Equatable {
+    public var kind: WidgetGroupKind
+    public var items: [WidgetItem]
+    public var id: String { kind.rawValue }
+
+    public init(kind: WidgetGroupKind, items: [WidgetItem]) {
+        self.kind = kind
+        self.items = items
+    }
+}
+
+public enum WidgetListPlanner {
+    /// Teilt eine nach Dringlichkeit sortierte Liste in Abschnitte.
+    public static func groups(_ items: [WidgetItem], now: Date, calendar: Calendar) -> [WidgetGroup] {
+        var buckets: [WidgetGroupKind: [WidgetItem]] = [:]
+        for item in items {
+            let kind: WidgetGroupKind
+            switch item.schedule.state(now: now, calendar: calendar) {
+            case .overdue: kind = .overdue
+            case .today: kind = .today
+            case .upcoming: kind = item.schedule.dayDelta(now: now, calendar: calendar) <= 7 ? .week : .later
+            case .unscheduled: kind = .unscheduled
+            case .past, .completed: continue
+            }
+            buckets[kind, default: []].append(item)
+        }
+        return WidgetGroupKind.allCases.compactMap { kind in
+            buckets[kind].map { WidgetGroup(kind: kind, items: $0) }
+        }
+    }
+
+    /// Kürzt die Abschnitte so, dass alles in die Höhe passt. Eine Überschrift erscheint nur mit mindestens einer Zeile.
+    public static func fitting(_ groups: [WidgetGroup], height: Double, header: Double, row: Double) -> [WidgetGroup] {
+        guard row > 0 else { return groups }
+        var left = height
+        var result: [WidgetGroup] = []
+        for group in groups {
+            let count = min(group.items.count, Int((left - header) / row))
+            guard count > 0 else { break }
+            result.append(WidgetGroup(kind: group.kind, items: Array(group.items.prefix(count))))
+            left -= header + Double(count) * row
+            if count < group.items.count { break }
+        }
+        return result
+    }
+}
+
+/// Zeitpunkte für das Widget „Ablaufende Zeit“: Die Zahl der Tage wechselt genau dann, wenn der laufende
+/// Stundenzähler auf null steht – also jeweils n × 24 Stunden vor dem Termin.
+public enum RunningTimePlanner {
+    /// Zeitpunkt, auf den die Uhr herunterzählt. Ein ganztägiges Ereignis beginnt um Mitternacht,
+    /// für eine ganztägige Aufgabe bleibt Zeit bis zum Ende des Tages.
+    public static func target(for schedule: ItemSchedule, now: Date, calendar: Calendar) -> Date? {
+        guard schedule.hasDueDate, !schedule.isCompleted else { return nil }
+        let due = schedule.effectiveDueDate(now: now, calendar: calendar)
+        guard schedule.isAllDay else { return due }
+        let start = calendar.startOfDay(for: due)
+        return schedule.kind == .event ? start : calendar.date(byAdding: .day, value: 1, to: start)
+    }
+
+    /// Ganze Tage bis zum Termin und Ende des laufenden 24-Stunden-Abschnitts.
+    public static func split(now: Date, due: Date) -> (days: Int, dayEnd: Date)? {
+        let remaining = due.timeIntervalSince(now)
+        guard remaining > 0 else { return nil }
+        let days = Int(remaining / 86_400)
+        return (days, due.addingTimeInterval(-TimeInterval(days) * 86_400))
+    }
+
+    /// Jetzt, jeder Tageswechsel des Zählers und dazwischen alle paar Stunden, damit der Sand sichtbar weiterläuft.
+    public static func refreshDates(now: Date, due: Date, days: Int = 3, stepHours: Int = 2) -> [Date] {
+        guard let first = split(now: now, due: due) else { return [now] }
+        let end = min(due, now.addingTimeInterval(TimeInterval(days) * 86_400))
+        var dates: Set<Date> = [now]
+        var next = first.dayEnd
+        while next <= end {
+            dates.insert(next.addingTimeInterval(1))
+            next = next.addingTimeInterval(86_400)
+        }
+        var step = now.addingTimeInterval(TimeInterval(stepHours) * 3600)
+        while step < end {
+            // Nicht unmittelbar neben einem Tageswechsel noch einmal zeichnen.
+            if !dates.contains(where: { abs($0.timeIntervalSince(step)) < 600 }) { dates.insert(step) }
+            step = step.addingTimeInterval(TimeInterval(stepHours) * 3600)
+        }
+        return dates.sorted()
+    }
+
+    /// Anteil, der von der Laufzeit noch übrig ist (1 = gerade angelegt, 0 = abgelaufen).
+    public static func remaining(schedule: ItemSchedule, now: Date, calendar: Calendar) -> Double {
+        guard let elapsed = schedule.progress(now: now, calendar: calendar) else { return 0 }
+        return 1 - elapsed
+    }
+
+    /// Eintrag ohne eigene Auswahl: der erste angeheftete mit laufender Zeit, sonst der nächste Termin.
+    public static func defaultItem(in snapshot: WidgetSnapshot, now: Date, calendar: Calendar) -> WidgetItem? {
+        let running = snapshot.upcoming(now: now, calendar: calendar).filter { item in
+            target(for: item.schedule, now: now, calendar: calendar).map { $0 > now } ?? false
+        }
+        return running.first(where: \.isPinned) ?? running.first
     }
 }

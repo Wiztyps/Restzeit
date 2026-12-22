@@ -12,65 +12,65 @@ struct CandidateBatch: Identifiable, Hashable {
     let candidates: [ImportCandidate]
 }
 
-/// Einstieg: Kalender, Erinnerungen oder Kalenderdatei.
+/// Einmaliger Import. Dauerhaft verbinden lässt sich ein Kalender in den Einstellungen.
 struct ImportHubView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.theme) private var theme
+    @Environment(AppRouter.self) private var router
 
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    NavigationLink {
-                        CalendarImportView(kind: .events) { dismiss() }
-                    } label: {
-                        Label("Termine aus Kalendern", systemImage: "calendar")
+                Group {
+                    Section {
+                        Button {
+                            dismiss()
+                            router.openSettings(.sync)
+                        } label: {
+                            SettingsLabel(L("Dauerhaft verbinden", "Connect permanently"), symbol: "arrow.triangle.2.circlepath",
+                                          detail: L("Kalender und Erinnerungen in beide Richtungen abgleichen", "Keep Calendar and Reminders in sync both ways"))
+                        }
                     }
-                    NavigationLink {
-                        CalendarImportView(kind: .reminders) { dismiss() }
-                    } label: {
-                        Label("Erinnerungen", systemImage: "checklist")
+                    Section {
+                        NavigationLink {
+                            CalendarImportView(kind: .events) { dismiss() }
+                        } label: {
+                            SettingsLabel(L("Termine aus Kalendern", "Events from calendars"), symbol: "calendar")
+                        }
+                        NavigationLink {
+                            CalendarImportView(kind: .reminders) { dismiss() }
+                        } label: {
+                            SettingsLabel(L("Erinnerungen", "Reminders"), symbol: "checklist")
+                        }
+                        NavigationLink {
+                            ICSImportView { dismiss() }
+                        } label: {
+                            SettingsLabel(L("Kalenderdatei oder Abo-Adresse", "Calendar file or subscription"), symbol: "link",
+                                          detail: L("z. B. Ticket-Anhänge (.ics)", "e.g. ticket attachments (.ics)"))
+                        }
+                    } header: {
+                        SectionTitle(title: L("Einmalig übernehmen", "Import once"))
+                    } footer: {
+                        Text(L("Restzeit sieht alle Kalender, die in iOS eingerichtet sind, auch von Google, Outlook und Yahoo. Zugangsdaten bekommt die App nicht.",
+                               "Restzeit sees every calendar set up in iOS, including Google, Outlook and Yahoo. The app never receives any login details."))
                     }
-                } header: {
-                    Text("Auf diesem iPhone")
-                } footer: {
-                    Text("Restzeit liest alle Kalender, die in iOS eingerichtet sind – iCloud, Google, Outlook/Exchange, Yahoo und andere. Es werden keine Zugangsdaten an Restzeit übergeben.")
-                }
-
-                Section {
-                    NavigationLink {
-                        ICSImportView { dismiss() }
-                    } label: {
-                        Label("Kalenderdatei oder Abo-Adresse", systemImage: "link")
-                    }
-                } header: {
-                    Text("Datei oder Internet")
-                } footer: {
-                    Text("Für .ics-Dateien (z. B. Ticket-Anhänge) oder die „Privatadresse im iCal-Format“ eines Google-Kalenders.")
-                }
-
-                Section("Hilfe") {
-                    DisclosureGroup("Google-Kalender auf dem iPhone einrichten") {
-                        Text("Einstellungen → Apps → Kalender → Kalenderaccounts → Account hinzufügen → Google. Danach erscheinen die Google-Kalender hier unter „Termine aus Kalendern“.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    DisclosureGroup("Outlook, Exchange oder andere") {
-                        Text("Einstellungen → Apps → Kalender → Kalenderaccounts → Account hinzufügen → Microsoft Exchange, Outlook.com oder „Andere“ (CalDAV). Alternativ den Kalender als .ics-Datei exportieren und hier öffnen.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    DisclosureGroup("Was wird übernommen?") {
-                        Text("Titel, Datum, Uhrzeit, Notizen und Ort sowie einfache Wiederholungen (täglich, wöchentlich, monatlich, jährlich). Die Einträge sind danach unabhängig vom Kalender – Änderungen im Kalender werden nicht automatisch nachgezogen. Bereits übernommene Termine werden erkannt.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                    Section {
+                        DisclosureGroup(L("Google oder Outlook auf dem iPhone einrichten", "Set up Google or Outlook on your iPhone")) {
+                            Text(L("Öffne die iOS-Einstellungen, dann Apps, Kalender, Kalenderaccounts und „Account hinzufügen“. Danach erscheinen die Kalender hier.",
+                                   "Open iOS Settings, then Apps, Calendar, Calendar Accounts and “Add Account”. The calendars then appear here."))
+                                .font(.footnote)
+                                .foregroundStyle(theme.ink2)
+                        }
                     }
                 }
+                .themedRows()
             }
-            .navigationTitle("Importieren")
+            .themedList()
+            .navigationTitle(L("Importieren", "Import"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Schließen") { dismiss() }
+                    Button(L("Schließen", "Close")) { dismiss() }
                 }
             }
         }
@@ -85,13 +85,15 @@ enum CalendarImportKind {
 
     var entityType: EKEntityType { self == .events ? .event : .reminder }
     var settingsKey: String { self == .events ? SettingsKey.selectedCalendarIDs : SettingsKey.selectedReminderListIDs }
-    var title: String { self == .events ? "Kalender" : "Erinnerungen" }
+    var title: String { self == .events ? L("Kalender", "Calendars") : L("Erinnerungen", "Reminders") }
 }
 
 struct CalendarImportView: View {
     let kind: CalendarImportKind
     let finish: () -> Void
 
+    @Environment(\.theme) private var theme
+    @Environment(\.openURL) private var openURL
     @Environment(CalendarImportService.self) private var service
     @State private var selectedIDs: Set<String> = []
     @State private var rangeDays = 180
@@ -109,36 +111,32 @@ struct CalendarImportView: View {
                 calendarList
             case .notDetermined:
                 ContentUnavailableView {
-                    Label("Zugriff erlauben", systemImage: kind == .events ? "calendar" : "checklist")
+                    Label(L("Zugriff erlauben", "Allow access"), systemImage: kind == .events ? "calendar" : "checklist")
                 } description: {
-                    Text(kind == .events
-                         ? "Restzeit liest deine Termine nur, um ausgewählte davon zu übernehmen. Es wird nichts verändert."
-                         : "Restzeit liest deine Erinnerungen nur, um ausgewählte davon als Aufgaben zu übernehmen.")
+                    Text(L("Du wählst danach selbst aus, was übernommen wird.", "You then choose what to import."))
                 } actions: {
-                    Button("Zugriff erlauben") {
+                    Button(L("Zugriff erlauben", "Allow access")) {
                         Task {
-                            if kind == .events {
-                                await service.requestEventAccess()
-                            } else {
-                                await service.requestReminderAccess()
-                            }
+                            if kind == .events { await service.requestEventAccess() } else { await service.requestReminderAccess() }
                         }
                     }
                     .buttonStyle(.borderedProminent)
                 }
             default:
                 ContentUnavailableView {
-                    Label("Kein Zugriff", systemImage: "lock")
+                    Label(L("Kein Zugriff", "No access"), systemImage: "lock")
                 } description: {
-                    Text("Erlaube Restzeit den vollen Zugriff in den Einstellungen unter Datenschutz & Sicherheit → \(kind == .events ? "Kalender" : "Erinnerungen").")
+                    Text(L("Erlaube Restzeit den vollen Zugriff in den iOS-Einstellungen.", "Allow Restzeit full access in iOS Settings."))
                 } actions: {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        Link("Einstellungen öffnen", destination: url)
-                            .buttonStyle(.borderedProminent)
+                    Button(L("iOS-Einstellungen öffnen", "Open iOS Settings")) {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
+                    .buttonStyle(.borderedProminent)
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(theme.page.ignoresSafeArea())
         .navigationTitle(kind.title)
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $batch) { batch in
@@ -154,65 +152,62 @@ struct CalendarImportView: View {
         let calendars = service.calendars(for: kind.entityType)
         let groups = Dictionary(grouping: calendars, by: \.sourceTitle).sorted { $0.key < $1.key }
         return List {
-            if calendars.isEmpty {
-                Text("Keine \(kind.title) gefunden.")
-                    .foregroundStyle(.secondary)
-            }
-            ForEach(groups, id: \.key) { group in
-                Section(group.key) {
-                    ForEach(group.value) { info in
-                        Button {
-                            if selectedIDs.contains(info.id) {
-                                selectedIDs.remove(info.id)
-                            } else {
-                                selectedIDs.insert(info.id)
-                            }
-                        } label: {
-                            HStack(spacing: 12) {
-                                Circle()
-                                    .fill(Color(hex: info.colorHex ?? ColorPalette.brandHex))
-                                    .frame(width: 12, height: 12)
-                                Text(info.title)
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                Image(systemName: selectedIDs.contains(info.id) ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(selectedIDs.contains(info.id) ? Color.brand : Color.secondary)
-                                    .font(.title3)
-                            }
+            Group {
+                if calendars.isEmpty {
+                    Text(L("Nichts gefunden.", "Nothing found."))
+                        .foregroundStyle(theme.ink2)
+                }
+                ForEach(groups, id: \.key) { group in
+                    Section {
+                        ForEach(group.value) { row($0) }
+                    } header: {
+                        SectionTitle(title: group.key)
+                    }
+                }
+                if kind == .events {
+                    Section {
+                        Picker(L("Zeitraum", "Period"), selection: $rangeDays) {
+                            Text(L("30 Tage", "30 days")).tag(30)
+                            Text(L("3 Monate", "3 months")).tag(90)
+                            Text(L("6 Monate", "6 months")).tag(180)
+                            Text(L("1 Jahr", "1 year")).tag(365)
                         }
+                    } footer: {
+                        Text(L("Wiederkehrende Termine erscheinen einmal und behalten ihren Rhythmus.", "Repeating events appear once and keep their rhythm."))
                     }
                 }
             }
-            if kind == .events {
-                Section {
-                    Picker("Zeitraum", selection: $rangeDays) {
-                        Text("30 Tage").tag(30)
-                        Text("3 Monate").tag(90)
-                        Text("6 Monate").tag(180)
-                        Text("1 Jahr").tag(365)
-                    }
-                } footer: {
-                    Text("Wiederkehrende Termine erscheinen einmal und behalten ihren Rhythmus.")
-                }
+            .themedRows()
+        }
+        .themedList()
+        .safeAreaInset(edge: .bottom) {
+            Button(action: load) {
+                if isLoading { ProgressView() } else { Text(L("Weiter", "Continue")) }
             }
-            Section {
-                Button {
-                    load()
-                } label: {
-                    HStack {
-                        Spacer()
-                        if isLoading {
-                            ProgressView()
-                        } else {
-                            Text(kind == .events ? "Termine anzeigen" : "Erinnerungen anzeigen")
-                                .fontWeight(.semibold)
-                        }
-                        Spacer()
-                    }
-                }
-                .disabled(selectedIDs.isEmpty || isLoading)
+            .buttonStyle(MainButtonStyle())
+            .disabled(selectedIDs.isEmpty || isLoading)
+            .padding(16)
+        }
+    }
+
+    private func row(_ info: CalendarImportService.CalendarInfo) -> some View {
+        let isSelected = selectedIDs.contains(info.id)
+        return Button {
+            if isSelected { selectedIDs.remove(info.id) } else { selectedIDs.insert(info.id) }
+        } label: {
+            HStack(spacing: 12) {
+                Circle()
+                    .fill(Color(hex: info.colorHex ?? ColorPalette.brandHex))
+                    .frame(width: 12, height: 12)
+                Text(info.title)
+                    .foregroundStyle(theme.ink)
+                Spacer()
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(isSelected ? theme.accent : theme.ink2)
+                    .font(.title3)
             }
         }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func load() {
@@ -238,6 +233,8 @@ struct ICSImportView: View {
     let finish: () -> Void
     var initialFileURL: URL?
 
+    @Environment(\.theme) private var theme
+
     @State private var urlText = AppSettings.defaults.string(forKey: SettingsKey.lastICSURL) ?? ""
     @State private var showFilePicker = false
     @State private var isLoading = false
@@ -254,48 +251,48 @@ struct ICSImportView: View {
 
     var body: some View {
         Form {
-            Section {
-                Button {
-                    showFilePicker = true
-                } label: {
-                    Label("Datei auswählen …", systemImage: "doc.badge.plus")
-                }
-            } header: {
-                Text("Kalenderdatei (.ics)")
-            } footer: {
-                Text("Zum Beispiel ein Ticket-Anhang aus Mail, ein Export aus Outlook oder eine Datei aus iCloud Drive.")
-            }
-
-            Section {
-                TextField("https:// oder webcal://", text: $urlText)
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                Button("Termine laden") {
-                    loadURL()
-                }
-                .disabled(ICSImportService.normalizedURL(from: urlText) == nil || isLoading)
-            } header: {
-                Text("Abo-Adresse")
-            } footer: {
-                Text("Google Kalender (im Browser): Einstellungen → Kalender auswählen → „Kalender integrieren“ → „Privatadresse im iCal-Format“. Die Adresse wird nur auf diesem Gerät gespeichert und nur für den Abruf verwendet.")
-            }
-
-            if let errorMessage {
+            Group {
                 Section {
-                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
+                    Button {
+                        showFilePicker = true
+                    } label: {
+                        Label(L("Datei auswählen", "Choose a file"), systemImage: "doc.badge.plus")
+                    }
+                } header: {
+                    SectionTitle(title: L("Kalenderdatei (.ics)", "Calendar file (.ics)"))
+                } footer: {
+                    Text(L("Zum Beispiel ein Ticket-Anhang aus Mail oder ein Export aus Outlook.", "For example a ticket attachment from Mail or an export from Outlook."))
+                }
+                Section {
+                    TextField("https://", text: $urlText)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button(L("Termine laden", "Load events")) { loadURL() }
+                        .disabled(ICSImportService.normalizedURL(from: urlText) == nil || isLoading)
+                } header: {
+                    SectionTitle(title: L("Abo-Adresse", "Subscription address"))
+                } footer: {
+                    Text(L("Die Adresse bleibt auf diesem Gerät und wird nur zum Abrufen verwendet.", "The address stays on this device and is only used to fetch the events."))
+                }
+                if let errorMessage {
+                    Section {
+                        Label(errorMessage, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(theme.over)
+                    }
                 }
             }
+            .themedRows()
         }
+        .themedList()
         .overlay {
             if isLoading {
-                ProgressView("Wird geladen …")
+                ProgressView(L("Wird geladen …", "Loading …"))
                     .padding()
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
             }
         }
-        .navigationTitle("Kalenderdatei")
+        .navigationTitle(L("Kalenderdatei", "Calendar file"))
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showFilePicker, allowedContentTypes: Self.contentTypes) { result in
             switch result {
@@ -321,7 +318,7 @@ struct ICSImportView: View {
         do {
             let text = try ICSImportService.loadFile(url)
             let name = url.deletingPathExtension().lastPathComponent
-            let candidates = try ICSImportService.candidates(fromICS: text, sourceName: name.isEmpty ? "Kalenderdatei" : name)
+            let candidates = try ICSImportService.candidates(fromICS: text, sourceName: name.isEmpty ? L("Kalenderdatei", "Calendar file") : name)
             batch = CandidateBatch(title: name, candidates: candidates)
             // Kopien im Posteingang der App werden nicht mehr gebraucht.
             if url.path.contains("/Inbox/") {
@@ -343,8 +340,8 @@ struct ICSImportView: View {
         Task {
             do {
                 let text = try await ICSImportService.loadRemote(url)
-                let candidates = try ICSImportService.candidates(fromICS: text, sourceName: url.host ?? "Abo")
-                batch = CandidateBatch(title: url.host ?? "Abo", candidates: candidates)
+                let candidates = try ICSImportService.candidates(fromICS: text, sourceName: url.host ?? L("Abo", "Subscription"))
+                batch = CandidateBatch(title: url.host ?? L("Abo", "Subscription"), candidates: candidates)
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -361,9 +358,9 @@ private enum KindChoice: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .automatic: return "Automatisch"
-        case .task: return "Aufgaben"
-        case .event: return "Ereignisse"
+        case .automatic: return L("Automatisch", "Automatic")
+        case .task: return L("Aufgaben", "Tasks")
+        case .event: return L("Ereignisse", "Events")
         }
     }
 
@@ -381,6 +378,7 @@ struct ImportCandidateList: View {
     let finish: () -> Void
 
     @Environment(\.modelContext) private var context
+    @Environment(\.theme) private var theme
     @Environment(ToastCenter.self) private var toasts
     @Query(sort: \ItemCategory.sortOrder) private var categories: [ItemCategory]
 
@@ -396,68 +394,52 @@ struct ImportCandidateList: View {
 
     var body: some View {
         List {
-            Section {
-                Picker("Übernehmen als", selection: $kindChoice) {
-                    ForEach(KindChoice.allCases) { choice in
-                        Text(choice.title).tag(choice)
-                    }
-                }
-                Picker("Kategorie", selection: $categoryID) {
-                    Text("Keine").tag(UUID?.none)
-                    ForEach(categories) { category in
-                        Text(category.name).tag(UUID?.some(category.id))
-                    }
-                }
-            } footer: {
-                Text("Automatisch: Kalendertermine werden zu Ereignissen, Erinnerungen zu Aufgaben. Aufgaben bleiben offen, bis du sie erledigst.")
-            }
-
-            if batch.candidates.isEmpty {
-                ContentUnavailableView(
-                    "Keine Termine gefunden",
-                    systemImage: "calendar.badge.exclamationmark",
-                    description: Text("Im gewählten Zeitraum gibt es keine passenden Einträge.")
-                )
-            } else {
-                Section {
-                    ForEach(batch.candidates) { candidate in
-                        candidateRow(candidate)
-                    }
-                } header: {
-                    HStack {
-                        Text("\(batch.candidates.count) gefunden")
-                        Spacer()
-                        if !selectable.isEmpty {
-                            Button(selection.count == selectable.count ? "Keine" : "Alle") {
-                                if selection.count == selectable.count {
-                                    selection = []
-                                } else {
-                                    selection = Set(selectable.map(\.id))
-                                }
-                            }
-                            .font(.footnote.weight(.semibold))
-                            .textCase(nil)
+            Group {
+                if batch.candidates.isEmpty {
+                    EmptyHint(title: L("Keine Termine gefunden", "No events found"), systemImage: "calendar",
+                              message: L("Im gewählten Zeitraum gibt es keine passenden Einträge.", "There are no matching entries in this period."))
+                } else {
+                    Section {
+                        Picker(L("Übernehmen als", "Import as"), selection: $kindChoice) {
+                            ForEach(KindChoice.allCases) { Text($0.title).tag($0) }
                         }
+                        Picker(L("Liste", "List"), selection: $categoryID) {
+                            Text(L("Keine", "None")).tag(UUID?.none)
+                            ForEach(categories) { Text($0.name).tag(UUID?.some($0.id)) }
+                        }
+                    } footer: {
+                        Text(L("Automatisch heißt: Termine werden Ereignisse, Erinnerungen werden Aufgaben.", "Automatic means: events stay events, reminders become tasks."))
+                    }
+                    Section {
+                        ForEach(batch.candidates) { candidateRow($0) }
+                    } header: {
+                        HStack {
+                            Text(L("\(batch.candidates.count) gefunden", "\(batch.candidates.count) found"))
+                            Spacer()
+                            if !selectable.isEmpty {
+                                Button(selection.count == selectable.count ? L("Keine auswählen", "Select none") : L("Alle auswählen", "Select all")) {
+                                    selection = selection.count == selectable.count ? [] : Set(selectable.map(\.id))
+                                }
+                                .font(.footnote.weight(.semibold))
+                            }
+                        }
+                        .textCase(nil)
                     }
                 }
             }
+            .themedRows()
         }
+        .themedList()
         .navigationTitle(batch.title)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             if !batch.candidates.isEmpty {
-                Button {
+                Button(selection.isEmpty ? L("Einträge auswählen", "Select entries") : L("\(selection.count) übernehmen", "Import \(selection.count)")) {
                     importSelected()
-                } label: {
-                    Text(selection.isEmpty ? "Auswählen zum Übernehmen" : "\(selection.count) übernehmen")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .buttonStyle(MainButtonStyle())
                 .disabled(selection.isEmpty)
-                .padding()
-                .background(.bar)
+                .padding(16)
             }
         }
         .onAppear {
@@ -477,50 +459,41 @@ struct ImportCandidateList: View {
         let isSelected = selection.contains(candidate.id)
         return Button {
             guard !isImported else { return }
-            if isSelected {
-                selection.remove(candidate.id)
-            } else {
-                selection.insert(candidate.id)
-            }
+            if isSelected { selection.remove(candidate.id) } else { selection.insert(candidate.id) }
         } label: {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: isImported ? "checkmark.seal.fill" : (isSelected ? "checkmark.circle.fill" : "circle"))
                     .font(.title3)
-                    .foregroundStyle(isImported ? Color.secondary : (isSelected ? Color.brand : Color.secondary))
+                    .foregroundStyle(isSelected && !isImported ? theme.accent : theme.ink2)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(candidate.title)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(theme.ink)
                         .fontWeight(.medium)
                     Text(subtitle(for: candidate))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.footnote)
+                        .foregroundStyle(theme.ink2)
                     if isImported {
-                        Text("Bereits übernommen")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                        Text(L("Bereits übernommen", "Already imported"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(theme.ink2)
                     } else if candidate.hasComplexRecurrence {
-                        Text("Wiederholung wird vereinfacht übernommen")
-                            .font(.caption2)
-                            .foregroundStyle(.orange)
+                        Text(L("Wiederholung wird vereinfacht übernommen", "Repeat rule will be simplified"))
+                            .font(.caption)
+                            .foregroundStyle(theme.over)
                     }
                 }
                 Spacer(minLength: 0)
-                if let hex = candidate.colorHex {
-                    Circle()
-                        .fill(Color(hex: hex))
-                        .frame(width: 8, height: 8)
-                        .padding(.top, 6)
-                }
             }
             .opacity(isImported ? 0.6 : 1)
         }
         .disabled(isImported)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func subtitle(for candidate: ImportCandidate) -> String {
         var parts = [AppFormat.listDate(candidate.nextDate, isAllDay: candidate.isAllDay)]
         if candidate.rule.isRepeating {
-            parts.append(GermanText.ruleDescription(candidate.rule))
+            parts.append(AppText.ruleDescription(candidate.rule))
         }
         parts.append(candidate.sourceName)
         return parts.joined(separator: " · ")
@@ -531,7 +504,7 @@ struct ImportCandidateList: View {
         guard !chosen.isEmpty else { return }
         let category = categoryID.flatMap { id in categories.first { $0.id == id } }
         let count = ImportService.importCandidates(chosen, kindOverride: kindChoice.kind, category: category, context: context)
-        toasts.show(count == 1 ? "1 Eintrag übernommen" : "\(count) Einträge übernommen", systemImage: "calendar.badge.checkmark")
+        toasts.show(L("\(AppText.entries(count)) übernommen", "\(AppText.entries(count)) imported"), systemImage: "calendar.badge.checkmark")
         finish()
     }
 }

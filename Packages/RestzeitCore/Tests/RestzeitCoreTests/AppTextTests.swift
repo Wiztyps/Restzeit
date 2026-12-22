@@ -1,34 +1,34 @@
 import XCTest
 @testable import RestzeitCore
 
-final class GermanTextTests: XCTestCase {
+final class AppTextTests: XCTestCase {
     let cal = TestSupport.calendar
     typealias T = TestSupport
     let now = TestSupport.date(2026, 12, 3, 10)
 
     func testRuleDescriptions() {
-        XCTAssertEqual(GermanText.ruleDescription(.once), "Einmalig")
-        XCTAssertEqual(GermanText.ruleDescription(RepeatRule(mode: .fixed, interval: 1, unit: .month)), "Monatlich")
-        XCTAssertEqual(GermanText.ruleDescription(RepeatRule(mode: .fixed, interval: 1, unit: .day)), "Täglich")
-        XCTAssertEqual(GermanText.ruleDescription(RepeatRule(mode: .fixed, interval: 2, unit: .week)), "Alle 2 Wochen")
-        XCTAssertEqual(GermanText.ruleDescription(RepeatRule(mode: .fixed, interval: 6, unit: .month)), "Alle 6 Monate")
-        XCTAssertEqual(GermanText.ruleDescription(RepeatRule(mode: .afterCompletion, interval: 3, unit: .month)), "3 Monate nach Erledigung")
-        XCTAssertEqual(GermanText.ruleDescription(RepeatRule(mode: .afterCompletion, interval: 1, unit: .year)), "1 Jahr nach Erledigung")
+        XCTAssertEqual(AppText.ruleDescription(.once), "Einmalig")
+        XCTAssertEqual(AppText.ruleDescription(RepeatRule(mode: .fixed, interval: 1, unit: .month)), "Monatlich")
+        XCTAssertEqual(AppText.ruleDescription(RepeatRule(mode: .fixed, interval: 1, unit: .day)), "Täglich")
+        XCTAssertEqual(AppText.ruleDescription(RepeatRule(mode: .fixed, interval: 2, unit: .week)), "Alle 2 Wochen")
+        XCTAssertEqual(AppText.ruleDescription(RepeatRule(mode: .fixed, interval: 6, unit: .month)), "Alle 6 Monate")
+        XCTAssertEqual(AppText.ruleDescription(RepeatRule(mode: .afterCompletion, interval: 3, unit: .month)), "3 Monate nach Erledigung")
+        XCTAssertEqual(AppText.ruleDescription(RepeatRule(mode: .afterCompletion, interval: 1, unit: .year)), "1 Jahr nach Erledigung")
         XCTAssertEqual(RepeatRule(mode: .fixed, interval: 0, unit: .day).interval, 1, "Intervall mindestens 1")
     }
 
     func testDurations() {
-        XCTAssertEqual(GermanText.duration(years: 1, months: 2, days: 3, dative: true), "1 Jahr, 2 Monaten und 3 Tagen")
-        XCTAssertEqual(GermanText.duration(years: 1, months: 2, days: 3, dative: false), "1 Jahr, 2 Monate und 3 Tage")
-        XCTAssertEqual(GermanText.duration(years: 0, months: 1, days: 0, dative: false), "1 Monat")
-        XCTAssertEqual(GermanText.duration(years: 2, months: 0, days: 1, dative: true), "2 Jahren und 1 Tag")
-        XCTAssertEqual(GermanText.duration(years: 0, months: 0, days: 0, dative: false), "0 Tage")
-        XCTAssertEqual(GermanText.weeksAndDays(totalDays: 65), "9 Wochen und 2 Tage")
-        XCTAssertEqual(GermanText.weeksAndDays(totalDays: 7), "1 Woche")
-        XCTAssertEqual(GermanText.weeksAndDays(totalDays: 3), "3 Tage")
-        XCTAssertEqual(GermanText.hoursMinutes(seconds: 3 * 3600 + 20 * 60), "3 Std. 20 Min.")
-        XCTAssertEqual(GermanText.hoursMinutes(seconds: 3600), "1 Std.")
-        XCTAssertEqual(GermanText.hoursMinutes(seconds: 20), "1 Min.")
+        XCTAssertEqual(AppText.duration(years: 1, months: 2, days: 3, dative: true), "1 Jahr, 2 Monaten und 3 Tagen")
+        XCTAssertEqual(AppText.duration(years: 1, months: 2, days: 3, dative: false), "1 Jahr, 2 Monate und 3 Tage")
+        XCTAssertEqual(AppText.duration(years: 0, months: 1, days: 0, dative: false), "1 Monat")
+        XCTAssertEqual(AppText.duration(years: 2, months: 0, days: 1, dative: true), "2 Jahren und 1 Tag")
+        XCTAssertEqual(AppText.duration(years: 0, months: 0, days: 0, dative: false), "0 Tage")
+        XCTAssertEqual(AppText.weeksAndDays(totalDays: 65), "9 Wochen und 2 Tage")
+        XCTAssertEqual(AppText.weeksAndDays(totalDays: 7), "1 Woche")
+        XCTAssertEqual(AppText.weeksAndDays(totalDays: 3), "3 Tage")
+        XCTAssertEqual(AppText.hoursMinutes(seconds: 3 * 3600 + 20 * 60), "3 Std. 20 Min.")
+        XCTAssertEqual(AppText.hoursMinutes(seconds: 3600), "1 Std.")
+        XCTAssertEqual(AppText.hoursMinutes(seconds: 20), "1 Min.")
     }
 
     func testPhrases() {

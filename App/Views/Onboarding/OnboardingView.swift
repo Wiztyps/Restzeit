@@ -3,174 +3,161 @@ import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Erster Start: kurze Einführung, Mitteilungen, Start mit Beispielen oder aus einer Sicherung.
+/// Erster Start: ein kurzer Überblick auf einer Seite, dann geht es los.
 struct OnboardingView: View {
     let onFinish: () -> Void
 
     @Environment(\.modelContext) private var context
+    @Environment(\.theme) private var theme
+    @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toasts
     @State private var page = 0
+    /// Lage der Kugel im Logo; sie hüpft zur Begrüßung eine Stufe hinunter.
+    @State private var ball = 0.0
     @State private var showRestorePicker = false
-    @State private var errorMessage: String?
+    @State private var errorMessage = ""
+    @State private var showError = false
     @State private var notificationsAsked = false
-
-    private var lastPage: Int { 3 }
 
     var body: some View {
         VStack(spacing: 0) {
-            TabView(selection: $page) {
-                OnboardingPage(
-                    symbol: "hourglass",
-                    title: "Willkommen bei Restzeit",
-                    text: "Sieh auf einen Blick, wie viel Zeit bis zu deinen Terminen, Fristen und Aufgaben bleibt."
-                )
-                .tag(0)
-                OnboardingPage(
-                    symbol: "checklist",
-                    title: "Nichts geht verloren",
-                    text: "Was du nicht rechtzeitig schaffst, bleibt offen, bis du es erledigst. Wiederkehrende Aufgaben starten danach neu – zum Beispiel „6 Monate nach Erledigung“."
-                )
-                .tag(1)
-                OnboardingPage(
-                    symbol: "square.grid.2x2",
-                    title: "Widgets & Kalender",
-                    text: "Behalte Countdowns auf dem Home- und Sperrbildschirm im Blick und übernimm Termine aus Apple-, Google- oder Outlook-Kalendern."
-                )
-                .tag(2)
-                startPage
-                    .tag(3)
-            }
-            .tabViewStyle(.page(indexDisplayMode: .always))
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
-
-            if page < lastPage {
-                Button {
-                    withAnimation { page += 1 }
-                } label: {
-                    Text("Weiter")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
+            ScrollView {
+                Group {
+                    if page == 0 { introduction } else { start }
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .padding(.horizontal, 24)
+                .padding(.horizontal, 28)
+                .padding(.top, 44)
                 .padding(.bottom, 24)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            if page == 0 {
+                Button(L("Weiter", "Continue")) { withAnimation { page = 1 } }
+                    .buttonStyle(MainButtonStyle())
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 20)
+            }
+        }
+        .background(theme.page.ignoresSafeArea())
+        .onAppear {
+            withAnimation(.linear(duration: 0.55).delay(0.6)) { ball = 1 }
         }
         .fileImporter(isPresented: $showRestorePicker, allowedContentTypes: [.json]) { result in
-            switch result {
-            case .success(let url):
-                restore(from: url)
-            case .failure(let error):
+            do { try restore(from: result.get()) } catch {
                 errorMessage = error.localizedDescription
+                showError = true
             }
         }
-        .alert("Wiederherstellung fehlgeschlagen", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+        .alert(L("Wiederherstellung fehlgeschlagen", "Restore failed"), isPresented: $showError) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(errorMessage ?? "")
+            Text(errorMessage)
         }
     }
 
-    private var startPage: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 56, weight: .semibold))
-                    .foregroundStyle(Color.brand)
-                    .padding(.top, 40)
-                Text("Los geht's")
+    private var introduction: some View {
+        VStack(spacing: 30) {
+            LogoView(position: ball, size: 120)
+            VStack(spacing: 8) {
+                Text(L("Willkommen bei Restzeit", "Welcome to Restzeit"))
                     .font(.largeTitle.weight(.bold))
-
-                Button {
-                    Task {
-                        await NotificationService.shared.requestAuthorization()
-                        notificationsAsked = true
-                    }
-                } label: {
-                    Label(notificationsAsked ? "Mitteilungen eingerichtet" : "Erinnerungen erlauben",
-                          systemImage: notificationsAsked ? "checkmark.circle.fill" : "bell.badge.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .disabled(notificationsAsked)
-
-                VStack(spacing: 12) {
-                    Button {
-                        SampleData.insert(into: context)
-                        onFinish()
-                    } label: {
-                        Text("Mit Beispielen starten")
-                            .fontWeight(.semibold)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-
-                    Button {
-                        onFinish()
-                    } label: {
-                        Text("Leer starten")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
-
-                    Button {
-                        showRestorePicker = true
-                    } label: {
-                        Label("Aus Sicherung wiederherstellen …", systemImage: "arrow.down.doc")
-                            .font(.subheadline)
-                    }
-                    .padding(.top, 4)
-                }
-
-                if DataStack.isCloudSyncActive {
-                    Text("Mit iCloud erscheinen Einträge von deinen anderen Geräten automatisch.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(theme.ink)
+                Text(L("Aufgaben, Fristen und Termine mit der Zeit, die dir noch bleibt.", "Tasks, deadlines and events with the time you have left."))
+                    .foregroundStyle(theme.ink2)
+                    .multilineTextAlignment(.center)
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 60)
+            VStack(alignment: .leading, spacing: 18) {
+                point("checkmark.circle", L("Nichts geht verloren", "Nothing gets lost"),
+                      L("Was du nicht schaffst, bleibt offen, bis du es erledigst.", "Whatever you don't finish stays open until you do."))
+                point("arrow.triangle.2.circlepath", L("Verbunden", "Connected"),
+                      L("Kalender und Erinnerungen laufen auf Wunsch in beide Richtungen mit.", "Calendar and Reminders can stay in sync both ways."))
+                point("mic", L("Schnell notiert", "Quickly noted"),
+                      L("Tippe oder sprich „Zahnarzt am 5. Januar um 10“, den Rest erkennt die App.", "Type or say “dentist on January 5 at 10”, the app works out the rest."))
+            }
         }
     }
 
-    private func restore(from url: URL) {
-        do {
-            let archive = try BackupService.readArchive(from: url)
-            let plan = BackupService.restore(archive, mode: .merge, context: context)
-            Task { await DerivedData.refresh(context: context) }
-            let count = plan.itemsToInsert.count + plan.itemsToUpdate.count
-            toasts.show(count == 1 ? "1 Eintrag wiederhergestellt" : "\(count) Einträge wiederhergestellt", systemImage: "arrow.down.doc.fill")
-            onFinish()
-        } catch {
-            errorMessage = error.localizedDescription
+    private func point(_ symbol: String, _ title: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: symbol)
+                .font(.title2)
+                .foregroundStyle(theme.accent)
+                .frame(width: 32)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline).foregroundStyle(theme.ink)
+                Text(text).font(.subheadline).foregroundStyle(theme.ink2)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
-}
 
-private struct OnboardingPage: View {
-    let symbol: String
-    let title: String
-    let text: String
-
-    var body: some View {
+    private var start: some View {
         VStack(spacing: 24) {
-            Spacer()
-            ItemIcon(symbol: symbol, colorHex: ColorPalette.brandHex, size: 110)
-            Text(title)
+            Text(L("Womit möchtest du beginnen?", "How would you like to start?"))
                 .font(.title.weight(.bold))
                 .multilineTextAlignment(.center)
-            Text(text)
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Spacer()
-            Spacer()
+                .foregroundStyle(theme.ink)
+            Button {
+                Task {
+                    await NotificationService.shared.requestAuthorization()
+                    notificationsAsked = true
+                }
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: notificationsAsked ? "checkmark.circle.fill" : "bell.badge")
+                        .foregroundStyle(notificationsAsked ? theme.good : theme.accent)
+                    Text(notificationsAsked ? L("Mitteilungen eingerichtet", "Notifications set up") : L("Mitteilungen erlauben", "Allow notifications"))
+                        .foregroundStyle(theme.ink)
+                    Spacer()
+                }
+                .font(.body.weight(.medium))
+                .padding(16)
+                .background(theme.card, in: RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .disabled(notificationsAsked)
+            VStack(spacing: 10) {
+                Button(L("Mit Beispielen starten", "Start with examples")) {
+                    SampleData.insert(into: context)
+                    onFinish()
+                }
+                .buttonStyle(MainButtonStyle())
+                secondary(L("Kalender und Erinnerungen verbinden", "Connect Calendar and Reminders")) {
+                    onFinish()
+                    router.openSettings(.sync)
+                }
+                secondary(L("Leer starten", "Start empty"), action: onFinish)
+                secondary(L("Aus Sicherung wiederherstellen", "Restore from backup")) { showRestorePicker = true }
+            }
+            if DataStack.isCloudSyncActive {
+                Text(L("Mit iCloud erscheinen Einträge von deinen anderen Geräten von selbst.", "With iCloud, entries from your other devices appear by themselves."))
+                    .font(.footnote)
+                    .foregroundStyle(theme.ink2)
+                    .multilineTextAlignment(.center)
+            }
         }
-        .padding(.horizontal, 32)
+    }
+
+    private func secondary(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.body.weight(.medium))
+                .foregroundStyle(theme.accent)
+                .frame(maxWidth: .infinity, minHeight: 46)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func restore(from url: URL) throws {
+        let archive = try BackupService.readArchive(from: url)
+        let plan = BackupService.restore(archive, mode: .merge, context: context)
+        let count = plan.itemsToInsert.count + plan.itemsToUpdate.count
+        toasts.show(L("\(AppText.entries(count)) wiederhergestellt", "\(AppText.entries(count)) restored"), systemImage: "arrow.down.doc.fill")
+        onFinish()
     }
 }

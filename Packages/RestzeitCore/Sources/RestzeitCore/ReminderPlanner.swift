@@ -75,30 +75,37 @@ public enum ReminderPresets {
         public var id: Int { minutes }
     }
 
-    public static let allDay: [Preset] = [
-        Preset(minutes: 0, label: "Am Tag selbst"),
-        Preset(minutes: 1 * 1440, label: "1 Tag vorher"),
-        Preset(minutes: 2 * 1440, label: "2 Tage vorher"),
-        Preset(minutes: 3 * 1440, label: "3 Tage vorher"),
-        Preset(minutes: 7 * 1440, label: "1 Woche vorher"),
-        Preset(minutes: 14 * 1440, label: "2 Wochen vorher"),
-        Preset(minutes: 30 * 1440, label: "30 Tage vorher")
-    ]
+    public static var allDay: [Preset] {
+        [
+            Preset(minutes: 0, label: L("Am Tag selbst", "On the day")),
+            Preset(minutes: 1 * 1440, label: L("1 Tag vorher", "1 day before")),
+            Preset(minutes: 2 * 1440, label: L("2 Tage vorher", "2 days before")),
+            Preset(minutes: 3 * 1440, label: L("3 Tage vorher", "3 days before")),
+            Preset(minutes: 7 * 1440, label: L("1 Woche vorher", "1 week before")),
+            Preset(minutes: 14 * 1440, label: L("2 Wochen vorher", "2 weeks before")),
+            Preset(minutes: 30 * 1440, label: L("30 Tage vorher", "30 days before"))
+        ]
+    }
 
-    public static let timed: [Preset] = [
-        Preset(minutes: 0, label: "Zum Termin"),
-        Preset(minutes: 15, label: "15 Minuten vorher"),
-        Preset(minutes: 60, label: "1 Stunde vorher"),
-        Preset(minutes: 1440, label: "1 Tag vorher"),
-        Preset(minutes: 2 * 1440, label: "2 Tage vorher"),
-        Preset(minutes: 7 * 1440, label: "1 Woche vorher")
-    ]
+    public static var timed: [Preset] {
+        [
+            Preset(minutes: 0, label: L("Zum Termin", "At the time")),
+            Preset(minutes: 15, label: L("15 Minuten vorher", "15 minutes before")),
+            Preset(minutes: 60, label: L("1 Stunde vorher", "1 hour before")),
+            Preset(minutes: 1440, label: L("1 Tag vorher", "1 day before")),
+            Preset(minutes: 2 * 1440, label: L("2 Tage vorher", "2 days before")),
+            Preset(minutes: 7 * 1440, label: L("1 Woche vorher", "1 week before"))
+        ]
+    }
 
     public static func label(for minutes: Int, isAllDay: Bool) -> String {
         let presets = isAllDay ? allDay : timed
         if let preset = presets.first(where: { $0.minutes == minutes }) { return preset.label }
-        if minutes % 1440 == 0 { return "\(GermanText.days(minutes / 1440)) vorher" }
-        return "\(minutes) Minuten vorher"
+        if minutes % 1440 == 0 {
+            let days = AppText.days(minutes / 1440)
+            return L("\(days) vorher", "\(days) before")
+        }
+        return L("\(minutes) Minuten vorher", "\(minutes) minutes before")
     }
 }
 
@@ -114,7 +121,7 @@ public enum ReminderPlanner {
         let dates = DateText(calendar: calendar, locale: locale)
         var result: [PlannedNotification] = []
 
-        for item in items where !item.schedule.isCompleted {
+        for item in items where !item.schedule.isCompleted && item.schedule.hasDueDate {
             let schedule = item.schedule
             let isTask = schedule.kind == .task
 
@@ -160,8 +167,8 @@ public enum ReminderPlanner {
                 }
                 let overdueDays = max(1, calendar.dayDistance(from: schedule.dueDate, to: nudge))
                 let body = overdueDays == 1
-                    ? "Seit gestern überfällig – noch offen."
-                    : "Seit \(overdueDays) Tagen überfällig – noch offen."
+                    ? L("Seit gestern überfällig, noch offen.", "Overdue since yesterday, still open.")
+                    : L("Seit \(overdueDays) Tagen überfällig, noch offen.", "\(overdueDays) days overdue, still open.")
                 result.append(PlannedNotification(
                     id: "rz.\(item.id.uuidString).overdue",
                     itemID: item.id,
@@ -187,21 +194,25 @@ public enum ReminderPlanner {
         occurrence: Date, fire: Date, isAllDay: Bool, isTask: Bool, calendar: Calendar, dates: DateText
     ) -> String {
         let days = calendar.dayDistance(from: fire, to: occurrence)
-        let suffix = isTask ? " fällig" : ""
+        let suffix = isTask ? L(" fällig", " due") : ""
         if isAllDay {
+            let day = dates.short(occurrence)
             switch days {
-            case ..<1: return isTask ? "Heute fällig" : "Heute ist es so weit"
-            case 1: return "Morgen\(suffix) (\(dates.short(occurrence)))"
-            default: return "In \(days) Tagen\(suffix) (\(dates.short(occurrence)))"
+            case ..<1: return isTask ? L("Heute fällig", "Due today") : L("Heute ist es so weit", "Today is the day")
+            case 1: return L("Morgen\(suffix) (\(day))", "Tomorrow\(suffix) (\(day))")
+            default: return L("In \(days) Tagen\(suffix) (\(day))", "In \(days) days\(suffix) (\(day))")
             }
         }
         let minutes = Int(occurrence.timeIntervalSince(fire) / 60)
-        if minutes <= 0 { return isTask ? "Jetzt fällig" : "Jetzt" }
-        if minutes < 60 { return "In \(minutes) Min.\(suffix)" }
+        if minutes <= 0 { return isTask ? L("Jetzt fällig", "Due now") : L("Jetzt", "Now") }
+        if minutes < 60 { return L("In \(minutes) Min.\(suffix)", "In \(minutes) min\(suffix)") }
+        let time = dates.time(occurrence)
         switch days {
-        case ..<1: return "Heute um \(dates.time(occurrence))\(suffix)"
-        case 1: return "Morgen um \(dates.time(occurrence))\(suffix)"
-        default: return "In \(days) Tagen\(suffix) (\(dates.short(occurrence)), \(dates.time(occurrence)))"
+        case ..<1: return L("Heute um \(time)\(suffix)", "Today at \(time)\(suffix)")
+        case 1: return L("Morgen um \(time)\(suffix)", "Tomorrow at \(time)\(suffix)")
+        default:
+            let day = dates.short(occurrence)
+            return L("In \(days) Tagen\(suffix) (\(day), \(time))", "In \(days) days\(suffix) (\(day), \(time))")
         }
     }
 
@@ -217,7 +228,7 @@ public enum ReminderPlanner {
 
             var dueTitles: [String] = []
             var overdueTitles: [String] = []
-            for item in items where !item.schedule.isCompleted {
+            for item in items where !item.schedule.isCompleted && item.schedule.hasDueDate {
                 let schedule = item.schedule
                 if schedule.kind == .task && schedule.dueDate < day {
                     overdueTitles.append(item.title)
@@ -228,14 +239,16 @@ public enum ReminderPlanner {
             guard !dueTitles.isEmpty || !overdueTitles.isEmpty else { continue }
 
             var parts: [String] = []
-            if !dueTitles.isEmpty { parts.append("Heute: \(shortList(dueTitles))") }
-            if !overdueTitles.isEmpty { parts.append("Überfällig: \(shortList(overdueTitles))") }
+            if !dueTitles.isEmpty { parts.append(L("Heute: ", "Today: ") + shortList(dueTitles)) }
+            if !overdueTitles.isEmpty { parts.append(L("Überfällig: ", "Overdue: ") + shortList(overdueTitles)) }
             let total = dueTitles.count + overdueTitles.count
             result.append(PlannedNotification(
                 id: "rz.summary.\(Int(day.timeIntervalSince1970))",
                 itemID: nil,
                 fireDate: fire,
-                title: total == 1 ? "1 Eintrag steht an" : "\(total) Einträge stehen an",
+                title: total == 1
+                    ? L("1 Eintrag steht an", "1 entry coming up")
+                    : L("\(total) Einträge stehen an", "\(total) entries coming up"),
                 body: parts.joined(separator: " · "),
                 isTask: false,
                 kind: .summary

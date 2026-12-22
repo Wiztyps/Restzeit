@@ -95,7 +95,7 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertTrue(plan[0].body.hasPrefix("Morgen fällig"), plan[0].body)
         XCTAssertEqual(plan[1].body, "Heute fällig")
         XCTAssertEqual(plan[2].kind, .overdue)
-        XCTAssertEqual(plan[2].body, "Seit gestern überfällig – noch offen.")
+        XCTAssertEqual(plan[2].body, "Seit gestern überfällig, noch offen.")
     }
 
     func testOverdueTaskGetsNudgeAtNextDefaultTime() {
@@ -107,7 +107,7 @@ final class ReminderPlannerTests: XCTestCase {
         let plan = ReminderPlanner.plan(items: [input], settings: ReminderSettings(), now: now, calendar: cal)
         XCTAssertEqual(plan.count, 1)
         XCTAssertEqual(T.ymd(plan[0].fireDate), "2026-12-04", "heute 9:00 ist bereits vorbei")
-        XCTAssertEqual(plan[0].body, "Seit 6 Tagen überfällig – noch offen.")
+        XCTAssertEqual(plan[0].body, "Seit 6 Tagen überfällig, noch offen.")
     }
 
     func testRecurringEventAndTimedReminders() {

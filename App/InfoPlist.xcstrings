@@ -1,0 +1,74 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "NSCalendarsFullAccessUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restzeit zeigt deine Kalendertermine mit ihrer Restzeit an. Wählst du einen Kalender zum Abgleichen aus, trägt die App dort auch neue und geänderte Termine ein. Ohne deine Auswahl ändert sie nichts."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restzeit shows your calendar events with the time left. If you choose a calendar to sync, the app also adds new and changed events there. Without your choice it changes nothing."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dem Mikrofon kannst du neue Einträge einsprechen, zum Beispiel „Zahnarzt am 5. Januar um 10 Uhr“. Aufnahmen werden nicht gespeichert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The microphone lets you dictate new entries, for example “dentist on January 5 at 10 am”. Recordings are not saved."
+          }
+        }
+      }
+    },
+    "NSRemindersFullAccessUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restzeit zeigt deine Erinnerungen als Aufgaben an. Wählst du eine Liste zum Abgleichen aus, legt die App dort auch neue Erinnerungen an und hakt erledigte ab. Ohne deine Auswahl ändert sie nichts."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restzeit shows your reminders as tasks. If you choose a list to sync, the app also adds new reminders there and checks off completed ones. Without your choice it changes nothing."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restzeit wandelt Gesprochenes in Text um und macht daraus einen Eintrag. Das geschieht direkt auf deinem iPhone, ohne Internet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restzeit turns what you say into text and creates an entry from it. This happens right on your iPhone, without the internet."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

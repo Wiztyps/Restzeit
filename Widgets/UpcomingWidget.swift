@@ -17,7 +17,11 @@ struct UpcomingEntry: TimelineEntry {
 
 struct UpcomingProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> UpcomingEntry {
-        UpcomingEntry(date: .now, title: "Anstehend", symbol: "hourglass", items: WidgetData.placeholderList(), style: .days, isAvailable: true)
+        LanguageChoice.apply()
+        return UpcomingEntry(
+            date: .now, title: L("Anstehend", "Coming up"), symbol: "hourglass",
+            items: WidgetData.placeholderList(), style: .days, isAvailable: true
+        )
     }
 
     func snapshot(for configuration: UpcomingWidgetIntent, in context: Context) async -> UpcomingEntry {
@@ -52,9 +56,9 @@ struct UpcomingProvider: AppIntentTimelineProvider {
         let title: String
         switch (category, configuration.kind) {
         case (let category?, _): title = category.name
-        case (nil, .tasks): title = "Aufgaben"
-        case (nil, .events): title = "Ereignisse"
-        case (nil, .all): title = "Anstehend"
+        case (nil, .tasks): title = L("Aufgaben", "Tasks")
+        case (nil, .events): title = L("Ereignisse", "Events")
+        case (nil, .all): title = L("Anstehend", "Coming up")
         }
         let list = items(for: configuration, at: date, snapshot: snapshot)
         return UpcomingEntry(
@@ -79,7 +83,7 @@ struct UpcomingWidget: Widget {
             UpcomingWidgetView(entry: entry)
         }
         .configurationDisplayName("Anstehend")
-        .description("Die nächsten Termine – optional nur eine Kategorie, nur Aufgaben oder nur Ereignisse.")
+        .description("Die nächsten Einträge als Liste, auf Wunsch nur eine Liste, nur Aufgaben oder nur Ereignisse.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
     }
 }
@@ -89,186 +93,190 @@ struct UpcomingWidgetView: View {
     let entry: UpcomingEntry
 
     var body: some View {
+        let _ = LanguageChoice.apply()
         content
-            .environment(\.locale, AppFormat.locale)
-            .restzeitWidgetBackground()
+            .widgetURL(entry.isAvailable && entry.items.isEmpty ? WidgetLinks.newItem : WidgetLinks.overview)
+            .widgetStyle()
     }
 
     @ViewBuilder
     private var content: some View {
         if !entry.isAvailable {
-            WidgetMessageView(symbol: "square.grid.2x2", title: WidgetMessages.unavailableTitle, message: WidgetMessages.unavailableText)
-                .widgetURL(WidgetLinks.overview)
+            WidgetMessageView(reason: .unavailable)
         } else if family == .accessoryRectangular {
             RectangularListView(entry: entry)
-                .widgetURL(WidgetLinks.overview)
+        } else if entry.items.isEmpty {
+            WidgetMessageView(reason: .empty)
         } else {
             VStack(alignment: .leading, spacing: 0) {
-                header
-                    .padding(.bottom, family == .systemSmall ? 6 : 8)
-                if entry.items.isEmpty {
-                    emptyState
-                } else {
-                    rows
+                WidgetHeader(title: entry.title, symbol: entry.symbol, detail: detail)
+                switch family {
+                case .systemLarge: LargeList(entry: entry)
+                case .systemMedium: MediumList(entry: entry)
+                default: SmallList(entry: entry)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .widgetURL(WidgetLinks.overview)
         }
     }
 
-    private var rowLimit: Int {
+    private var detail: String {
         switch family {
-        case .systemSmall: return 3
-        case .systemMedium: return 3
-        case .systemLarge: return 7
-        default: return 3
-        }
-    }
-
-    private var header: some View {
-        HStack(spacing: 6) {
-            Image(systemName: entry.symbol)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.brand)
-                .widgetAccentable()
-            Text(entry.title)
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            if !entry.items.isEmpty {
-                Text("\(entry.items.count)")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private var emptyState: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Spacer(minLength: 0)
-            Image(systemName: "checkmark.circle")
-                .font(.title2)
-                .foregroundStyle(.secondary)
-            Text(WidgetMessages.emptyTitle)
-                .font(.headline)
-            Text("Hier erscheinen deine nächsten Termine.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-        }
-    }
-
-    @ViewBuilder
-    private var rows: some View {
-        let visible = Array(entry.items.prefix(rowLimit))
-        let hidden = entry.items.count - visible.count
-        if family == .systemSmall {
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(visible) { item in
-                    SmallRow(info: CountdownInfo(item: item, now: entry.date, style: entry.style))
-                }
-                Spacer(minLength: 0)
-                if hidden > 0 {
-                    Text("+ \(hidden) weitere")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        } else {
-            VStack(alignment: .leading, spacing: family == .systemLarge ? 8 : 6) {
-                ForEach(visible) { item in
-                    ListRow(info: CountdownInfo(item: item, now: entry.date, style: entry.style))
-                }
-                Spacer(minLength: 0)
-                if hidden > 0 {
-                    Text(hidden == 1 ? "+ 1 weiterer Eintrag" : "+ \(hidden) weitere Einträge")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
+        case .systemLarge: return AppFormat.fullDay(entry.date)
+        case .systemMedium: return L("\(entry.items.count) offen", "\(entry.items.count) open")
+        default: return "\(entry.items.count)"
         }
     }
 }
 
-// MARK: - Zeilen
+// MARK: - Listen
+//
+// Alle Zeilen einer Größe sind gleich hoch und haben dieselben Spalten: Kreis oder Symbol, Titel, Datum, Restzeit.
+// Wie viele hineinpassen, ergibt sich aus der Höhe des Widgets und der eingestellten Schriftgröße.
 
-/// Zeile für das kleine Widget: Farbmarke, Titel, kurze Restzeit.
-private struct SmallRow: View {
-    let info: CountdownInfo
+private struct LargeList: View {
+    @Environment(\.theme) private var theme
+    let entry: UpcomingEntry
+    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 25
+    @ScaledMetric(relativeTo: .caption) private var titleHeight: CGFloat = 23
 
     var body: some View {
-        HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                .fill(info.itemColor)
-                .frame(width: 4, height: 26)
-                .widgetAccentable()
+        GeometryReader { proxy in
+            let groups = WidgetListPlanner.fitting(
+                WidgetListPlanner.groups(entry.items, now: entry.date, calendar: WidgetData.calendar),
+                height: proxy.size.height, header: titleHeight, row: rowHeight
+            )
             VStack(alignment: .leading, spacing: 0) {
-                Text(info.item.title)
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-                Text(info.shortText)
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(info.state == .upcoming ? Color.secondary : info.emphasis)
-                    .lineLimit(1)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Zeile für mittlere und große Widgets: Symbol, Titel, Datum, Restzeit und Häkchen.
-private struct ListRow: View {
-    let info: CountdownInfo
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Link(destination: AppFormat.url(for: info.item.id)) {
-                HStack(spacing: 10) {
-                    WidgetIcon(symbol: info.item.symbolName, colorHex: info.item.colorHex, size: 28)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(info.item.title)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                        Text(info.dateText)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 4)
-                    Text(info.shortText)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(info.state == .upcoming ? Color.primary : info.emphasis)
+                ForEach(groups) { group in
+                    Text(group.kind.title)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(group.kind == .overdue ? theme.over : theme.ink2)
                         .lineLimit(1)
+                        .frame(height: titleHeight, alignment: .bottomLeading)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(group.items) { item in
+                        WidgetListRow(
+                            info: CountdownInfo(item: item, now: entry.date, style: entry.style),
+                            height: rowHeight, showsLine: item.id != group.items.last?.id
+                        )
+                    }
                 }
             }
-            if info.canComplete {
-                WidgetCompleteButton(itemID: info.item.id, font: .title3)
-            } else {
-                // Platzhalter, damit die Restzeiten bündig bleiben.
-                Image(systemName: "circle")
-                    .font(.title3)
-                    .hidden()
-                    .accessibilityHidden(true)
-            }
         }
     }
 }
 
-/// Sperrbildschirm: bis zu drei Termine in Kurzform.
+private struct MediumList: View {
+    let entry: UpcomingEntry
+    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 25
+
+    var body: some View {
+        GeometryReader { proxy in
+            // Zeilen dürfen etwas wachsen, damit unten kein Loch bleibt.
+            let count = max(1, min(entry.items.count, 4, Int(proxy.size.height / rowHeight)))
+            let visible = Array(entry.items.prefix(count))
+            VStack(spacing: 0) {
+                ForEach(visible) { item in
+                    WidgetListRow(
+                        info: CountdownInfo(item: item, now: entry.date, style: entry.style),
+                        height: min(rowHeight * 1.12, proxy.size.height / CGFloat(max(3, count))), showsLine: item.id != visible.last?.id
+                    )
+                }
+            }
+        }
+        .padding(.top, 6)
+    }
+}
+
+/// Zeile für mittlere und große Widgets.
+private struct WidgetListRow: View {
+    @Environment(\.theme) private var theme
+    let info: CountdownInfo
+    let height: CGFloat
+    let showsLine: Bool
+    @ScaledMetric(relativeTo: .subheadline) private var markSize: CGFloat = 18
+    /// Feste Breite, damit Zahlen und Daten in allen Zeilen untereinander stehen.
+    @ScaledMetric(relativeTo: .subheadline) private var valueWidth: CGFloat = 62
+
+    var body: some View {
+        HStack(spacing: 9) {
+            WidgetMark(item: info.item, size: markSize)
+            Link(destination: AppFormat.url(for: info.item.id)) {
+                HStack(spacing: 0) {
+                    Text(info.item.title)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(theme.ink)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(info.columnDate)
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(theme.ink2)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.leading, 8)
+                    WidgetValue(info: info)
+                        .frame(width: valueWidth, alignment: .trailing)
+                }
+                .frame(maxHeight: .infinity)
+                .overlay(alignment: .bottom) {
+                    if showsLine {
+                        Rectangle().fill(theme.line).frame(height: 0.7)
+                    }
+                }
+            }
+        }
+        .frame(height: height)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Kleines Widget: Farbstreifen, Titel, darunter die Restzeit.
+private struct SmallList: View {
+    @Environment(\.theme) private var theme
+    let entry: UpcomingEntry
+    @ScaledMetric(relativeTo: .footnote) private var rowHeight: CGFloat = 32
+
+    var body: some View {
+        GeometryReader { proxy in
+            let count = max(1, min(entry.items.count, 3, Int(proxy.size.height / rowHeight)))
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(entry.items.prefix(count)) { item in
+                    let info = CountdownInfo(item: item, now: entry.date, style: entry.style)
+                    HStack(spacing: 8) {
+                        RoundedRectangle(cornerRadius: 1.5)
+                            .fill(Color.list(item.colorHex))
+                            .frame(width: 3)
+                            .padding(.vertical, 2.5)
+                            .widgetAccentable()
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(item.title)
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(theme.ink)
+                                .lineLimit(1)
+                            if info.state == .unscheduled {
+                                Text(AppText.noDate).font(.caption).foregroundStyle(theme.ink2)
+                            } else {
+                                WidgetValue(info: info, font: .caption, unitFont: .caption)
+                            }
+                        }
+                    }
+                    .frame(height: min(rowHeight * 1.15, proxy.size.height / CGFloat(max(count, 3))))
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .padding(.top, 7)
+    }
+}
+
+/// Sperrbildschirm: bis zu drei Einträge in Kurzform.
 private struct RectangularListView: View {
     let entry: UpcomingEntry
 
     var body: some View {
         if entry.items.isEmpty {
-            VStack(alignment: .leading, spacing: 1) {
-                Label(entry.title, systemImage: entry.symbol)
-                    .font(.headline)
-                    .widgetAccentable()
-                Text(WidgetMessages.emptyTitle)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            WidgetMessageView(reason: .empty)
         } else {
             VStack(alignment: .leading, spacing: 1) {
                 ForEach(entry.items.prefix(3)) { item in
@@ -281,9 +289,12 @@ private struct RectangularListView: View {
                         Text(info.item.title)
                             .lineLimit(1)
                         Spacer(minLength: 4)
-                        Text(info.shortText)
-                            .fontWeight(.semibold)
-                            .lineLimit(1)
+                        if info.state != .unscheduled {
+                            Text(info.shortText)
+                                .fontWeight(.semibold)
+                                .lineLimit(1)
+                                .layoutPriority(1)
+                        }
                     }
                     .font(.subheadline)
                 }

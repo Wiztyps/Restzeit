@@ -6,9 +6,7 @@ import WidgetKit
 
 struct SummaryEntry: TimelineEntry {
     let date: Date
-    let overdue: Int
-    let today: Int
-    let week: Int
+    let counts: OverviewCounts
     let next: WidgetItem?
     let style: CountdownStyle
     let isAvailable: Bool
@@ -16,31 +14,25 @@ struct SummaryEntry: TimelineEntry {
 
     static func make(at date: Date, snapshot: WidgetSnapshot, isAvailable: Bool) -> SummaryEntry {
         let calendar = WidgetData.calendar
-        var overdue = 0, today = 0, week = 0
-        for item in snapshot.items {
-            let schedule = item.schedule
-            switch schedule.state(now: date, calendar: calendar) {
-            case .overdue: overdue += 1
-            case .today: today += 1
-            case .upcoming:
-                if schedule.dayDelta(now: date, calendar: calendar) <= 7 { week += 1 }
-            case .completed, .past: break
-            }
-        }
+        let counts = OverviewPlanner.counts(
+            snapshot.items.map { OverviewEntry(id: $0.id, title: $0.title, schedule: $0.schedule, isPinned: $0.isPinned) },
+            now: date, calendar: calendar
+        )
         // Als „Nächstes“ zählt der nächste Termin, der noch nicht überfällig ist.
-        let next = snapshot.upcoming(now: date, calendar: calendar)
-            .first { $0.schedule.state(now: date, calendar: calendar) != .overdue }
-        let score: Float = overdue + today > 0 ? 70 : 10
+        let next = snapshot.upcoming(now: date, calendar: calendar).first {
+            let state = $0.schedule.state(now: date, calendar: calendar)
+            return state == .today || state == .upcoming
+        }
         return SummaryEntry(
-            date: date, overdue: overdue, today: today, week: week, next: next,
-            style: snapshot.countdownStyle, isAvailable: isAvailable,
-            relevance: TimelineEntryRelevance(score: score)
+            date: date, counts: counts, next: next, style: snapshot.countdownStyle, isAvailable: isAvailable,
+            relevance: TimelineEntryRelevance(score: counts.overdue + counts.today > 0 ? 70 : 10)
         )
     }
 }
 
 struct SummaryProvider: TimelineProvider {
     func placeholder(in context: Context) -> SummaryEntry {
+        LanguageChoice.apply()
         let snapshot = WidgetSnapshot(generatedAt: .now, countdownStyle: .days, items: WidgetData.placeholderList(), categories: [])
         return SummaryEntry.make(at: .now, snapshot: snapshot, isAvailable: true)
     }
@@ -75,7 +67,7 @@ struct SummaryWidget: Widget {
             SummaryWidgetView(entry: entry)
         }
         .configurationDisplayName("Überblick")
-        .description("Wie viel überfällig und heute fällig ist – auf einen Blick.")
+        .description("Überfällig, heute und die nächsten sieben Tage in Zahlen.")
         .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -85,52 +77,51 @@ struct SummaryWidgetView: View {
     let entry: SummaryEntry
 
     var body: some View {
+        let _ = LanguageChoice.apply()
         content
-            .environment(\.locale, AppFormat.locale)
             .widgetURL(WidgetLinks.overview)
-            .restzeitWidgetBackground()
+            .widgetStyle(.main)
     }
 
-    private var dueCount: Int { entry.overdue + entry.today }
+    private var overdue: Int { entry.counts.overdue }
+    private var dueCount: Int { entry.counts.overdue + entry.counts.today }
 
     /// „2 überfällig · 3 heute“ bzw. „Heute nichts fällig“.
     private var statusText: String {
         var parts: [String] = []
-        if entry.overdue > 0 { parts.append("\(entry.overdue) überfällig") }
-        if entry.today > 0 { parts.append("\(entry.today) heute") }
-        return parts.isEmpty ? "Heute nichts fällig" : parts.joined(separator: " · ")
+        if overdue > 0 { parts.append(L("\(overdue) überfällig", "\(overdue) overdue")) }
+        if entry.counts.today > 0 { parts.append(L("\(entry.counts.today) heute", "\(entry.counts.today) today")) }
+        return parts.isEmpty ? L("Heute nichts fällig", "Nothing due today") : parts.joined(separator: " · ")
     }
 
     private var nextText: String? {
-        guard let next = entry.next else { return nil }
-        let info = CountdownInfo(item: next, now: entry.date, style: entry.style)
-        return "\(next.title): \(info.shortText)"
+        entry.next.map { "\($0.title): \(CountdownInfo(item: $0, now: entry.date, style: entry.style).shortText)" }
     }
 
     @ViewBuilder
     private var content: some View {
         if !entry.isAvailable {
-            WidgetMessageView(symbol: "square.grid.2x2", title: WidgetMessages.unavailableTitle, message: WidgetMessages.unavailableText)
+            WidgetMessageView(reason: .unavailable, onMain: true)
         } else {
             switch family {
             case .accessoryCircular:
                 ZStack {
                     AccessoryWidgetBackground()
                     VStack(spacing: 0) {
-                        Image(systemName: entry.overdue > 0 ? "exclamationmark.triangle.fill" : "checklist")
+                        Image(systemName: overdue > 0 ? "exclamationmark.triangle.fill" : "checklist")
                             .font(.caption)
                             .widgetAccentable()
                         Text("\(dueCount)")
-                            .font(.system(size: 22, weight: .semibold, design: .rounded))
+                            .font(.system(size: 22, weight: .semibold))
                             .minimumScaleFactor(0.5)
-                        Text("fällig")
+                        Text(L("fällig", "due"))
                             .font(.system(size: 9, weight: .medium))
                     }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(statusText)
             case .accessoryInline:
-                Label(statusText, systemImage: entry.overdue > 0 ? "exclamationmark.triangle" : "hourglass")
+                Label(statusText, systemImage: overdue > 0 ? "exclamationmark.triangle" : "hourglass")
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 1) {
                     Label("Restzeit", systemImage: "hourglass")
@@ -146,50 +137,42 @@ struct SummaryWidgetView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             default:
-                smallView
+                SummaryNumbers(counts: entry.counts)
             }
         }
-    }
-
-    private var smallView: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Image(systemName: "hourglass")
-                    .foregroundStyle(Color.brand)
-                    .widgetAccentable()
-                Text("Restzeit")
-            }
-            .font(.subheadline.weight(.semibold))
-            CountRow(symbol: "exclamationmark.triangle.fill", tint: .red, label: "Überfällig", value: entry.overdue)
-            CountRow(symbol: "sun.max.fill", tint: .orange, label: "Heute", value: entry.today)
-            CountRow(symbol: "calendar", tint: Color.brand, label: "7 Tage", value: entry.week)
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
-private struct CountRow: View {
-    let symbol: String
-    let tint: Color
-    let label: String
-    let value: Int
+/// Drei Zahlen untereinander, wie die Kennzahlen in der Übersicht der App.
+private struct SummaryNumbers: View {
+    @Environment(\.theme) private var theme
+    let counts: OverviewCounts
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: symbol)
-                .font(.subheadline)
-                .foregroundStyle(value > 0 ? tint : Color.secondary)
-                .frame(width: 20)
-                .widgetAccentable()
+        VStack(alignment: .leading, spacing: 0) {
+            WidgetHeader(title: L("Überblick", "Overview"), symbol: "hourglass", tint: theme.onMain)
+            Spacer(minLength: 4)
+            row(L("Überfällig", "Overdue"), counts.overdue, isStrong: counts.overdue > 0)
+            row(L("Heute", "Today"), counts.today)
+            row(L("7 Tage", "7 days"), counts.week)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func row(_ label: String, _ value: Int, isStrong: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline) {
             Text(label)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.onMain.opacity(0.9))
             Spacer(minLength: 4)
             Text("\(value)")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(value > 0 ? Color.primary : Color.secondary)
+                .font(.title2.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(isStrong ? theme.sand : theme.onMain)
+                .widgetAccentable(isStrong)
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
         .accessibilityElement(children: .combine)
     }
 }

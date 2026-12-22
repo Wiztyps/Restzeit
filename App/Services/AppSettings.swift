@@ -1,17 +1,19 @@
 import Foundation
 import RestzeitCore
+import SwiftUI
 
 /// Schlüssel der gespeicherten Einstellungen (App-Group-Defaults, damit Widgets mitlesen können).
+/// Sprache, Farbthema und Restzeit-Darstellung stehen in `SharedKey`, Mitteilungen in `ReminderDefaults`.
 enum SettingsKey {
-    static let countdownStyle = "countdownStyle"
-    static let reminderHour = "reminderHour"
-    static let reminderMinute = "reminderMinute"
-    static let defaultOffsetsAllDay = "defaultOffsetsAllDay"
-    static let defaultOffsetsTimed = "defaultOffsetsTimed"
-    static let overdueNudges = "overdueNudges"
-    static let dailySummary = "dailySummary"
-    static let summaryHour = "summaryHour"
-    static let summaryMinute = "summaryMinute"
+    static let countdownStyle = SharedKey.countdownStyle
+    static let reminderHour = ReminderDefaults.Key.hour
+    static let reminderMinute = ReminderDefaults.Key.minute
+    static let defaultOffsetsAllDay = ReminderDefaults.Key.offsetsAllDay
+    static let defaultOffsetsTimed = ReminderDefaults.Key.offsetsTimed
+    static let overdueNudges = ReminderDefaults.Key.overdueNudges
+    static let dailySummary = ReminderDefaults.Key.dailySummary
+    static let summaryHour = ReminderDefaults.Key.summaryHour
+    static let summaryMinute = ReminderDefaults.Key.summaryMinute
     static let badgeEnabled = "badgeEnabled"
     static let hasOnboarded = "hasOnboarded"
     static let showCompleted = "showCompleted"
@@ -23,61 +25,61 @@ enum SettingsKey {
     static let selectedCalendarIDs = "selectedCalendarIDs"
     static let selectedReminderListIDs = "selectedReminderListIDs"
     static let lastICSURL = "lastICSURL"
+
+    // Ab Version 1.1
+    static let appearance = "appearance"
+    /// Gewähltes App-Symbol und ob es die Farben des Themas annimmt.
+    static let iconDesign = "iconDesign"
+    static let iconBeforeHannah = "iconBeforeHannah"
+    static let matchIcon = "matchIcon"
+    /// Umschalter Privat/Arbeit in der Übersicht.
+    static let workspacesEnabled = SharedKey.workspacesEnabled
+    static let workspace = SharedKey.workspace
+    /// Ansicht, mit der die Übersicht startet.
+    static let startMode = "startMode"
+    /// Beim Öffnen sofort ein Schreibfeld zeigen.
+    static let quickEntryOnLaunch = "quickEntryOnLaunch"
+    /// Verbundene Kalender und Erinnerungslisten (gilt nur für dieses Gerät).
+    static let mirrorLinks = "mirrorLinks"
+    /// Auch für abgeglichene Einträge Mitteilungen planen (sonst meldet sich nur Kalender bzw. Erinnerungen).
+    static let mirrorReminders = "mirrorReminders"
+    /// So viele Tage im Voraus werden Kalendertermine übernommen.
+    static let mirrorDays = "mirrorDays"
+    /// Verstecktes: gefunden und regelbar.
+    static let hannahUnlocked = "hannahUnlocked"
+    static let rewardRules = "rewardRules"
 }
 
 enum AppSettings {
     static var defaults: UserDefaults { AppGroup.defaults }
 
     static func registerDefaults() {
+        defaults.register(defaults: ReminderDefaults.registered)
         defaults.register(defaults: [
             SettingsKey.countdownStyle: CountdownStyle.days.rawValue,
-            SettingsKey.reminderHour: 9,
-            SettingsKey.reminderMinute: 0,
-            SettingsKey.defaultOffsetsAllDay: "0,1440",
-            SettingsKey.defaultOffsetsTimed: "0,60",
-            SettingsKey.overdueNudges: true,
-            SettingsKey.dailySummary: false,
-            SettingsKey.summaryHour: 8,
-            SettingsKey.summaryMinute: 0,
             SettingsKey.badgeEnabled: true,
             SettingsKey.showCompleted: false,
             SettingsKey.autoBackupEnabled: false,
-            SettingsKey.autoBackupInterval: AutoBackupInterval.daily.rawValue
+            SettingsKey.autoBackupInterval: AutoBackupInterval.daily.rawValue,
+            SettingsKey.appearance: AppearanceChoice.system.rawValue,
+            SettingsKey.iconDesign: AppIconDesign.treppe.rawValue,
+            SettingsKey.matchIcon: true,
+            SettingsKey.startMode: OverviewMode.time.rawValue,
+            SettingsKey.mirrorReminders: false,
+            SettingsKey.mirrorDays: 180
         ])
     }
 
-    static var reminderSettings: ReminderSettings {
-        ReminderSettings(
-            defaultHour: defaults.integer(forKey: SettingsKey.reminderHour),
-            defaultMinute: defaults.integer(forKey: SettingsKey.reminderMinute),
-            overdueNudges: defaults.bool(forKey: SettingsKey.overdueNudges),
-            dailySummary: defaults.bool(forKey: SettingsKey.dailySummary),
-            summaryHour: defaults.integer(forKey: SettingsKey.summaryHour),
-            summaryMinute: defaults.integer(forKey: SettingsKey.summaryMinute),
-            maxNotifications: 60
-        )
-    }
+    static var reminderSettings: ReminderSettings { ReminderDefaults.settings }
 
     static var badgeEnabled: Bool { defaults.bool(forKey: SettingsKey.badgeEnabled) }
 
     /// Standard-Erinnerungen für neue Einträge (Minuten vor dem Termin).
-    static func defaultOffsets(isAllDay: Bool) -> [Int] {
-        let key = isAllDay ? SettingsKey.defaultOffsetsAllDay : SettingsKey.defaultOffsetsTimed
-        return decodeOffsets(defaults.string(forKey: key) ?? "")
-    }
+    static func defaultOffsets(isAllDay: Bool) -> [Int] { ReminderDefaults.offsets(isAllDay: isAllDay) }
 
-    static func setDefaultOffsets(_ offsets: [Int], isAllDay: Bool) {
-        let key = isAllDay ? SettingsKey.defaultOffsetsAllDay : SettingsKey.defaultOffsetsTimed
-        defaults.set(encodeOffsets(offsets), forKey: key)
-    }
+    static func decodeOffsets(_ text: String) -> [Int] { ReminderDefaults.decode(text) }
 
-    static func decodeOffsets(_ text: String) -> [Int] {
-        text.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }.sorted()
-    }
-
-    static func encodeOffsets(_ offsets: [Int]) -> String {
-        Set(offsets).sorted().map(String.init).joined(separator: ",")
-    }
+    static func encodeOffsets(_ offsets: [Int]) -> String { ReminderDefaults.encode(offsets) }
 
     static func stringSet(forKey key: String) -> Set<String> {
         Set((defaults.string(forKey: key) ?? "").split(separator: "\n").map(String.init))
@@ -86,9 +88,85 @@ enum AppSettings {
     static func setStringSet(_ values: Set<String>, forKey key: String) {
         defaults.set(values.sorted().joined(separator: "\n"), forKey: key)
     }
+
+    // MARK: Ab Version 1.1
+
+    static var workspacesEnabled: Bool { defaults.bool(forKey: SettingsKey.workspacesEnabled) }
+
+    /// Gewählter Bereich; ohne Umschalter immer Privat.
+    static var workspace: Workspace {
+        guard workspacesEnabled else { return .personal }
+        return Workspace(rawValue: defaults.string(forKey: SettingsKey.workspace) ?? "") ?? .personal
+    }
+
+    static var hannahActive: Bool { defaults.bool(forKey: SharedKey.hannahActive) }
+
+    static var rewardRules: RewardRules {
+        get { RewardRules.decode(defaults.string(forKey: SettingsKey.rewardRules) ?? "") }
+        set { defaults.set(newValue.encoded, forKey: SettingsKey.rewardRules) }
+    }
+}
+
+/// Hell oder dunkel.
+enum AppearanceChoice: String, CaseIterable, Identifiable {
+    case system, light, dark
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .system: return L("System", "System")
+        case .light: return L("Hell", "Light")
+        case .dark: return L("Dunkel", "Dark")
+        }
+    }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+}
+
+/// Ansichten der Übersicht.
+enum OverviewMode: String, CaseIterable, Identifiable {
+    /// Nach Dringlichkeit gruppiert.
+    case time
+    /// Kacheln und eigene Listen, wie in der Erinnerungen-App.
+    case lists
+    /// Alle Aufgaben und Ereignisse in einer einzigen Liste.
+    case all
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .time: return L("Zeit", "Time")
+        case .lists: return L("Listen", "Lists")
+        case .all: return L("Alles", "All")
+        }
+    }
+}
+
+extension Workspace {
+    var title: String {
+        switch self {
+        case .personal: return L("Privat", "Personal")
+        case .work: return L("Arbeit", "Work")
+        }
+    }
+
+    /// Text für die Zuordnung einer Liste.
+    static func title(raw: String) -> String {
+        if raw == bothRaw { return L("Beides", "Both") }
+        return (Workspace(rawValue: raw) ?? .personal).title
+    }
 }
 
 enum AutoBackupInterval: String, CaseIterable, Identifiable {
+    case afterChange
     case daily
     case weekly
 
@@ -96,13 +174,16 @@ enum AutoBackupInterval: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .daily: return "Täglich"
-        case .weekly: return "Wöchentlich"
+        case .afterChange: return L("Nach jeder Änderung", "After every change")
+        case .daily: return L("Täglich", "Daily")
+        case .weekly: return L("Wöchentlich", "Weekly")
         }
     }
 
     var seconds: TimeInterval {
         switch self {
+        // Mehrere Änderungen kurz hintereinander ergeben eine gemeinsame Sicherung.
+        case .afterChange: return 5 * 60
         case .daily: return 20 * 3600
         case .weekly: return 6.5 * 24 * 3600
         }

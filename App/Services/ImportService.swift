@@ -11,9 +11,9 @@ enum ICSImportService {
 
         var errorDescription: String? {
             switch self {
-            case .invalidURL: return "Die Adresse ist ungültig."
-            case .unreadable: return "Die Datei konnte nicht gelesen werden."
-            case .noEvents: return "In der Datei wurden keine Termine gefunden."
+            case .invalidURL: return L("Die Adresse ist ungültig.", "This address is not valid.")
+            case .unreadable: return L("Die Datei konnte nicht gelesen werden.", "The file could not be read.")
+            case .noEvents: return L("In der Datei wurden keine Termine gefunden.", "No events were found in this file.")
             }
         }
     }
@@ -92,6 +92,8 @@ enum ImportService {
             )
             item.sourceIdentifier = candidate.id
             item.sourceName = candidate.sourceName
+            item.location = candidate.location ?? ""
+            item.durationMinutes = candidate.durationMinutes
             context.insert(item)
             item.category = category
         }

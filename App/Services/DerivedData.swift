@@ -1,7 +1,11 @@
 import BackgroundTasks
+import CoreData
+import EventKit
 import Foundation
+import Observation
 import RestzeitCore
 import SwiftData
+import UIKit
 import WidgetKit
 
 /// Alles, was aus den Daten abgeleitet wird: Widget-Schnappschuss, Mitteilungen, App-Symbol-Zahl.
@@ -14,6 +18,8 @@ enum DerivedData {
         await NotificationService.shared.reschedule(items: items)
         await NotificationService.shared.updateBadge(items: items)
     }
+
+    private static var lastSnapshot: WidgetSnapshot?
 
     static func writeWidgetSnapshot(items: [CountdownItem], categories: [ItemCategory]) {
         let widgetItems = items
@@ -32,12 +38,20 @@ enum DerivedData {
         let widgetCategories = categories.map {
             WidgetCategory(id: $0.id, name: $0.name, colorHex: $0.colorHex, symbolName: $0.symbolName)
         }
-        let snapshot = WidgetSnapshot(
+        var snapshot = WidgetSnapshot(
             generatedAt: .now,
             countdownStyle: AppFormat.countdownStyle,
             items: widgetItems,
-            categories: widgetCategories
+            categories: widgetCategories,
+            styleID: "\(AppTheme.selected.id.rawValue)-\(L10n.language.rawValue)"
         )
+        // Hat sich nichts geändert, brauchen Widgets auch nicht neu zu laden (spart Akku und Startzeit).
+        if var last = lastSnapshot {
+            last.generatedAt = snapshot.generatedAt
+            if last == snapshot { return }
+        }
+        lastSnapshot = snapshot
+        snapshot.generatedAt = .now
         SharedStore.saveSnapshot(snapshot)
         WidgetCenter.shared.reloadAllTimelines()
         // Siri und Kurzbefehle kennen damit die aktuellen Eintragsnamen.
@@ -45,8 +59,157 @@ enum DerivedData {
     }
 }
 
-/// Hintergrundaktualisierung: hält Mitteilungen, Widgets und die automatische Sicherung aktuell,
-/// auch wenn die App länger nicht geöffnet wird.
+/// Einträge, die gerade erst angelegt wurden. Sie stehen in der Übersicht oben, bis die Ansicht
+/// gewechselt wird, und reihen sich dann ein.
+@MainActor
+@Observable
+final class FreshItems {
+    static let shared = FreshItems()
+    private(set) var ids: [UUID] = []
+
+    func add(_ id: UUID) {
+        ids.removeAll { $0 == id }
+        ids.append(id)
+    }
+
+    func remove(_ id: UUID) {
+        if ids.contains(id) { ids.removeAll { $0 == id } }
+    }
+
+    func settle() {
+        if !ids.isEmpty { ids = [] }
+    }
+}
+
+/// Etwas zusätzliche Zeit nach dem Verlassen der App. Wird sie knapp, meldet iOS das vorher; wer dann nicht
+/// abgibt, wird beendet.
+@MainActor
+private final class BackgroundGrace {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    func begin() {
+        id = UIApplication.shared.beginBackgroundTask(withName: "Restzeit") { self.end() }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
+    }
+}
+
+/// Reagiert auf Änderungen an den Daten und verteilt die Folgearbeiten so, dass die Oberfläche frei bleibt.
+///
+/// Beim Start läuft nur das Nötigste sofort (Häkchen aus Widgets, geteilte Einträge). Alles andere –
+/// Aufräumen, Mitteilungen, Kalenderabgleich, Sicherung – folgt, wenn der erste Bildschirm steht.
+@MainActor
+final class DataCoordinator {
+    static let shared = DataCoordinator()
+
+    private var context: ModelContext?
+    private var refreshTask: Task<Void, Never>?
+    private var mirrorTask: Task<Void, Never>?
+    private var observers: [NSObjectProtocol] = []
+    private var needsMaintenance = true
+
+    /// Einmal nach dem Öffnen der Datenbank aufrufen.
+    func start(context: ModelContext) {
+        guard self.context == nil else { return }
+        self.context = context
+        let center = NotificationCenter.default
+        // Änderungen von anderen Geräten (iCloud) kommen ohne eigenes Zutun an.
+        observers.append(center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main) { _ in
+            Task { @MainActor in DataCoordinator.shared.storeChangedRemotely() }
+        })
+        observers.append(center.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { _ in
+            Task { @MainActor in DataCoordinator.shared.calendarChanged() }
+        })
+        observers.append(center.addObserver(forName: .restzeitPendingActionsChanged, object: nil, queue: .main) { _ in
+            Task { @MainActor in
+                if let context = DataCoordinator.shared.context { ItemActions.applyPendingActions(in: context) }
+            }
+        })
+    }
+
+    /// App wurde geöffnet oder wieder in den Vordergrund geholt.
+    func activate(toasts: ToastCenter) {
+        guard let context else { return }
+        let applied = ItemActions.applyPendingActions(in: context)
+        let shared = ItemActions.applyInbox(in: context)
+        if shared > 0 {
+            toasts.show(
+                shared == 1 ? L("1 Eintrag übernommen", "1 entry added") : L("\(shared) Einträge übernommen", "\(shared) entries added"),
+                systemImage: "tray.and.arrow.down.fill"
+            )
+        } else if applied > 0 {
+            toasts.show(applied == 1
+                        ? L("1 Häkchen aus dem Widget übernommen", "1 checkmark from the widget applied")
+                        : L("\(applied) Häkchen aus dem Widget übernommen", "\(applied) checkmarks from the widget applied"))
+        }
+        scheduleRefresh(after: .milliseconds(900))
+        scheduleMirror(after: .milliseconds(1400))
+    }
+
+    func enterBackground() {
+        guard let context else { return }
+        FreshItems.shared.settle()
+        BackgroundRefresh.schedule()
+        // Ausstehende Folgearbeiten noch erledigen, solange iOS der App Zeit gibt.
+        let grace = BackgroundGrace()
+        grace.begin()
+        Task {
+            refreshTask?.cancel()
+            await DerivedData.refresh(context: context)
+            await AutoBackup.runIfDue(context: context, isLeaving: true)
+            grace.end()
+        }
+    }
+
+    /// Wird nach jedem Speichern aufgerufen.
+    func dataChanged() {
+        scheduleRefresh(after: .milliseconds(700))
+        scheduleMirror(after: .milliseconds(1200))
+    }
+
+    private func storeChangedRemotely() {
+        needsMaintenance = true
+        scheduleRefresh(after: .seconds(2))
+    }
+
+    private func calendarChanged() {
+        // Eigene Schreibvorgänge melden sich auch hier. Dann später noch einmal nachsehen.
+        scheduleMirror(after: MirrorService.shared.isWriting ? .seconds(4) : .milliseconds(800))
+    }
+
+    private func scheduleRefresh(after delay: Duration) {
+        guard let context else { return }
+        refreshTask?.cancel()
+        refreshTask = Task {
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            if needsMaintenance {
+                needsMaintenance = false
+                Maintenance.removeDuplicates(in: context)
+            }
+            await DerivedData.refresh(context: context)
+            guard !Task.isCancelled else { return }
+            await AutoBackup.runIfDue(context: context)
+        }
+    }
+
+    private func scheduleMirror(after delay: Duration) {
+        guard let context, MirrorService.shared.isConfigured else { return }
+        mirrorTask?.cancel()
+        mirrorTask = Task {
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            await MirrorService.shared.sync(context: context)
+        }
+    }
+}
+
+/// Hintergrundaktualisierung: hält Mitteilungen, Widgets, Kalenderabgleich und die automatische
+/// Sicherung aktuell, auch wenn die App länger nicht geöffnet wird. Den Zeitpunkt bestimmt iOS.
 enum BackgroundRefresh {
     /// Aus der Info.plist gelesen: Werkzeuge wie SideStore ändern beim Signieren die Bundle-ID,
     /// die erlaubte Kennung in `BGTaskSchedulerPermittedIdentifiers` bleibt aber gleich.
@@ -58,18 +221,23 @@ enum BackgroundRefresh {
         return (Bundle.main.bundleIdentifier ?? "restzeit") + ".refresh"
     }
 
+    @MainActor
     static func schedule() {
         let request = BGAppRefreshTaskRequest(identifier: identifier)
-        request.earliestBeginDate = Date(timeIntervalSinceNow: 6 * 3600)
+        // Wer den Kalender abgleicht, möchte Neues früher sehen.
+        let hours: TimeInterval = MirrorService.shared.isConfigured ? 1 : 6
+        request.earliestBeginDate = Date(timeIntervalSinceNow: hours * 3600)
         try? BGTaskScheduler.shared.submit(request)
     }
 
     @MainActor
     static func run() async {
         schedule()
-        let context = DataStack.shared.mainContext
+        let context = await DataStack.open().mainContext
         ItemActions.applyPendingActions(in: context)
+        ItemActions.applyInbox(in: context)
+        await MirrorService.shared.sync(context: context)
         await DerivedData.refresh(context: context)
-        _ = try? AutoBackup.runIfDue(context: context)
+        await AutoBackup.runIfDue(context: context)
     }
 }

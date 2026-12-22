@@ -31,7 +31,7 @@ enum SampleData {
             calendar.adding(.month, value: offset, to: date)
         }
 
-        // Kategorien (vorhandene gleichen Namens werden wiederverwendet).
+        // Listen (vorhandene gleichen Namens werden wiederverwendet).
         let existing = (try? context.fetch(FetchDescriptor<ItemCategory>())) ?? []
         var nextSort = (existing.map(\.sortOrder).max() ?? -1) + 1
         func category(_ name: String, _ hex: String, _ symbol: String) -> ItemCategory {
@@ -43,34 +43,35 @@ enum SampleData {
             context.insert(created)
             return created
         }
-        let personal = category("Persönlich", "#5E5CE6", "heart.fill")
-        let household = category("Haushalt", "#34C759", "house.fill")
-        let finance = category("Finanzen", "#FF9500", "eurosign.circle.fill")
-        let car = category("Auto", "#0A84FF", "car.fill")
-        let health = category("Gesundheit", "#FF2D55", "cross.case.fill")
+        let personal = category(L("Persönlich", "Personal"), "#5042CE", "heart.fill")
+        let household = category(L("Haushalt", "Household"), "#1F8A5B", "house.fill")
+        let finance = category(L("Finanzen", "Finances"), "#B4690E", "eurosign.circle.fill")
+        let car = category(L("Auto", "Car"), "#2A7AB8", "car.fill")
+        let health = category(L("Gesundheit", "Health"), "#C2305E", "cross.case.fill")
 
         var counter = 0
-        @discardableResult
         func add(
             _ title: String,
             _ schedule: ItemSchedule,
             symbol: String,
             category: ItemCategory,
             notes: String = "",
+            details: EntryDetails = EntryDetails(),
             pinned: Bool = false,
             history: [(completed: Date, due: Date)] = []
-        ) -> CountdownItem {
+        ) {
             counter += 1
             let item = CountdownItem(
                 title: title,
                 schedule: schedule,
                 notes: notes,
                 symbolName: symbol,
-                reminderOffsets: AppSettings.defaultOffsets(isAllDay: schedule.isAllDay),
+                reminderOffsets: schedule.hasDueDate ? AppSettings.defaultOffsets(isAllDay: schedule.isAllDay) : [],
                 isPinned: pinned
             )
             item.sourceIdentifier = "\(sourcePrefix)\(counter)"
-            item.sourceName = "Beispiel"
+            item.sourceName = L("Beispiel", "Example")
+            item.details = details
             context.insert(item)
             item.category = category
             for entry in history {
@@ -78,53 +79,55 @@ enum SampleData {
                 context.insert(record)
                 record.item = item
             }
-            return item
         }
 
         // Geburtstag: jährlich, Anker im Geburtsjahr („wird 35“).
         let birthday = day(23)
-        let birthYear = calendar.component(.year, from: birthday) - 35
         var birthComponents = calendar.dateComponents([.month, .day], from: birthday)
-        birthComponents.year = birthYear
+        birthComponents.year = calendar.component(.year, from: birthday) - 35
         birthComponents.hour = 12
-        let birthAnchor = calendar.date(from: birthComponents) ?? birthday
         add(
-            "Geburtstag Anna",
-            ItemSchedule(kind: .event, dueDate: birthday, rule: RepeatRule(mode: .fixed, interval: 1, unit: .year), anchorDate: birthAnchor),
+            L("Geburtstag Anna", "Anna's birthday"),
+            ItemSchedule(
+                kind: .event, dueDate: birthday, rule: RepeatRule(mode: .fixed, interval: 1, unit: .year),
+                anchorDate: calendar.date(from: birthComponents) ?? birthday
+            ),
             symbol: "gift.fill",
             category: personal,
-            notes: "Geschenkidee: Fotobuch vom letzten Sommer."
+            notes: L("Geschenkidee: Fotobuch vom letzten Sommer.", "Gift idea: photo book of last summer.")
         )
 
         add(
-            "Urlaub am Gardasee",
+            L("Urlaub am Gardasee", "Holiday at Lake Garda"),
             ItemSchedule(kind: .event, dueDate: day(47)),
             symbol: "beach.umbrella.fill",
             category: personal,
+            details: EntryDetails(durationMinutes: 10 * 1440),
             pinned: true
         )
 
         var concert = calendar.date(on: day(9), hour: 20, minute: 0)
         if concert < now { concert = calendar.date(byAdding: .day, value: 1, to: concert) ?? concert }
         add(
-            "Konzert in der Stadthalle",
+            L("Konzert in der Stadthalle", "Concert at the town hall"),
             ItemSchedule(kind: .event, dueDate: concert, isAllDay: false),
             symbol: "music.note",
-            category: personal
+            category: personal,
+            details: EntryDetails(location: L("Stadthalle, Einlass ab 19 Uhr", "Town hall, doors open at 7 pm"), durationMinutes: 150)
         )
 
         add(
-            "Rauchfrei",
+            L("Rauchfrei", "Smoke-free"),
             ItemSchedule(kind: .event, dueDate: day(-400)),
             symbol: "lungs.fill",
             category: health,
-            notes: "Zeigt, wie lange ein Ereignis zurückliegt."
+            notes: L("Zeigt, wie lange ein Ereignis zurückliegt.", "Shows how long ago an event was.")
         )
 
         // Ab Erledigung: 12 Monate nach dem letzten Ölwechsel.
         let lastOilChange = day(-300)
         add(
-            "Ölwechsel",
+            L("Ölwechsel", "Oil change"),
             ItemSchedule(
                 kind: .task,
                 dueDate: month(12, from: lastOilChange),
@@ -140,7 +143,7 @@ enum SampleData {
         // Überfällig: bleibt offen, bis sie erledigt wird.
         let lastFilter = month(-2, from: day(-3))
         add(
-            "Wasserfilter wechseln",
+            L("Wasserfilter wechseln", "Change the water filter"),
             ItemSchedule(
                 kind: .task,
                 dueDate: day(-3),
@@ -158,23 +161,23 @@ enum SampleData {
         firstComponents.day = 1
         firstComponents.hour = 12
         let thisFirst = calendar.date(from: firstComponents) ?? today
-        let nextFirst = month(1, from: thisFirst)
         let rentHistory: [(completed: Date, due: Date)] = (1...4).map { back in
             let due = month(-back + 1, from: thisFirst)
             let delay = back == 3 ? 2 : 0
             return (calendar.date(byAdding: .day, value: delay, to: due) ?? due, due)
         }
         add(
-            "Miete überweisen",
+            L("Miete überweisen", "Pay the rent"),
             ItemSchedule(
                 kind: .task,
-                dueDate: nextFirst,
+                dueDate: month(1, from: thisFirst),
                 rule: RepeatRule(mode: .fixed, interval: 1, unit: .month),
                 anchorDate: month(-12, from: thisFirst),
                 lastCompletedAt: rentHistory.first?.completed
             ),
             symbol: "eurosign.circle.fill",
             category: finance,
+            details: EntryDetails(priority: .high),
             history: rentHistory
         )
 
@@ -185,7 +188,7 @@ enum SampleData {
             return (calendar.date(byAdding: .day, value: delay, to: due) ?? due, due)
         }
         add(
-            "Pflanzen gießen",
+            L("Pflanzen gießen", "Water the plants"),
             ItemSchedule(
                 kind: .task,
                 dueDate: today,
@@ -199,7 +202,7 @@ enum SampleData {
         )
 
         add(
-            "Rauchmelder testen",
+            L("Rauchmelder testen", "Test the smoke detectors"),
             ItemSchedule(
                 kind: .task,
                 dueDate: day(12),
@@ -212,7 +215,7 @@ enum SampleData {
 
         let lastDentist = day(-86)
         add(
-            "Zahnarzt-Kontrolle",
+            L("Zahnarzt-Kontrolle", "Dental check-up"),
             ItemSchedule(
                 kind: .task,
                 dueDate: month(6, from: lastDentist),
@@ -225,6 +228,19 @@ enum SampleData {
             history: [(lastDentist, lastDentist)]
         )
 
+        // Ohne Termin, mit Unterliste.
+        add(
+            L("Fotos sortieren", "Sort photos"),
+            .unscheduled(kind: .task, createdAt: now),
+            symbol: "camera.fill",
+            category: personal,
+            details: EntryDetails(checklist: Checklist.encode([
+                ChecklistEntry(text: L("Doppelte löschen", "Delete duplicates"), isDone: true),
+                ChecklistEntry(text: L("Album für den Sommer anlegen", "Create an album for the summer")),
+                ChecklistEntry(text: L("Abzüge bestellen", "Order prints"))
+            ]))
+        )
+
         // Einmalige Frist: nächster 31. Juli.
         var taxComponents = calendar.dateComponents([.year], from: today)
         taxComponents.month = 7
@@ -233,7 +249,7 @@ enum SampleData {
         var taxDeadline = calendar.date(from: taxComponents) ?? day(200)
         if taxDeadline <= today { taxDeadline = calendar.adding(.year, value: 1, to: taxDeadline) }
         add(
-            "Steuererklärung abgeben",
+            L("Steuererklärung abgeben", "File the tax return"),
             ItemSchedule(kind: .task, dueDate: taxDeadline),
             symbol: "doc.text.fill",
             category: finance

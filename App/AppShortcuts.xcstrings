@@ -1,0 +1,123 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "Eintrag einsprechen in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Eintrag einsprechen in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dictate an entry in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Erledige ${item} in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Erledige ${item} in ${applicationName}",
+              "${applicationName} ${item} erledigt"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Complete ${item} in ${applicationName}",
+              "${applicationName} ${item} is done"
+            ]
+          }
+        }
+      }
+    },
+    "Neuer Eintrag in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Neuer Eintrag in ${applicationName}",
+              "Neue Aufgabe in ${applicationName}",
+              "Erinnere mich mit ${applicationName}",
+              "Notiere in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "New entry in ${applicationName}",
+              "New task in ${applicationName}",
+              "Remind me with ${applicationName}",
+              "Take a note in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Was steht an in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Was steht an in ${applicationName}",
+              "Zeige meine Restzeiten in ${applicationName}",
+              "${applicationName} Übersicht"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "What's coming up in ${applicationName}",
+              "Show my entries in ${applicationName}",
+              "${applicationName} overview"
+            ]
+          }
+        }
+      }
+    },
+    "Öffne ${item} in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Öffne ${item} in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Open ${item} in ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

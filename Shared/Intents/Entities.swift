@@ -2,6 +2,9 @@ import AppIntents
 import Foundation
 import RestzeitCore
 
+// Texte, die iOS selbst anzeigt (Widget-Einstellungen, Kurzbefehle), kommen aus den
+// String-Katalogen und folgen der Sprache des iPhones, nicht der Spracheinstellung der App.
+
 // MARK: - Eintrag
 
 /// Ein Eintrag für Widgets, Kurzbefehle und Siri.
@@ -34,6 +37,7 @@ struct ItemEntity: AppEntity {
 
 struct ItemEntityQuery: EntityStringQuery {
     func entities(for identifiers: [UUID]) async throws -> [ItemEntity] {
+        LanguageChoice.apply()
         let snapshot = SharedStore.currentSnapshot()
         return identifiers.compactMap { id in
             snapshot.items.first { $0.id == id }.map { ItemEntity(item: $0) }
@@ -41,12 +45,14 @@ struct ItemEntityQuery: EntityStringQuery {
     }
 
     func entities(matching string: String) async throws -> [ItemEntity] {
-        SharedStore.currentSnapshot().items
+        LanguageChoice.apply()
+        return SharedStore.currentSnapshot().items
             .filter { $0.title.localizedCaseInsensitiveContains(string) }
             .map { ItemEntity(item: $0) }
     }
 
     func suggestedEntities() async throws -> [ItemEntity] {
+        LanguageChoice.apply()
         let snapshot = SharedStore.currentSnapshot()
         let now = Date.now
         let active = snapshot.upcoming(now: now, calendar: AppFormat.calendar)
@@ -57,10 +63,10 @@ struct ItemEntityQuery: EntityStringQuery {
     }
 }
 
-// MARK: - Kategorie
+// MARK: - Liste
 
 struct CategoryEntity: AppEntity {
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Kategorie"
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Liste"
     static var defaultQuery = CategoryEntityQuery()
 
     var id: UUID

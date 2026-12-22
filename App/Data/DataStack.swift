@@ -25,8 +25,16 @@ enum DataStack {
         return flag == "YES" && cloudKitContainerIdentifier != nil
     }
 
+    /// Öffnet die Datenbank im Hintergrund, damit beim Start sofort etwas zu sehen ist.
+    static func open() async -> ModelContainer {
+        await Task.detached(priority: .userInitiated) { DataStack.shared }.value
+    }
+
     private static func makeContainer() -> ModelContainer {
-        let schema = Schema(versionedSchema: RestzeitSchemaV1.self)
+        // Bewusst ohne Migrationsplan: Alle Änderungen sind reine Ergänzungen mit Standardwerten,
+        // die iOS selbst übernimmt (siehe Models.swift).
+        let schema = Schema(RestzeitModels.all)
+        StoreSafetyCopy.makeIfNeeded()
 
         if isCloudKitConfigured, let identifier = cloudKitContainerIdentifier {
             let configuration = ModelConfiguration(
@@ -38,11 +46,7 @@ enum DataStack {
                 cloudKitDatabase: .private(identifier)
             )
             do {
-                let container = try ModelContainer(
-                    for: schema,
-                    migrationPlan: RestzeitMigrationPlan.self,
-                    configurations: [configuration]
-                )
+                let container = try ModelContainer(for: schema, configurations: [configuration])
                 isCloudSyncActive = true
                 return container
             } catch {
@@ -59,7 +63,7 @@ enum DataStack {
             cloudKitDatabase: .none
         )
         do {
-            return try ModelContainer(for: schema, migrationPlan: RestzeitMigrationPlan.self, configurations: [local])
+            return try ModelContainer(for: schema, configurations: [local])
         } catch {
             // Die vorhandene Datei wird nicht angetastet. Die App startet mit einem leeren
             // Zwischenspeicher und weist auf das Problem hin (Wiederherstellung aus Sicherung möglich).
@@ -70,6 +74,32 @@ enum DataStack {
             } catch {
                 fatalError("Datenbank konnte nicht erstellt werden: \(error)")
             }
+        }
+    }
+}
+
+/// Kopiert die Datenbank einmal, bevor eine neue Version der App ihr Format erweitert.
+///
+/// Die Kopie liegt im App-Ordner und kostet nur wenige Kilobyte. Sie ist der letzte Rückhalt,
+/// falls die Umstellung auf einem Gerät scheitert.
+enum StoreSafetyCopy {
+    /// Erhöhen, wenn sich `RestzeitModels` ändert.
+    static let schemaVersion = 2
+    private static let key = "storeSchemaVersion"
+
+    static func makeIfNeeded(defaults: UserDefaults = .standard) {
+        guard defaults.integer(forKey: key) < schemaVersion else { return }
+        defer { defaults.set(schemaVersion, forKey: key) }
+        let manager = FileManager.default
+        let folder = manager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let store = folder.appendingPathComponent("Restzeit.store")
+        guard manager.fileExists(atPath: store.path) else { return }
+        let target = folder.appendingPathComponent("Sicherung-vor-Format-\(schemaVersion)", isDirectory: true)
+        guard !manager.fileExists(atPath: target.path) else { return }
+        try? manager.createDirectory(at: target, withIntermediateDirectories: true)
+        for suffix in ["", "-wal", "-shm"] {
+            let name = "Restzeit.store" + suffix
+            try? manager.copyItem(at: folder.appendingPathComponent(name), to: target.appendingPathComponent(name))
         }
     }
 }
@@ -99,7 +129,7 @@ enum CloudKitSchemaSetup {
         guard DataStack.isCloudKitConfigured, let identifier = DataStack.cloudKitContainerIdentifier else {
             throw SetupError(errorDescription: "iCloud ist in diesem Build nicht eingeschaltet (RZ_ENABLE_CLOUDKIT = YES in Config/Restzeit.xcconfig).")
         }
-        guard let model = NSManagedObjectModel.makeManagedObjectModel(for: RestzeitSchemaV1.models) else {
+        guard let model = NSManagedObjectModel.makeManagedObjectModel(for: RestzeitModels.all) else {
             throw SetupError(errorDescription: "Das Datenmodell konnte nicht umgewandelt werden.")
         }
 

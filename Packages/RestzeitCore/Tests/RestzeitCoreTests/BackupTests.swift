@@ -40,7 +40,7 @@ final class BackupTests: XCTestCase {
         let decoded = try BackupArchive.decode(from: data)
         XCTAssertEqual(decoded, archive)
         XCTAssertEqual(decoded.completionCount, 1)
-        XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("\"formatVersion\" : 1"))
+        XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("\"formatVersion\" : 2"))
     }
 
     func testToleratesMissingFields() throws {
@@ -88,7 +88,7 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(plan.itemsToInsert.map(\.id), [newID])
         XCTAssertEqual(plan.unchangedItemCount, 1)
         XCTAssertEqual(plan.categoriesToInsert.count, 1)
-        XCTAssertEqual(plan.summary, "1 neu · 1 aktualisiert · 1 unverändert · 1 Kategorien neu")
+        XCTAssertEqual(plan.summary, "1 neu · 1 aktualisiert · 1 unverändert · 1 Listen neu")
 
         let replace = RestorePlanner.plan(archive: archive, existingItems: [:], existingCategoryIDs: [], mode: .replace)
         XCTAssertTrue(replace.deletesExistingData)

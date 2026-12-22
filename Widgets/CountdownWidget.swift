@@ -8,12 +8,7 @@ import WidgetKit
 struct CountdownEntry: TimelineEntry {
     enum Content {
         case item(WidgetItem, category: WidgetCategory?)
-        /// Keine aktiven Einträge.
-        case empty
-        /// Der gewählte Eintrag ist erledigt oder gelöscht.
-        case missing
-        /// Keine App Group – Widgets sehen keine Daten.
-        case unavailable
+        case message(WidgetMessageView.Reason)
     }
 
     let date: Date
@@ -24,7 +19,8 @@ struct CountdownEntry: TimelineEntry {
 
 struct CountdownProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> CountdownEntry {
-        CountdownEntry(date: .now, content: .item(WidgetData.placeholderItem(), category: nil), style: .days)
+        LanguageChoice.apply()
+        return CountdownEntry(date: .now, content: .item(WidgetData.placeholderItem(), category: nil), style: .days)
     }
 
     func snapshot(for configuration: CountdownWidgetIntent, in context: Context) async -> CountdownEntry {
@@ -55,19 +51,19 @@ struct CountdownProvider: AppIntentTimelineProvider {
     private func entry(for configuration: CountdownWidgetIntent, at date: Date, snapshot: WidgetSnapshot) -> CountdownEntry {
         let style = snapshot.countdownStyle
         guard AppGroup.isAvailable else {
-            return CountdownEntry(date: date, content: .unavailable, style: style)
+            return CountdownEntry(date: date, content: .message(.unavailable), style: style)
         }
         let item: WidgetItem?
         if let selected = configuration.item {
             item = snapshot.items.first { $0.id == selected.id }
             if item == nil {
-                return CountdownEntry(date: date, content: .missing, style: style)
+                return CountdownEntry(date: date, content: .message(.missing), style: style)
             }
         } else {
             item = snapshot.defaultItem(now: date, calendar: WidgetData.calendar)
         }
         guard let item else {
-            return CountdownEntry(date: date, content: .empty, style: style)
+            return CountdownEntry(date: date, content: .message(.empty), style: style)
         }
         return CountdownEntry(
             date: date,
@@ -88,7 +84,7 @@ struct CountdownWidget: Widget {
             CountdownWidgetView(entry: entry)
         }
         .configurationDisplayName("Countdown")
-        .description("Restzeit bis zu einem Termin – mit Häkchen für Aufgaben.")
+        .description("Ein Eintrag mit seiner Restzeit. Aufgaben kannst du direkt abhaken.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -98,41 +94,20 @@ struct CountdownWidgetView: View {
     let entry: CountdownEntry
 
     var body: some View {
+        let _ = LanguageChoice.apply()
         content
-            .environment(\.locale, AppFormat.locale)
+            .widgetStyle()
     }
 
     @ViewBuilder
     private var content: some View {
         switch entry.content {
         case .item(let item, let category):
-            let info = CountdownInfo(item: item, now: entry.date, style: entry.style)
-            itemView(info: info, category: category)
+            itemView(info: CountdownInfo(item: item, now: entry.date, style: entry.style), category: category)
                 .widgetURL(AppFormat.url(for: item.id))
-                .restzeitWidgetBackground(tint: isSystemFamily ? info.itemColor : nil)
-        case .empty:
-            WidgetMessageView(symbol: "checkmark.circle", title: WidgetMessages.emptyTitle, message: WidgetMessages.emptyText)
-                .widgetURL(WidgetLinks.newItem)
-                .restzeitWidgetBackground()
-        case .missing:
-            WidgetMessageView(
-                symbol: "questionmark.circle",
-                title: "Eintrag nicht gefunden",
-                message: "Er wurde erledigt oder gelöscht. Halte das Widget gedrückt, um einen anderen zu wählen."
-            )
-            .widgetURL(WidgetLinks.overview)
-            .restzeitWidgetBackground()
-        case .unavailable:
-            WidgetMessageView(symbol: "square.grid.2x2", title: WidgetMessages.unavailableTitle, message: WidgetMessages.unavailableText)
-                .widgetURL(WidgetLinks.overview)
-                .restzeitWidgetBackground()
-        }
-    }
-
-    private var isSystemFamily: Bool {
-        switch family {
-        case .systemSmall, .systemMedium, .systemLarge, .systemExtraLarge: return true
-        default: return false
+        case .message(let reason):
+            WidgetMessageView(reason: reason)
+                .widgetURL(reason == .empty ? WidgetLinks.newItem : WidgetLinks.overview)
         }
     }
 
@@ -156,125 +131,135 @@ struct CountdownWidgetView: View {
 // MARK: - Home-Bildschirm
 
 private struct SmallCountdownView: View {
+    @Environment(\.theme) private var theme
     let info: CountdownInfo
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .top) {
-                WidgetIcon(symbol: info.item.symbolName, colorHex: info.item.colorHex, size: 30)
-                Spacer(minLength: 4)
-                if info.canComplete {
-                    WidgetCompleteButton(itemID: info.item.id)
-                }
-            }
+        VStack(alignment: .leading, spacing: 1) {
+            WidgetMark(item: info.item, size: 28)
             Spacer(minLength: 4)
             Text(info.item.title)
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(theme.ink)
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
-            CountdownValueView(info: info, valueSize: 34)
-            Text(info.dateText)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            CountdownValueView(info: info, valueSize: 36)
+            if !info.dateText.isEmpty {
+                Text(info.dateText)
+                    .font(.caption)
+                    .foregroundStyle(theme.ink2)
+                    .lineLimit(1)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
 private struct MediumCountdownView: View {
+    @Environment(\.theme) private var theme
     let info: CountdownInfo
     let category: WidgetCategory?
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    WidgetIcon(symbol: info.item.symbolName, colorHex: info.item.colorHex, size: 30)
-                    if let category {
-                        Text(category.name)
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-                Text(info.item.title)
-                    .font(.headline)
-                    .lineLimit(2)
-                Text(info.phrase)
-                    .font(.subheadline)
-                    .foregroundStyle(info.state == .upcoming ? Color.secondary : info.emphasis)
-                    .lineLimit(2)
-                Spacer(minLength: 0)
-                Label(info.dateText, systemImage: "calendar")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                if let rule = info.ruleText {
-                    Label(rule, systemImage: "repeat")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 10) {
+                WidgetMark(item: info.item, size: 28)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(info.item.title)
+                        .font(.headline)
+                        .foregroundStyle(theme.ink)
+                        .lineLimit(2)
+                    Text(details)
+                        .font(.footnote)
+                        .foregroundStyle(theme.ink2)
                         .lineLimit(1)
                 }
-            }
-            Spacer(minLength: 0)
-            VStack(alignment: .trailing, spacing: 6) {
-                if info.canComplete {
-                    WidgetCompleteButton(itemID: info.item.id, font: .title)
-                }
                 Spacer(minLength: 0)
+            }
+            Spacer(minLength: 4)
+            HStack(alignment: .lastTextBaseline) {
                 CountdownValueView(info: info, valueSize: 44)
-                if let progress = info.progress, info.state != .past {
-                    ProgressView(value: progress)
-                        .tint(info.itemColor)
-                        .frame(width: 96)
-                        .accessibilityLabel("Fortschritt")
-                        .accessibilityValue("\(Int((progress * 100).rounded())) Prozent")
-                }
+                Spacer(minLength: 8)
+                Text(info.dateText)
+                    .font(.subheadline)
+                    .foregroundStyle(theme.ink2)
+                    .lineLimit(1)
+            }
+            if let progress = info.progress, info.state != .past {
+                WidgetBar(fraction: 1 - progress, color: Color.list(info.item.colorHex), track: theme.fill)
+                    .padding(.top, 6)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var details: String {
+        [category?.name, info.ruleText].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+/// Leiste, die mit der Restzeit kürzer wird.
+struct WidgetBar: View {
+    let fraction: Double
+    let color: Color
+    let track: Color
+    var height: CGFloat = 6
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(track)
+                Capsule().fill(color)
+                    .frame(width: max(height, proxy.size.width * min(1, max(0, fraction))))
+                    .widgetAccentable()
+            }
+        }
+        .frame(height: height)
+        .accessibilityElement()
+        .accessibilityLabel(L("Restliche Zeit", "Time left"))
+        .accessibilityValue("\(Int((min(1, max(0, fraction)) * 100).rounded())) %")
     }
 }
 
 // MARK: - Sperrbildschirm
 
-private struct CircularCountdownView: View {
+struct CircularCountdownView: View {
     let info: CountdownInfo
 
     var body: some View {
-        if let progress = info.progress, info.state == .upcoming || info.state == .today {
-            Gauge(value: progress) {
-                Image(systemName: info.item.symbolName)
-            } currentValueLabel: {
-                Text(info.compactValue)
-                    .minimumScaleFactor(0.5)
-            }
-            .gaugeStyle(.accessoryCircular)
-            .widgetAccentable()
-            .accessibilityLabel("\(info.item.title), \(info.phrase)")
-        } else {
-            ZStack {
-                AccessoryWidgetBackground()
-                VStack(spacing: 0) {
-                    Image(systemName: info.item.symbolName)
-                        .font(.caption)
-                        .widgetAccentable()
+        Group {
+            if let progress = info.progress, info.state == .upcoming || info.state == .today {
+                Gauge(value: 1 - progress) {
+                    Text(info.badge.unit)
+                } currentValueLabel: {
                     Text(info.compactValue)
-                        .font(.system(size: 18, weight: .semibold, design: .rounded))
-                        .lineLimit(1)
                         .minimumScaleFactor(0.5)
-                    if !info.badge.unit.isEmpty, info.state != .today {
-                        Text(info.badge.unit)
-                            .font(.system(size: 9, weight: .medium))
-                            .lineLimit(1)
-                    }
                 }
-                .padding(4)
+                .gaugeStyle(.accessoryCircular)
+                .widgetAccentable()
+            } else {
+                ZStack {
+                    AccessoryWidgetBackground()
+                    VStack(spacing: 0) {
+                        Image(systemName: info.item.symbolName)
+                            .font(.caption)
+                            .widgetAccentable()
+                        Text(info.compactValue)
+                            .font(.system(size: 18, weight: .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                        if !info.badge.unit.isEmpty {
+                            Text(info.badge.unit)
+                                .font(.system(size: 9, weight: .medium))
+                                .lineLimit(1)
+                        }
+                    }
+                    .padding(4)
+                }
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(info.item.title), \(info.phrase)")
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(info.item.title), \(info.phrase)")
     }
 }
 
@@ -296,9 +281,11 @@ private struct RectangularCountdownView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            Text(info.dateText)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            if !info.dateText.isEmpty {
+                Text(info.dateText)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

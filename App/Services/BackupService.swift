@@ -12,7 +12,9 @@ enum BackupService {
             exportedAt: .now,
             appVersion: AppInfo.version,
             categories: categories.map(\.record),
-            items: items.map(\.record)
+            items: items.map(\.record),
+            rewards: ((try? context.fetch(FetchDescriptor<RewardItem>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []).map(\.record),
+            points: ((try? context.fetch(FetchDescriptor<PointEntry>(sortBy: [SortDescriptor(\.date)]))) ?? []).map(\.record)
         )
     }
 
@@ -45,7 +47,7 @@ enum BackupService {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
         var coordinationError: NSError?
-        var result: Result<Data, Error> = .failure(BackupError.unreadable("Datei nicht lesbar"))
+        var result: Result<Data, Error> = .failure(BackupError.unreadable(""))
         NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { readURL in
             result = Result { try Data(contentsOf: readURL) }
         }
@@ -94,7 +96,7 @@ enum BackupService {
                 categoryByID[record.id] = sameName
                 continue
             }
-            let category = ItemCategory(name: record.name, colorHex: record.colorHex, symbolName: record.symbolName, sortOrder: record.sortOrder)
+            let category = ItemCategory(name: record.name, colorHex: record.colorHex, symbolName: record.symbolName, sortOrder: record.sortOrder, spaceRaw: record.space)
             category.id = record.id
             context.insert(category)
             categoryByID[record.id] = category
@@ -123,25 +125,48 @@ enum BackupService {
             }
         }
 
+        restoreRewards(archive, context: context)
         ItemActions.save(context)
         Maintenance.removeDuplicates(in: context)
+        if plan.deletesExistingData { MirrorService.shared.relink(context: context) }
         return plan
+    }
+
+    private static func restoreRewards(_ archive: BackupArchive, context: ModelContext) {
+        let rewards = Set(((try? context.fetch(FetchDescriptor<RewardItem>())) ?? []).map(\.id))
+        for record in archive.rewards where !rewards.contains(record.id) {
+            let reward = RewardItem(name: record.name, cost: record.cost, symbolName: record.symbolName)
+            reward.id = record.id
+            reward.createdAt = record.createdAt
+            context.insert(reward)
+        }
+        let points = Set(((try? context.fetch(FetchDescriptor<PointEntry>())) ?? []).map(\.id))
+        for record in archive.points where !points.contains(record.id) {
+            let entry = PointEntry(date: record.date, amount: record.amount, title: record.title, kind: record.kind, referenceID: record.referenceID)
+            entry.id = record.id
+            context.insert(entry)
+        }
     }
 
     private static func insertHistory(_ entries: [CompletionEntry], for item: CountdownItem, context: ModelContext) {
         for entry in entries {
-            let record = CompletionRecord(completedAt: entry.completedAt, dueDate: entry.dueDate, wasSkipped: entry.wasSkipped, note: entry.note)
+            let record = CompletionRecord(
+                completedAt: entry.completedAt, dueDate: entry.dueDate, wasSkipped: entry.wasSkipped,
+                note: entry.note, hadDueDate: entry.hadDueDate
+            )
             record.id = entry.id
             context.insert(record)
             record.item = item
         }
     }
 
-    /// Löscht alle Einträge, Kategorien und Verläufe (einzeln, damit iCloud die Löschung übernimmt).
+    /// Löscht alle Einträge, Listen, Verläufe und Belohnungen (einzeln, damit iCloud die Löschung übernimmt).
     static func deleteAllData(context: ModelContext, save: Bool = true) {
         for item in (try? context.fetch(FetchDescriptor<CountdownItem>())) ?? [] { context.delete(item) }
         for category in (try? context.fetch(FetchDescriptor<ItemCategory>())) ?? [] { context.delete(category) }
         for record in (try? context.fetch(FetchDescriptor<CompletionRecord>())) ?? [] { context.delete(record) }
+        for reward in (try? context.fetch(FetchDescriptor<RewardItem>())) ?? [] { context.delete(reward) }
+        for entry in (try? context.fetch(FetchDescriptor<PointEntry>())) ?? [] { context.delete(entry) }
         if save { ItemActions.save(context) }
     }
 
@@ -150,22 +175,21 @@ enum BackupService {
     }
 }
 
-/// Automatische Sicherung in einen selbst gewählten Ordner (z. B. iCloud Drive).
+/// Automatische Sicherung.
 ///
-/// Der Ordner liegt außerhalb der App und bleibt daher erhalten, wenn die App gelöscht wird.
+/// Ohne weitere Auswahl liegen die Dateien im Ordner „Restzeit“ der Dateien-App. Wer einen eigenen Ordner
+/// wählt (z. B. in iCloud Drive), behält die Sicherungen auch, wenn die App gelöscht wird.
 /// Es werden die letzten 14 Sicherungen aufbewahrt.
 @MainActor
 enum AutoBackup {
-    static let keepCount = 14
+    nonisolated static let keepCount = 14
 
     enum AutoBackupError: LocalizedError {
-        case noFolder
         case folderUnavailable
 
         var errorDescription: String? {
             switch self {
-            case .noFolder: return "Es ist kein Ordner für die automatische Sicherung ausgewählt."
-            case .folderUnavailable: return "Auf den Sicherungsordner kann nicht zugegriffen werden. Bitte wähle ihn erneut aus."
+            case .folderUnavailable: return L("Auf den Sicherungsordner kann nicht zugegriffen werden. Bitte wähle ihn erneut aus.", "The backup folder cannot be accessed. Please choose it again.")
             }
         }
     }
@@ -173,10 +197,16 @@ enum AutoBackup {
     static var defaults: UserDefaults { AppSettings.defaults }
 
     static var isEnabled: Bool {
-        defaults.bool(forKey: SettingsKey.autoBackupEnabled) && defaults.data(forKey: SettingsKey.autoBackupBookmark) != nil
+        defaults.bool(forKey: SettingsKey.autoBackupEnabled)
     }
 
+    /// Eigener Ordner, `nil` = Ordner der App.
     static var folderName: String? { defaults.string(forKey: SettingsKey.autoBackupFolderName) }
+
+    /// In der Dateien-App unter „Auf meinem iPhone › Restzeit › Sicherungen“.
+    nonisolated static var defaultFolder: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Sicherungen", isDirectory: true)
+    }
 
     static var lastBackup: Date? {
         let value = defaults.double(forKey: SettingsKey.lastAutoBackup)
@@ -197,24 +227,63 @@ enum AutoBackup {
         defaults.set(true, forKey: SettingsKey.autoBackupEnabled)
     }
 
+    /// Zurück zum Ordner der App.
     static func removeFolder() {
         defaults.removeObject(forKey: SettingsKey.autoBackupBookmark)
         defaults.removeObject(forKey: SettingsKey.autoBackupFolderName)
-        defaults.set(false, forKey: SettingsKey.autoBackupEnabled)
     }
+
+    /// Fingerabdruck der zuletzt gesicherten Daten: Ohne Änderung entsteht keine neue Datei.
+    private static let fingerprintKey = "lastAutoBackupFingerprint"
 
     /// Sichert, wenn die letzte Sicherung länger als das gewählte Intervall zurückliegt.
-    @discardableResult
-    static func runIfDue(context: ModelContext, now: Date = .now) throws -> Bool {
-        guard isEnabled else { return false }
-        if let last = lastBackup, now.timeIntervalSince(last) < interval.seconds { return false }
-        try performBackup(context: context)
-        return true
+    /// `isLeaving`: Die App geht in den Hintergrund. Wer nach jeder Änderung sichert, wartet dann nicht länger.
+    static func runIfDue(context: ModelContext, isLeaving: Bool = false, now: Date = .now) async {
+        guard isEnabled else { return }
+        let waits = !(isLeaving && interval == .afterChange)
+        if waits, let last = lastBackup, now.timeIntervalSince(last) < interval.seconds { return }
+        do {
+            try await performBackup(context: context, onlyIfChanged: true)
+        } catch {
+            print("Automatische Sicherung fehlgeschlagen: \(error.localizedDescription)")
+        }
     }
 
-    /// Schreibt sofort eine Sicherung in den gewählten Ordner.
-    static func performBackup(context: ModelContext) throws {
-        guard let bookmark = defaults.data(forKey: SettingsKey.autoBackupBookmark) else { throw AutoBackupError.noFolder }
+    /// Schreibt eine Sicherung in den gewählten Ordner. Gelesen wird auf dem Hauptthread,
+    /// umgewandelt und geschrieben im Hintergrund.
+    static func performBackup(context: ModelContext, onlyIfChanged: Bool = false) async throws {
+        let bookmark = defaults.data(forKey: SettingsKey.autoBackupBookmark)
+        let archive = BackupService.makeArchive(context: context)
+        let previous = defaults.string(forKey: fingerprintKey)
+        let fileName = BackupService.exportFileName
+
+        let outcome = try await Task.detached(priority: .utility) {
+            try write(archive, bookmark: bookmark, fileName: fileName, previous: onlyIfChanged ? previous : nil)
+        }.value
+
+        if let renewed = outcome.renewedBookmark { defaults.set(renewed, forKey: SettingsKey.autoBackupBookmark) }
+        defaults.set(outcome.fingerprint, forKey: fingerprintKey)
+        defaults.set(Date.now.timeIntervalSince1970, forKey: SettingsKey.lastAutoBackup)
+    }
+
+    private struct Outcome: Sendable {
+        var fingerprint: String
+        var renewedBookmark: Data?
+    }
+
+    nonisolated private static func write(_ archive: BackupArchive, bookmark: Data?, fileName: String, previous: String?) throws -> Outcome {
+        // Exportdatum weglassen, sonst sähe jede Sicherung neu aus.
+        var comparable = archive
+        comparable.exportedAt = Date(timeIntervalSince1970: 0)
+        let fingerprint = Self.fingerprint(of: try comparable.encoded())
+        if fingerprint == previous { return Outcome(fingerprint: fingerprint, renewedBookmark: nil) }
+
+        guard let bookmark else {
+            try FileManager.default.createDirectory(at: defaultFolder, withIntermediateDirectories: true)
+            try archive.encoded().write(to: defaultFolder.appendingPathComponent(fileName), options: .atomic)
+            prune(folder: defaultFolder)
+            return Outcome(fingerprint: fingerprint, renewedBookmark: nil)
+        }
         var isStale = false
         let folder: URL
         do {
@@ -224,19 +293,23 @@ enum AutoBackup {
         }
         let accessing = folder.startAccessingSecurityScopedResource()
         defer { if accessing { folder.stopAccessingSecurityScopedResource() } }
+        let renewed = isStale
+            ? try? folder.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
+            : nil
 
-        if isStale, let renewed = try? folder.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil) {
-            defaults.set(renewed, forKey: SettingsKey.autoBackupBookmark)
-        }
-
-        let data = try BackupService.exportData(context: context)
-        let target = folder.appendingPathComponent(BackupService.exportFileName)
-        try coordinatedWrite(data, to: target)
+        try coordinatedWrite(try archive.encoded(), to: folder.appendingPathComponent(fileName))
         prune(folder: folder)
-        defaults.set(Date.now.timeIntervalSince1970, forKey: SettingsKey.lastAutoBackup)
+        return Outcome(fingerprint: fingerprint, renewedBookmark: renewed)
     }
 
-    private static func coordinatedWrite(_ data: Data, to url: URL) throws {
+    /// Kurze, stabile Prüfsumme (FNV-1a) – nur zum Vergleichen, nicht zur Absicherung.
+    nonisolated private static func fingerprint(of data: Data) -> String {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in data { hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }
+        return String(hash, radix: 16) + "-\(data.count)"
+    }
+
+    nonisolated private static func coordinatedWrite(_ data: Data, to url: URL) throws {
         var coordinationError: NSError?
         var writeError: Error?
         NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &coordinationError) { writeURL in
@@ -249,7 +322,7 @@ enum AutoBackup {
         if let error = coordinationError ?? writeError { throw error }
     }
 
-    private static func prune(folder: URL) {
+    nonisolated private static func prune(folder: URL) {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         for name in RestorePlanner.filesToPrune(names, keep: keepCount) {
             let url = folder.appendingPathComponent(name)

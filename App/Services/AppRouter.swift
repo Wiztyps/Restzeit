@@ -1,21 +1,53 @@
 import Foundation
 import Observation
+import RestzeitCore
 
 enum TabID: Hashable {
     case overview
     case calendar
     case statistics
     case settings
+    /// Nur im versteckten Modus.
+    case rewards
 }
 
 enum Route: Hashable {
     case item(UUID)
+    /// Kachel oder eigene Liste.
+    case list(ListScope)
+}
+
+/// Auswahl hinter den Kacheln der Ansicht „Listen“.
+enum ListScope: Hashable {
+    case today, overdue, scheduled, unscheduled, all, completed
+    case category(UUID)
+}
+
+/// Seiten der Einstellungen.
+enum SettingsRoute: Hashable {
+    case appearance, sync, lists, notifications, backup, widgets, about, statistics
 }
 
 /// Eine von außen geöffnete Kalenderdatei (.ics), z. B. aus Mail oder Dateien.
 struct IncomingFile: Identifiable {
     let id = UUID()
     let url: URL
+}
+
+/// Vorgaben für einen neuen Eintrag (z. B. aus der Schnelleingabe übernommen).
+struct NewItemRequest: Identifiable {
+    let id = UUID()
+    var parsed: ParsedEntry?
+    var categoryID: UUID?
+    var date: Date?
+}
+
+/// Schreibfeld für schnelle Einträge.
+struct QuickEntryRequest: Identifiable {
+    let id = UUID()
+    /// Sofort zuhören statt Tastatur.
+    var startsDictation = false
+    var categoryID: UUID?
 }
 
 /// Navigation der App – auch aus Mitteilungen, Widgets und Deep Links (`restzeit://…`).
@@ -27,14 +59,33 @@ final class AppRouter {
     var selectedTab: TabID = .overview
     var overviewPath: [Route] = []
     var calendarPath: [Route] = []
-    var showingNewItem = false
+    var settingsPath: [SettingsRoute] = []
+    var newItem: NewItemRequest?
+    var quickEntry: QuickEntryRequest?
     var showingImport = false
     var incomingFile: IncomingFile?
 
     /// Öffnet die Detailansicht eines Eintrags.
     func open(itemID: UUID) {
+        dismissSheets()
         selectedTab = .overview
         overviewPath = [.item(itemID)]
+    }
+
+    func openSettings(_ route: SettingsRoute) {
+        selectedTab = .settings
+        settingsPath = [route]
+    }
+
+    /// Öffnet das Schreibfeld (Widgets, Kurzbefehle).
+    func showQuickEntry(dictating: Bool = false) {
+        dismissSheets()
+        selectedTab = .overview
+        quickEntry = QuickEntryRequest(startsDictation: dictating)
+    }
+
+    func addItem(category: UUID? = nil, date: Date? = nil) {
+        newItem = NewItemRequest(categoryID: category, date: date)
     }
 
     func handle(url: URL) {
@@ -51,8 +102,7 @@ final class AppRouter {
                 open(itemID: id)
             }
         case "new":
-            selectedTab = .overview
-            showingNewItem = true
+            showQuickEntry()
         case "import":
             selectedTab = .overview
             showingImport = true
@@ -60,6 +110,12 @@ final class AppRouter {
             selectedTab = .overview
             overviewPath = []
         }
+    }
+
+    private func dismissSheets() {
+        newItem = nil
+        quickEntry = nil
+        showingImport = false
     }
 }
 

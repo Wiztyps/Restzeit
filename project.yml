@@ -49,6 +49,7 @@ targets:
     dependencies:
       - package: RestzeitCore
       - target: RestzeitWidgets
+      - target: RestzeitShare
     settings:
       base:
         PRODUCT_NAME: Restzeit
@@ -58,6 +59,7 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: $(RZ_APP_ENTITLEMENTS)
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES  # wählbare App-Symbole
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_PREVIEWS: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
@@ -86,12 +88,37 @@ targets:
         ENABLE_PREVIEWS: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
 
+  # „Teilen“ aus anderen Apps
+  RestzeitShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Share
+      - path: Shared
+        excludes:
+          - Intents
+    dependencies:
+      - package: RestzeitCore
+    settings:
+      base:
+        PRODUCT_NAME: RestzeitShare
+        TARGETED_DEVICE_FAMILY: "1"  # nur iPhone (XcodeGen setzt sonst "1,2")
+        PRODUCT_BUNDLE_IDENTIFIER: $(RZ_SHARE_BUNDLE_ID)
+        INFOPLIST_FILE: Share/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: $(RZ_SHARE_ENTITLEMENTS)
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        ENABLE_PREVIEWS: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+
 schemes:
   Restzeit:
     build:
       targets:
         Restzeit: all
         RestzeitWidgets: all
+        RestzeitShare: all
     run:
       config: Debug
     test:

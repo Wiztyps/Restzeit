@@ -11,9 +11,12 @@ import RestzeitCore
 @MainActor
 @Observable
 final class CalendarImportService {
-    let store = EKEventStore()
-    private(set) var eventStatus: EKAuthorizationStatus = EKEventStore.authorizationStatus(for: .event)
-    private(set) var reminderStatus: EKAuthorizationStatus = EKEventStore.authorizationStatus(for: .reminder)
+    static let shared = CalendarImportService()
+
+    /// Erst bei Bedarf: Das Öffnen der Kalenderdatenbank würde sonst den App-Start bremsen.
+    @ObservationIgnored private(set) lazy var store = EKEventStore()
+    private(set) var eventStatus: EKAuthorizationStatus = .notDetermined
+    private(set) var reminderStatus: EKAuthorizationStatus = .notDetermined
 
     var hasEventAccess: Bool { eventStatus == .fullAccess }
     var hasReminderAccess: Bool { reminderStatus == .fullAccess }
@@ -50,7 +53,7 @@ final class CalendarImportService {
                 CalendarInfo(
                     id: $0.calendarIdentifier,
                     title: $0.title,
-                    sourceTitle: $0.source?.title ?? "Sonstige",
+                    sourceTitle: $0.source?.title ?? L("Sonstige", "Other"),
                     colorHex: $0.cgColor.flatMap(Self.hex)
                 )
             }
@@ -86,10 +89,7 @@ final class CalendarImportService {
 
         if let recurrence = event.recurrenceRules?.first, let unit = Self.unit(for: recurrence.frequency) {
             rule = RepeatRule(mode: .fixed, interval: recurrence.interval, unit: unit)
-            complex = (recurrence.daysOfTheWeek?.count ?? 0) > 1
-                || (recurrence.daysOfTheMonth?.count ?? 0) > 1
-                || (recurrence.setPositions?.isEmpty == false)
-                || (recurrence.weeksOfTheYear?.isEmpty == false)
+            complex = Self.isComplex(recurrence, start: occurrence, calendar: calendar)
             // Serienbeginn ermitteln (z. B. Geburtsjahr bei Geburtstagen).
             if let master = store.calendarItem(withIdentifier: event.calendarItemIdentifier) as? EKEvent,
                let masterStart = master.startDate {
@@ -99,7 +99,7 @@ final class CalendarImportService {
 
         return ImportCandidate(
             id: identifier,
-            title: (event.title ?? "").isEmpty ? "Ohne Titel" : (event.title ?? ""),
+            title: (event.title ?? "").isEmpty ? L("Ohne Titel", "Untitled") : (event.title ?? ""),
             notes: event.notes,
             location: event.location,
             anchorDate: anchor,
@@ -107,7 +107,7 @@ final class CalendarImportService {
             isAllDay: isAllDay,
             rule: rule,
             hasComplexRecurrence: complex,
-            sourceName: event.calendar?.title ?? "Kalender",
+            sourceName: event.calendar?.title ?? L("Kalender", "Calendar"),
             colorHex: event.calendar?.cgColor.flatMap(Self.hex),
             suggestedKind: .event
         )
@@ -138,7 +138,7 @@ final class CalendarImportService {
             let external = reminder.calendarItemExternalIdentifier ?? reminder.calendarItemIdentifier
             result.append(ImportCandidate(
                 id: "ekr:\(external)",
-                title: (reminder.title ?? "").isEmpty ? "Ohne Titel" : (reminder.title ?? ""),
+                title: (reminder.title ?? "").isEmpty ? L("Ohne Titel", "Untitled") : (reminder.title ?? ""),
                 notes: reminder.notes,
                 location: nil,
                 anchorDate: due,
@@ -146,7 +146,7 @@ final class CalendarImportService {
                 isAllDay: isAllDay,
                 rule: rule,
                 hasComplexRecurrence: false,
-                sourceName: reminder.calendar?.title ?? "Erinnerungen",
+                sourceName: reminder.calendar?.title ?? L("Erinnerungen", "Reminders"),
                 colorHex: reminder.calendar?.cgColor.flatMap(Self.hex),
                 suggestedKind: .task
             ))
@@ -156,7 +156,7 @@ final class CalendarImportService {
 
     // MARK: Hilfen
 
-    static func unit(for frequency: EKRecurrenceFrequency) -> IntervalUnit? {
+    nonisolated static func unit(for frequency: EKRecurrenceFrequency) -> IntervalUnit? {
         switch frequency {
         case .daily: return .day
         case .weekly: return .week
@@ -164,6 +164,25 @@ final class CalendarImportService {
         case .yearly: return .year
         @unknown default: return nil
         }
+    }
+
+    /// Rhythmen wie „jeden 2. Dienstag“, „Mo, Mi und Fr“ oder Serien mit Ende kann Restzeit nicht selbst
+    /// weiterrechnen. Ihre Termine kommen immer aus dem Kalender.
+    nonisolated static func isComplex(_ rule: EKRecurrenceRule, start: Date, calendar: Calendar) -> Bool {
+        if rule.recurrenceEnd != nil { return true }
+        let weekdays = rule.daysOfTheWeek ?? []
+        if weekdays.count > 1 || weekdays.contains(where: { $0.weekNumber != 0 }) { return true }
+        if let weekday = weekdays.first {
+            guard rule.frequency == .weekly else { return true }
+            if weekday.dayOfTheWeek.rawValue != calendar.component(.weekday, from: start) { return true }
+        }
+        let days = rule.daysOfTheMonth ?? []
+        if days.count > 1 { return true }
+        if let day = days.first, day.intValue != calendar.component(.day, from: start) { return true }
+        return (rule.setPositions?.isEmpty == false)
+            || (rule.weeksOfTheYear?.isEmpty == false)
+            || (rule.daysOfTheYear?.isEmpty == false)
+            || (rule.monthsOfTheYear?.count ?? 0) > 1
     }
 
     nonisolated static func hex(_ color: CGColor) -> String? {

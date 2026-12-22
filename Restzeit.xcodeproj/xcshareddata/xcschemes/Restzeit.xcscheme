@@ -36,6 +36,20 @@
                ReferencedContainer = "container:Restzeit.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "4A7AF96B6B49AF6B3EFE6B9F"
+               BuildableName = "RestzeitShare.appex"
+               BlueprintName = "RestzeitShare"
+               ReferencedContainer = "container:Restzeit.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction

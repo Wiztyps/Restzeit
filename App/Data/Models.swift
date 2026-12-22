@@ -7,6 +7,9 @@ import SwiftData
 // - Keine eindeutigen Constraints (@Attribute(.unique) wird von CloudKit nicht unterstützt).
 // - Beziehungen sind optional und haben eine Gegenrichtung.
 // - Aufzählungen werden als Text gespeichert (stabil, filterbar, zukunftssicher).
+// - Neue Eigenschaften kommen nur dazu, nie weg: So kann iOS vorhandene Datenbanken ohne
+//   Migrationsplan anpassen. Nach jeder Änderung hier muss das iCloud-Schema neu angelegt und
+//   veröffentlicht werden (docs/Launch-Anleitung.md).
 
 @Model
 final class CountdownItem {
@@ -33,6 +36,24 @@ final class CountdownItem {
     var sourceIdentifier: String?
     var sourceName: String?
 
+    // Ab Version 1.1
+    /// `false`: Eintrag ohne Termin (`dueDate` ist dann ohne Bedeutung).
+    var hasDueDate: Bool = true
+    var location: String = ""
+    var link: String = ""
+    var contact: String = ""
+    var priorityRaw: Int = 0
+    /// Dauer in Minuten, 0 = keine Angabe.
+    var durationMinutes: Int = 0
+    /// Unterliste in der Speicherform von `Checklist`.
+    var checklistRaw: String = ""
+    /// Bereich (Privat/Arbeit), maßgeblich nur ohne Liste.
+    var spaceRaw: String = ""
+    /// Eigene Punktzahl im Belohnungssystem, 0 = Standard.
+    var points: Int = 0
+    /// Kalenderserie, deren Rhythmus Restzeit nicht ausdrücken kann: Der Termin kommt immer vom Kalender.
+    var isComplexSeries: Bool = false
+
     var category: ItemCategory?
 
     @Relationship(deleteRule: .cascade, inverse: \CompletionRecord.item)
@@ -54,6 +75,7 @@ final class CountdownItem {
         self.colorHex = colorHex
         self.reminderOffsets = reminderOffsets
         self.isPinned = isPinned
+        self.hasDueDate = schedule.hasDueDate
         self.kindRaw = schedule.kind.rawValue
         self.dueDate = schedule.dueDate
         self.isAllDay = schedule.isAllDay
@@ -77,12 +99,15 @@ final class ItemCategory {
     var symbolName: String = "folder.fill"
     var sortOrder: Int = 0
     var createdAt: Date = Date.now
+    /// Bereich: „personal“, „work“ oder „both“ (leer = Privat). Ab Version 1.1.
+    var spaceRaw: String = ""
 
     @Relationship(deleteRule: .nullify, inverse: \CountdownItem.category)
     var items: [CountdownItem]? = []
 
-    init(name: String, colorHex: String, symbolName: String, sortOrder: Int) {
+    init(name: String, colorHex: String, symbolName: String, sortOrder: Int, spaceRaw: String = "") {
         self.id = UUID()
+        self.spaceRaw = spaceRaw
         self.name = name
         self.colorHex = colorHex
         self.symbolName = symbolName
@@ -100,9 +125,12 @@ final class CompletionRecord {
     var dueDate: Date = Date.now
     var wasSkipped: Bool = false
     var note: String?
+    /// `false`: Aufgabe hatte keinen Termin und zählt nicht zur Pünktlichkeit. Ab Version 1.1.
+    var hadDueDate: Bool = true
     var item: CountdownItem?
 
-    init(completedAt: Date, dueDate: Date, wasSkipped: Bool = false, note: String? = nil) {
+    init(completedAt: Date, dueDate: Date, wasSkipped: Bool = false, note: String? = nil, hadDueDate: Bool = true) {
+        self.hadDueDate = hadDueDate
         self.id = UUID()
         self.completedAt = completedAt
         self.dueDate = dueDate
@@ -111,20 +139,50 @@ final class CompletionRecord {
     }
 }
 
-// MARK: - Versioniertes Schema
+/// Selbst angelegte Belohnung im Belohnungssystem. Ab Version 1.1.
+@Model
+final class RewardItem {
+    var id: UUID = UUID()
+    var name: String = ""
+    var cost: Int = 100
+    var symbolName: String = "gift.fill"
+    var createdAt: Date = Date.now
 
-/// Grundlage für spätere Datenmigrationen (wichtig, sobald die App veröffentlicht ist).
-enum RestzeitSchemaV1: VersionedSchema {
-    static let versionIdentifier = Schema.Version(1, 0, 0)
-
-    static var models: [any PersistentModel.Type] {
-        [CountdownItem.self, ItemCategory.self, CompletionRecord.self]
+    init(name: String, cost: Int, symbolName: String) {
+        self.id = UUID()
+        self.name = name
+        self.cost = max(1, cost)
+        self.symbolName = symbolName
+        self.createdAt = Date.now
     }
 }
 
-enum RestzeitMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [RestzeitSchemaV1.self] }
-    static var stages: [MigrationStage] { [] }
+/// Buchung auf dem Punktekonto. Ab Version 1.1.
+@Model
+final class PointEntry {
+    var id: UUID = UUID()
+    var date: Date = Date.now
+    var amount: Int = 0
+    var title: String = ""
+    var kindRaw: String = "task"
+    /// Erledigung bzw. Belohnung, zu der die Buchung gehört.
+    var referenceID: UUID?
+
+    init(date: Date, amount: Int, title: String, kind: PointRecord.Kind, referenceID: UUID?) {
+        self.id = UUID()
+        self.date = date
+        self.amount = amount
+        self.title = title
+        self.kindRaw = kind.rawValue
+        self.referenceID = referenceID
+    }
+}
+
+/// Alle gespeicherten Typen.
+enum RestzeitModels {
+    static let all: [any PersistentModel.Type] = [
+        CountdownItem.self, ItemCategory.self, CompletionRecord.self, RewardItem.self, PointEntry.self
+    ]
 }
 
 // MARK: - Abbildung auf die Kernlogik
@@ -161,10 +219,12 @@ extension CountdownItem {
                 isCompleted: isCompleted,
                 completedAt: completedAt,
                 lastCompletedAt: lastCompletedAt,
-                createdAt: createdAt
+                createdAt: createdAt,
+                hasDueDate: hasDueDate
             )
         }
         set {
+            hasDueDate = newValue.hasDueDate
             kind = newValue.kind
             dueDate = newValue.dueDate
             isAllDay = newValue.isAllDay
@@ -176,9 +236,41 @@ extension CountdownItem {
         }
     }
 
-    /// Eigene Farbe, sonst Kategoriefarbe, sonst Markenfarbe.
+    /// Eigene Farbe, sonst die der Liste, sonst die Leitfarbe des Farbthemas.
     var displayColorHex: String {
         colorHex ?? category?.colorHex ?? ColorPalette.brandHex
+    }
+
+    var details: EntryDetails {
+        get {
+            EntryDetails(
+                location: location, link: link, contact: contact,
+                priority: ItemPriority(rawValue: priorityRaw) ?? .none,
+                durationMinutes: durationMinutes, checklist: checklistRaw, space: spaceRaw, points: points
+            )
+        }
+        set {
+            location = newValue.location
+            link = newValue.link
+            contact = newValue.contact
+            priorityRaw = newValue.priority.rawValue
+            durationMinutes = newValue.durationMinutes
+            checklistRaw = newValue.checklist
+            spaceRaw = newValue.space
+            points = newValue.points
+        }
+    }
+
+    var priority: ItemPriority { ItemPriority(rawValue: priorityRaw) ?? .none }
+
+    /// Zugehörigkeit zu Privat oder Arbeit: Die Liste bestimmt, ohne Liste der Eintrag selbst.
+    var workspaceRaw: String { category?.spaceRaw ?? spaceRaw }
+
+    /// Verknüpft mit einem Eintrag in Kalender oder Erinnerungen.
+    var isMirrored: Bool { MirrorKey.kind(of: sourceIdentifier) != nil }
+
+    var overviewEntry: OverviewEntry {
+        OverviewEntry(id: id, title: title, schedule: schedule, isPinned: isPinned)
     }
 
     /// Verlauf, neueste zuerst.
@@ -217,8 +309,12 @@ extension CountdownItem {
             sourceIdentifier: sourceIdentifier,
             sourceName: sourceName,
             completions: history.map {
-                CompletionEntry(id: $0.id, completedAt: $0.completedAt, dueDate: $0.dueDate, wasSkipped: $0.wasSkipped, note: $0.note)
-            }
+                CompletionEntry(
+                    id: $0.id, completedAt: $0.completedAt, dueDate: $0.dueDate,
+                    wasSkipped: $0.wasSkipped, note: $0.note, hadDueDate: $0.hadDueDate
+                )
+            },
+            details: details
         )
     }
 
@@ -235,16 +331,53 @@ extension CountdownItem {
         reminderOffsets = record.reminderOffsets
         sourceIdentifier = record.sourceIdentifier
         sourceName = record.sourceName
+        details = record.details
         updatedAt = record.updatedAt
     }
 }
 
 extension ItemCategory {
     var record: CategoryRecord {
-        CategoryRecord(id: id, name: name, colorHex: colorHex, symbolName: symbolName, sortOrder: sortOrder)
+        CategoryRecord(id: id, name: name, colorHex: colorHex, symbolName: symbolName, sortOrder: sortOrder, space: spaceRaw)
     }
 
     var activeItemCount: Int {
         (items ?? []).filter { $0.schedule.isActive(now: .now, calendar: AppFormat.calendar) }.count
+    }
+}
+
+extension RewardItem {
+    var record: RewardRecord {
+        RewardRecord(id: id, name: name, cost: cost, symbolName: symbolName, createdAt: createdAt)
+    }
+}
+
+extension PointEntry {
+    var record: PointRecord {
+        PointRecord(
+            id: id, date: date, amount: amount, title: title,
+            kind: PointRecord.Kind(rawValue: kindRaw) ?? .task, referenceID: referenceID
+        )
+    }
+}
+
+/// Aufbau von `CountdownItem.sourceIdentifier`: Vorsilbe plus Kennung aus EventKit.
+enum MirrorKey {
+    static let event = "ek:"
+    static let reminder = "ekr:"
+
+    static func make(_ kind: MirrorKind, externalID: String) -> String {
+        (kind == .event ? event : reminder) + externalID
+    }
+
+    static func kind(of key: String?) -> MirrorKind? {
+        guard let key else { return nil }
+        if key.hasPrefix(reminder) { return .reminder }
+        return key.hasPrefix(event) ? .event : nil
+    }
+
+    static func externalID(of key: String) -> String {
+        guard let separator = key.firstIndex(of: ":") else { return key }
+        return String(key[key.index(after: separator)...])
     }
 }

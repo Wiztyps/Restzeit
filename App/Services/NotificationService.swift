@@ -4,15 +4,6 @@ import SwiftData
 import UIKit
 import UserNotifications
 
-/// Kennungen für Mitteilungen (nicht an einen Actor gebunden).
-enum NotificationIDs {
-    static let taskCategory = "RZ_TASK"
-    static let eventCategory = "RZ_EVENT"
-    static let completeAction = "RZ_COMPLETE"
-    static let snoozeAction = "RZ_SNOOZE"
-    static let itemIDKey = "itemID"
-}
-
 /// Plant lokale Mitteilungen (Erinnerungen, Nachhaken, Tagesübersicht).
 @MainActor
 final class NotificationService {
@@ -23,13 +14,13 @@ final class NotificationService {
     func registerCategories() {
         let complete = UNNotificationAction(
             identifier: NotificationIDs.completeAction,
-            title: "Erledigt",
+            title: L("Erledigt", "Done"),
             options: [],
             icon: UNNotificationActionIcon(systemImageName: "checkmark.circle")
         )
         let snooze = UNNotificationAction(
             identifier: NotificationIDs.snoozeAction,
-            title: "Morgen erinnern",
+            title: L("Morgen erinnern", "Remind me tomorrow"),
             options: [],
             icon: UNNotificationActionIcon(systemImageName: "clock.arrow.circlepath")
         )
@@ -54,7 +45,8 @@ final class NotificationService {
         }
     }
 
-    /// Plant alle Mitteilungen neu (iOS erlaubt maximal 64 – die nächsten 60 werden geplant).
+    /// Gleicht die geplanten Mitteilungen mit dem Soll ab (iOS erlaubt maximal 64 – die nächsten 60
+    /// werden geplant). Unverändertes bleibt stehen, das spart beim Start spürbar Zeit.
     func reschedule(items: [CountdownItem]) async {
         guard isAllowed(await authorizationStatus()) else {
             center.removeAllPendingNotificationRequests()
@@ -70,29 +62,30 @@ final class NotificationService {
             calendar: AppFormat.calendar,
             locale: AppFormat.locale
         )
-        center.removeAllPendingNotificationRequests()
-        for planned in plan {
-            try? await center.add(request(for: planned))
+        let wanted = Dictionary(plan.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let open = Set(items.filter { !$0.isCompleted }.map(\.id.uuidString))
+        var unchanged = Set<String>()
+        var obsolete: [String] = []
+        for pending in await center.pendingNotificationRequests() {
+            // „Morgen erinnern“ steht in keinem Plan und bleibt, solange der Eintrag offen ist.
+            if pending.identifier.contains(".snooze."),
+               let id = pending.content.userInfo[NotificationIDs.itemIDKey] as? String, open.contains(id) { continue }
+            if let planned = wanted[pending.identifier], matches(pending, planned) {
+                unchanged.insert(pending.identifier)
+            } else {
+                obsolete.append(pending.identifier)
+            }
+        }
+        if !obsolete.isEmpty { center.removePendingNotificationRequests(withIdentifiers: obsolete) }
+        for planned in plan where !unchanged.contains(planned.id) {
+            try? await center.add(NotificationRequests.make(for: planned))
         }
     }
 
-    private func request(for planned: PlannedNotification) -> UNNotificationRequest {
-        let content = UNMutableNotificationContent()
-        content.title = planned.title
-        content.body = planned.body
-        content.sound = .default
-        content.categoryIdentifier = planned.isTask && planned.kind != .summary
-            ? NotificationIDs.taskCategory
-            : NotificationIDs.eventCategory
-        if let itemID = planned.itemID {
-            content.userInfo = [NotificationIDs.itemIDKey: itemID.uuidString]
-            content.threadIdentifier = itemID.uuidString
-        } else {
-            content.threadIdentifier = "summary"
-        }
-        let components = AppFormat.calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: planned.fireDate)
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-        return UNNotificationRequest(identifier: planned.id, content: content, trigger: trigger)
+    private func matches(_ request: UNNotificationRequest, _ planned: PlannedNotification) -> Bool {
+        guard request.content.title == planned.title, request.content.body == planned.body,
+              let trigger = request.trigger as? UNCalendarNotificationTrigger else { return false }
+        return trigger.dateComponents == NotificationRequests.dateComponents(for: planned.fireDate)
     }
 
     /// „Morgen erinnern“ aus einer Mitteilung.
@@ -110,7 +103,7 @@ final class NotificationService {
             isTask: true,
             kind: .reminder
         )
-        try? await center.add(request(for: planned))
+        try? await center.add(NotificationRequests.make(for: planned))
     }
 
     /// Zahl am App-Symbol: überfällige und heute fällige Einträge.
@@ -157,14 +150,13 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
 @MainActor
 enum NotificationActionHandler {
     static func handle(action: String, itemID: UUID, title: String, body: String) async {
-        let context = DataStack.shared.mainContext
         switch action {
         case NotificationIDs.completeAction:
-            let targetID = itemID
-            let descriptor = FetchDescriptor<CountdownItem>(predicate: #Predicate { $0.id == targetID })
-            if let item = try? context.fetch(descriptor).first {
+            let context = await DataStack.open().mainContext
+            if let item = ItemActions.item(with: itemID, in: context) {
                 ItemActions.complete(item, in: context)
                 await DerivedData.refresh(context: context)
+                await MirrorService.shared.sync(context: context)
             }
         case NotificationIDs.snoozeAction:
             await NotificationService.shared.snooze(itemID: itemID, title: title, body: body)
@@ -184,8 +176,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
-        NotificationService.shared.registerCategories()
-        BackgroundRefresh.schedule()
         return true
     }
 }

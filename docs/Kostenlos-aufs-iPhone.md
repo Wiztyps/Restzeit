@@ -18,7 +18,8 @@ Für den App Store (für andere Menschen) gibt es keinen kostenlosen Weg, dafür
   - **Alle 7 Tage** muss die App erneuert werden. SideStore macht das im Hintergrund oder auf Knopfdruck.
     Ist sie abgelaufen, startet sie nicht, deine Daten bleiben aber erhalten.
   - **Kein iCloud-Sync.** Deine Daten schützt stattdessen die automatische Sicherung in einen iCloud-Drive-Ordner.
-  - **Widgets** zeigen möglicherweise nur einen Hinweis statt deiner Termine. Mit kostenlosem Account ist das nicht sicher.
+  - **Widgets** zeigen möglicherweise nur einen Hinweis statt deiner Termine, und das **Teilen an Restzeit** geht dann nicht.
+    Mit kostenlosem Account ist das nicht sicher.
   - Höchstens **3** so installierte Apps gleichzeitig; SideStore selbst zählt mit.
 - **SideStore** ist ein Open-Source-Werkzeug, nicht von Apple. Die Schritte unten folgen den Anleitungen der
   SideStore-Community. Bildschirme und Bezeichnungen können abweichen; im Zweifel gilt, was die Programme anzeigen.
@@ -65,8 +66,8 @@ Ab jetzt brauchst du den Computer nicht mehr.
 2. LocalDevVPN verbinden.
 3. **SideStore** → **My Apps** → **„+“** → `Restzeit.ipa` auswählen. SideStore installiert die App.
 4. Restzeit öffnen, Mitteilungen erlauben, mit Beispielen oder leer starten.
-5. **Gleich die Sicherung einschalten:** *Einstellungen → Datensicherung & iCloud → Ordner auswählen …* → in
-   iCloud Drive einen Ordner „Restzeit“ anlegen und wählen → **Automatisch sichern** einschalten.
+5. **Gleich die Sicherung einschalten:** *Einstellungen → Sicherung und iCloud →* **Automatisch sichern** einschalten →
+   **Eigenen Ordner wählen …** → in iCloud Drive einen Ordner „Restzeit“ anlegen und wählen.
 
 ## Alle 7 Tage
 
@@ -88,7 +89,7 @@ Neue Datei laden und in SideStore wieder über **„+“** installieren. Deine D
 - **iloader- oder SideStore-Fehler:** die Meldung kopieren oder abfotografieren und Claude schicken. Hilfe gibt es auch
   bei den [iloader-Issues](https://github.com/nab138/iloader/issues).
 - **Datenverlust vermeiden:** Die automatische Sicherung (Teil 3, Schritt 5) ist dein Netz. Nach einer Neuinstallation
-  beim Start **Aus Sicherung wiederherstellen …** wählen.
+  beim Start **Aus Sicherung wiederherstellen** wählen.
 
 Von Diensten, die Apps ganz ohne Computer mit fremden oder gekauften Zertifikaten installieren, rate ich ab:
 Sie sind unsicher und werden oft von Apple gesperrt.

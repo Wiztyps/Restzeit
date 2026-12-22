@@ -38,10 +38,15 @@ enum AppGroup {
     }
 }
 
-/// Austausch zwischen App und Widgets: Datenschnappschuss und Widget-Aktionen.
+/// Austausch zwischen App, Widgets und der Teilen-Funktion.
+///
+/// - Schnappschuss: Datenstand für Widgets, geschrieben von der App.
+/// - Aktionen: Häkchen aus Widgets, die die App beim nächsten Öffnen übernimmt.
+/// - Posteingang: geteilte Einträge, die ebenfalls die App übernimmt.
 enum SharedStore {
     static var snapshotURL: URL { AppGroup.directory.appendingPathComponent("widget-snapshot.json") }
     static var pendingActionsURL: URL { AppGroup.directory.appendingPathComponent("pending-actions.json") }
+    static var inboxURL: URL { AppGroup.directory.appendingPathComponent("inbox.json") }
 
     static func loadSnapshot() -> WidgetSnapshot {
         guard let data = try? Data(contentsOf: snapshotURL),
@@ -54,57 +59,92 @@ enum SharedStore {
         try? data.write(to: snapshotURL, options: .atomic)
     }
 
-    /// Schnappschuss inklusive noch nicht übernommener Widget-Aktionen.
+    /// Schnappschuss inklusive allem, was die App noch nicht übernommen hat.
     static func currentSnapshot() -> WidgetSnapshot {
-        loadSnapshot().applying(pendingActions(), calendar: AppFormat.calendar)
+        loadSnapshot().adding(inbox(), fallbackColorHex: ColorPalette.brandHex).applying(pendingActions(), calendar: AppFormat.calendar)
     }
 
-    // MARK: Widget-Aktionen (prozessübergreifend koordiniert)
+    // MARK: Aktionen aus Widgets
 
     static func pendingActions() -> [PendingAction] {
-        var result: [PendingAction] = []
-        coordinate(writing: false) { url in
-            if let data = try? Data(contentsOf: url) { result = PendingAction.decode(data) }
-        }
-        return result
+        read(pendingActionsURL).map(PendingAction.decode) ?? []
     }
 
     static func enqueue(_ action: PendingAction) {
-        coordinate(writing: true) { url in
-            var actions = (try? Data(contentsOf: url)).map(PendingAction.decode) ?? []
+        update(pendingActionsURL) { data in
+            var actions = data.map(PendingAction.decode) ?? []
             actions.append(action)
-            if let data = try? PendingAction.encode(actions) {
-                try? data.write(to: url, options: .atomic)
-            }
+            return try? PendingAction.encode(actions)
         }
     }
 
     /// Liefert alle offenen Aktionen und leert die Warteschlange.
     static func takePendingActions() -> [PendingAction] {
-        var result: [PendingAction] = []
-        coordinate(writing: true) { url in
-            if let data = try? Data(contentsOf: url) { result = PendingAction.decode(data) }
-            try? FileManager.default.removeItem(at: url)
+        take(pendingActionsURL).map(PendingAction.decode) ?? []
+    }
+
+    // MARK: Posteingang (Teilen, Kurzbefehle)
+
+    static func inbox() -> [InboxEntry] {
+        read(inboxURL).map(InboxEntry.decode) ?? []
+    }
+
+    static func enqueue(_ entry: InboxEntry) {
+        update(inboxURL) { data in
+            var entries = data.map(InboxEntry.decode) ?? []
+            entries.append(entry)
+            return try? InboxEntry.encode(entries)
+        }
+    }
+
+    static func takeInbox() -> [InboxEntry] {
+        take(inboxURL).map(InboxEntry.decode) ?? []
+    }
+
+    // MARK: Dateizugriff, zwischen den Prozessen abgestimmt
+
+    private static func read(_ url: URL) -> Data? {
+        // Ohne Datei gibt es nichts abzustimmen (spart Zeit beim Start).
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        var result: Data?
+        coordinate(url, writing: false) { result = try? Data(contentsOf: $0) }
+        return result
+    }
+
+    private static func update(_ url: URL, _ change: (Data?) -> Data?) {
+        coordinate(url, writing: true) { target in
+            if let data = change(try? Data(contentsOf: target)) {
+                try? data.write(to: target, options: .atomic)
+            }
+        }
+    }
+
+    private static func take(_ url: URL) -> Data? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        var result: Data?
+        coordinate(url, writing: true) { target in
+            result = try? Data(contentsOf: target)
+            try? FileManager.default.removeItem(at: target)
         }
         return result
     }
 
-    private static func coordinate(writing: Bool, _ body: (URL) -> Void) {
+    private static func coordinate(_ url: URL, writing: Bool, _ body: (URL) -> Void) {
         let coordinator = NSFileCoordinator(filePresenter: nil)
         var error: NSError?
         var didRun = false
         if writing {
-            coordinator.coordinate(writingItemAt: pendingActionsURL, options: [], error: &error) { url in
+            coordinator.coordinate(writingItemAt: url, options: [], error: &error) { target in
                 didRun = true
-                body(url)
+                body(target)
             }
         } else {
-            coordinator.coordinate(readingItemAt: pendingActionsURL, options: [], error: &error) { url in
+            coordinator.coordinate(readingItemAt: url, options: [], error: &error) { target in
                 didRun = true
-                body(url)
+                body(target)
             }
         }
-        if !didRun { body(pendingActionsURL) }
+        if !didRun { body(url) }
     }
 }
 

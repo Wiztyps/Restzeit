@@ -1,686 +1,433 @@
-import Charts
 import RestzeitCore
 import SwiftData
 import SwiftUI
 
-// MARK: - Datengrundlage
-
-extension CountdownItem {
-    /// Wertfreie Kopie für die Auswertung im Kern-Paket.
-    var statsItem: StatsItem {
-        StatsItem(
-            id: id,
-            title: title,
-            categoryID: category?.id,
-            schedule: schedule,
-            completions: (completions ?? []).map {
-                StatsCompletion(completedAt: $0.completedAt, dueDate: $0.dueDate, wasSkipped: $0.wasSkipped)
-            }
-        )
-    }
-}
-
-/// Alle Kennzahlen eines Zeitpunkts – einmal berechnet, von den Karten nur gelesen.
-struct StatisticsSnapshot {
-    static let weekCount = 8
-    static let monthCount = 6
-
-    let summary: StatsSummary
-    let weeks: [WeekBucket]
-    let months: [MonthBucket]
-    let shares: [CategoryShare]
-    let late: [LateItem]
-    let completedTotal: Int
-    let skippedTotal: Int
-
-    init(items: [CountdownItem], now: Date, calendar: Calendar) {
-        let stats = items.map(\.statsItem)
-        summary = StatisticsEngine.summary(items: stats, now: now, calendar: calendar)
-        weeks = StatisticsEngine.upcomingPerWeek(items: stats, now: now, weeks: Self.weekCount, calendar: calendar)
-        months = StatisticsEngine.completionsPerMonth(items: stats, now: now, months: Self.monthCount, calendar: calendar)
-        shares = StatisticsEngine.categoryShares(items: stats, now: now, calendar: calendar)
-        late = StatisticsEngine.frequentlyLate(items: stats, calendar: calendar, limit: 5)
-        let all = stats.flatMap(\.completions)
-        completedTotal = all.filter { !$0.wasSkipped }.count
-        skippedTotal = all.filter(\.wasSkipped).count
-    }
-}
-
-// MARK: - Bildschirm
-
 struct StatisticsScreen: View {
-    @Environment(\.modelContext) private var context
-    @Environment(AppRouter.self) private var router
+    var body: some View {
+        NavigationStack { StatisticsContent() }
+    }
+}
 
-    @Query private var items: [CountdownItem]
+/// Statistik: erst die Antwort („Schaffe ich meine Termine?“), dann der Verlauf, dann der Ausblick.
+/// Ohne eigenen Navigationsstapel, damit sie im Spielmodus auch aus den Einstellungen aufgeht.
+struct StatisticsContent: View {
+    @Environment(\.theme) private var theme
+    @Environment(AppRouter.self) private var router
+    @Query private var allItems: [CountdownItem]
     @Query(sort: \ItemCategory.sortOrder) private var categories: [ItemCategory]
+    @AppStorage(SettingsKey.workspacesEnabled, store: AppGroup.defaults) private var workspacesEnabled = false
+    @AppStorage(SettingsKey.workspace, store: AppGroup.defaults) private var workspaceRaw = Workspace.personal.rawValue
+
+    @State private var period: StatsPeriod = .month
+
+    private var calendar: Calendar { AppFormat.calendar }
 
     var body: some View {
-        NavigationStack {
-            TimelineView(.everyMinute) { timeline in
-                content(now: timeline.date)
+        ScrollView {
+            content
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
+        }
+        .background(theme.page.ignoresSafeArea())
+        .navigationTitle(L("Statistik", "Statistics"))
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        let items = statsItems
+        let now = Date.now
+        let stats = StatisticsEngine.period(period, items: items, now: now, calendar: calendar)
+        let weeks = StatisticsEngine.upcomingPerWeek(items: items, now: now, weeks: 8, calendar: calendar)
+        VStack(spacing: 10) {
+            SegmentBar(StatsPeriod.allCases.map { ($0, $0.title) }, selection: $period)
+            if items.isEmpty {
+                StatsCard {
+                    EmptyHint(
+                        title: L("Noch keine Zahlen", "No numbers yet"), systemImage: "chart.bar",
+                        message: L("Sobald du Einträge anlegst und abhakst, entsteht hier deine Auswertung.",
+                                   "As soon as you add and check off entries, your statistics appear here.")
+                    )
+                }
+            } else {
+                OnTimeCard(stats: stats, period: period)
+                HStack(spacing: 10) {
+                    NumberCard(value: AppFormat.number(stats.completed), title: L("Erledigt", "Completed"))
+                    NumberCard(value: AppFormat.number(stats.onTimeStreak), title: L("Pünktlich in Folge", "On time in a row"))
+                }
+                StatsSection(title: L("Verlauf", "History"), detail: period.subtitle) {
+                    HistoryBars(buckets: stats.buckets, period: period)
+                }
+                StatsSection(title: L("Was kommt auf dich zu?", "What is coming up?"), detail: L("je Woche", "per week")) {
+                    UpcomingBars(weeks: weeks)
+                }
+                byList(items, now: now)
+                oftenLate(items)
             }
-            .navigationTitle("Statistik")
-            .navigationDestination(for: Route.self) { route in
-                switch route {
-                case .item(let id):
-                    ItemDetailLoader(itemID: id)
+        }
+        .animation(.snappy(duration: 0.3), value: period)
+    }
+
+    // MARK: Abschnitte
+
+    @ViewBuilder
+    private func byList(_ items: [StatsItem], now: Date) -> some View {
+        let shares = StatisticsEngine.categoryShares(items: items, now: now, calendar: calendar)
+        if !shares.isEmpty {
+            let highest = shares.map(\.count).max() ?? 1
+            StatsSection(title: L("Offen nach Liste", "Open by list"), detail: AppFormat.number(shares.map(\.count).reduce(0, +))) {
+                VStack(spacing: 12) {
+                    ForEach(shares.prefix(6)) { share in
+                        let category = categories.first { $0.id == share.categoryID }
+                        ShareBar(
+                            name: category?.name ?? L("Ohne Liste", "No list"),
+                            value: share.count,
+                            fraction: Double(share.count) / Double(highest),
+                            color: category.map { Color.list($0.colorHex) } ?? theme.ink2
+                        )
+                    }
                 }
             }
         }
     }
 
     @ViewBuilder
-    private func content(now: Date) -> some View {
-        if items.isEmpty {
-            ContentUnavailableView {
-                Label("Noch keine Auswertung", systemImage: "chart.bar.xaxis")
-            } description: {
-                Text("Sobald du Aufgaben und Ereignisse anlegst und erledigst, siehst du hier, was ansteht und wie pünktlich du bist.")
-            } actions: {
-                Button("Neuer Eintrag") { router.showingNewItem = true }
-                    .buttonStyle(.borderedProminent)
-                Button("Beispiele laden") { SampleData.insert(into: context) }
-            }
-        } else {
-            let calendar = AppFormat.calendar
-            let snapshot = StatisticsSnapshot(items: items, now: now, calendar: calendar)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    KeyFiguresGrid(summary: snapshot.summary)
-                    UpcomingWeeksCard(
-                        weeks: snapshot.weeks,
-                        overdueCount: snapshot.summary.overdueTasks,
-                        now: now,
-                        calendar: calendar
-                    )
-                    CompletionsCard(months: snapshot.months, calendar: calendar)
-                    CategoryCard(shares: snapshot.shares, categories: categories)
-                    LateItemsCard(late: snapshot.late, items: items)
-                    footer(snapshot)
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 12)
-            }
-            .background(Color(.systemGroupedBackground))
-        }
-    }
-
-    private func footer(_ snapshot: StatisticsSnapshot) -> some View {
-        let done = snapshot.completedTotal == 1 ? "1 Erledigung" : "\(snapshot.completedTotal) Erledigungen"
-        let skipped = snapshot.skippedTotal == 1 ? "1 übersprungener Termin" : "\(snapshot.skippedTotal) übersprungene Termine"
-        return Text("Insgesamt \(done) und \(skipped) im Verlauf. Pünktlich heißt: spätestens am Tag der Fälligkeit erledigt. Übersprungene Termine zählen nicht mit.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 4)
-    }
-}
-
-// MARK: - Kennzahlen
-
-private struct KeyFiguresGrid: View {
-    let summary: StatsSummary
-
-    private var columns: [GridItem] {
-        [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
-    }
-
-    var body: some View {
-        LazyVGrid(columns: columns, spacing: 12) {
-            StatTile(
-                label: "Offene Aufgaben",
-                value: "\(summary.openTasks)",
-                caption: summary.upcomingEvents == 1 ? "dazu 1 Ereignis" : "dazu \(summary.upcomingEvents) Ereignisse",
-                systemImage: "checklist"
-            )
-            if summary.overdueTasks > 0 {
-                StatTile(
-                    label: "Überfällig",
-                    value: "\(summary.overdueTasks)",
-                    caption: summary.overdueTasks == 1 ? "Aufgabe wartet" : "Aufgaben warten",
-                    systemImage: "exclamationmark.triangle.fill",
-                    iconColor: ChartPalette.statusCritical
-                )
-            } else {
-                StatTile(
-                    label: "Überfällig",
-                    value: "0",
-                    caption: "Alles im Plan",
-                    systemImage: "checkmark.circle.fill",
-                    iconColor: ChartPalette.statusGood
-                )
-            }
-            StatTile(
-                label: "Nächste 7 Tage",
-                value: "\(summary.dueToday + summary.dueNext7Days)",
-                caption: summary.dueToday > 0 ? "davon \(summary.dueToday) heute" : "Aufgaben und Ereignisse",
-                systemImage: "calendar"
-            )
-            StatTile(
-                label: "Erledigt",
-                value: "\(summary.completedLast30Days)",
-                caption: "letzte 30 Tage",
-                systemImage: "checkmark.circle"
-            )
-            StatTile(
-                label: "Pünktlich",
-                value: summary.onTimeRate.map { NumberText.percent($0) } ?? "–",
-                caption: summary.onTimeRate == nil ? "noch keine Erledigungen" : "letzte 90 Tage",
-                systemImage: "clock.badge.checkmark"
-            )
-            StatTile(
-                label: "Ø Verspätung",
-                value: summary.averageDelayDays.map { NumberText.days($0) } ?? "–",
-                caption: summary.averageDelayDays == nil ? "nichts verspätet" : "wenn verspätet",
-                systemImage: "hourglass.bottomhalf.filled"
-            )
-        }
-    }
-}
-
-/// Zahlen im deutschen Format.
-enum NumberText {
-    static func percent(_ value: Double) -> String {
-        value.formatted(.percent.precision(.fractionLength(0)).locale(AppFormat.locale))
-    }
-
-    /// „1 Tag“, „2,5 Tage“
-    static func days(_ value: Double) -> String {
-        let rounded = (value * 10).rounded() / 10
-        if rounded == 1 { return "1 Tag" }
-        let number = rounded.formatted(.number.precision(.fractionLength(0...1)).locale(AppFormat.locale))
-        return "\(number) Tage"
-    }
-}
-
-// MARK: - Anstehend pro Woche
-
-private struct UpcomingWeeksCard: View {
-    let weeks: [WeekBucket]
-    let overdueCount: Int
-    let now: Date
-    let calendar: Calendar
-
-    @State private var selectedLabel: String?
-    @State private var showsTable = false
-
-    private struct Column: Identifiable {
-        let index: Int
-        let bucket: WeekBucket
-        let label: String
-        var id: String { label }
-        var total: Int { bucket.tasks + bucket.events }
-    }
-
-    private var columns: [Column] {
-        weeks.enumerated().map { index, bucket in
-            Column(index: index, bucket: bucket, label: Self.axisLabel(bucket.weekStart, calendar: calendar))
-        }
-    }
-
-    private var total: Int { weeks.reduce(0) { $0 + $1.tasks + $1.events } }
-    private var maxTotal: Int { weeks.map { $0.tasks + $0.events }.max() ?? 0 }
-    private var ticks: [Int] { ChartAxis.integerTicks(maxValue: maxTotal) }
-
-    var body: some View {
-        ChartCard("Anstehend", subtitle: "Termine pro Woche, inklusive Wiederholungen") {
-            if total == 0 {
-                emptyText("In den nächsten \(StatisticsSnapshot.weekCount) Wochen steht nichts an.")
-            } else {
-                HStack(spacing: 16) {
-                    ChartLegendItem(color: ChartPalette.series1, label: "Aufgaben")
-                    ChartLegendItem(color: ChartPalette.series2, label: "Ereignisse")
-                }
-                readout
-                chart
-                    .frame(height: 190)
-                if overdueCount > 0 {
-                    Label(
-                        overdueCount == 1
-                            ? "1 überfällige Aufgabe ist nicht enthalten."
-                            : "\(overdueCount) überfällige Aufgaben sind nicht enthalten.",
-                        systemImage: "exclamationmark.triangle.fill"
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                }
-                TableDisclosure(isExpanded: $showsTable) {
-                    Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
-                        GridRow {
-                            Text("Woche")
-                            Text("Aufgaben").gridColumnAlignment(.trailing)
-                            Text("Ereignisse").gridColumnAlignment(.trailing)
-                        }
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        ForEach(columns) { column in
-                            GridRow {
-                                Text(weekTitle(column))
-                                Text("\(column.bucket.tasks)").monospacedDigit()
-                                Text("\(column.bucket.events)").monospacedDigit()
-                            }
-                            .font(.subheadline)
-                        }
-                    }
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    private var readout: some View {
-        let selected = columns.first { $0.label == selectedLabel }
-        return VStack(alignment: .leading, spacing: 2) {
-            if let selected {
-                Text(weekTitle(selected))
-                    .font(.subheadline.weight(.semibold))
-                Text("\(countText(selected.bucket.tasks, one: "Aufgabe", many: "Aufgaben")) · \(countText(selected.bucket.events, one: "Ereignis", many: "Ereignisse"))")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            } else {
-                Text(total == 1 ? "1 Termin in \(StatisticsSnapshot.weekCount) Wochen" : "\(total) Termine in \(StatisticsSnapshot.weekCount) Wochen")
-                    .font(.subheadline.weight(.semibold))
-                Text("Tippe auf eine Woche für Details.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(nil, value: selectedLabel)
-    }
-
-    private var chart: some View {
-        Chart {
-            ForEach(columns) { column in
-                marks(for: column)
-            }
-            RuleMark(y: .value("Null", 0))
-                .foregroundStyle(ChartPalette.baseline)
-                .lineStyle(StrokeStyle(lineWidth: 1))
-        }
-        .chartXScale(domain: columns.map(\.label))
-        .chartYScale(domain: 0...(ticks.last ?? 1))
-        .chartYAxis {
-            AxisMarks(position: .leading, values: ticks) { _ in
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 1))
-                    .foregroundStyle(ChartPalette.grid)
-                AxisValueLabel()
-            }
-        }
-        .chartXAxis {
-            // Jede zweite Woche beschriften, damit nichts überlappt.
-            AxisMarks(values: columns.filter { $0.index.isMultiple(of: 2) }.map(\.label)) { _ in
-                AxisValueLabel()
-            }
-        }
-        .chartXSelection(value: $selectedLabel)
-        .sensoryFeedback(.selection, trigger: selectedLabel)
-    }
-
-    @ChartContentBuilder
-    private func marks(for column: Column) -> some ChartContent {
-        let tasks = column.bucket.tasks
-        let events = column.bucket.events
-        let isDimmed = selectedLabel != nil && selectedLabel != column.label
-        if tasks > 0 {
-            BarMark(
-                x: .value("Woche", column.label),
-                yStart: .value("Von", 0),
-                yEnd: .value("Bis", tasks),
-                width: .fixed(18)
-            )
-            .foregroundStyle(ChartPalette.series1)
-            .clipShape(BarSegmentShape(roundedTop: events == 0, gapTop: events > 0 ? 1 : 0, gapBottom: 0))
-            .opacity(isDimmed ? 0.35 : 1)
-            .accessibilityLabel(weekTitle(column))
-            .accessibilityValue(countText(tasks, one: "Aufgabe", many: "Aufgaben"))
-        }
-        if events > 0 {
-            BarMark(
-                x: .value("Woche", column.label),
-                yStart: .value("Von", tasks),
-                yEnd: .value("Bis", tasks + events),
-                width: .fixed(18)
-            )
-            .foregroundStyle(ChartPalette.series2)
-            .clipShape(BarSegmentShape(roundedTop: true, gapTop: 0, gapBottom: tasks > 0 ? 1 : 0))
-            .opacity(isDimmed ? 0.35 : 1)
-            .accessibilityLabel(weekTitle(column))
-            .accessibilityValue(countText(events, one: "Ereignis", many: "Ereignisse"))
-        }
-    }
-
-    private func weekTitle(_ column: Column) -> String {
-        switch column.index {
-        case 0: return "Diese Woche (ab heute)"
-        case 1: return "Nächste Woche"
-        default: return "Woche ab \(AppFormat.dates.short(column.bucket.weekStart))"
-        }
-    }
-
-    /// „7.12.“
-    static func axisLabel(_ date: Date, calendar: Calendar) -> String {
-        let parts = calendar.dateComponents([.day, .month], from: date)
-        return "\(parts.day ?? 0).\(parts.month ?? 0)."
-    }
-}
-
-// MARK: - Erledigungen pro Monat
-
-private struct CompletionsCard: View {
-    let months: [MonthBucket]
-    let calendar: Calendar
-
-    @State private var selectedLabel: String?
-    @State private var showsTable = false
-
-    private struct Column: Identifiable {
-        let bucket: MonthBucket
-        let label: String
-        let title: String
-        var id: String { label }
-    }
-
-    private var columns: [Column] {
-        let short = Date.FormatStyle(locale: AppFormat.locale, calendar: calendar).month(.abbreviated)
-        return months.map { bucket in
-            Column(bucket: bucket, label: bucket.monthStart.formatted(short), title: AppFormat.monthTitle(bucket.monthStart))
-        }
-    }
-
-    private var total: Int { months.reduce(0) { $0 + $1.onTime + $1.late } }
-    private var lateTotal: Int { months.reduce(0) { $0 + $1.late } }
-    private var ticks: [Int] { ChartAxis.integerTicks(maxValue: months.map { $0.onTime + $0.late }.max() ?? 0) }
-
-    var body: some View {
-        ChartCard("Erledigungen", subtitle: "Pro Monat, pünktlich oder verspätet") {
-            if total == 0 {
-                emptyText("In den letzten \(StatisticsSnapshot.monthCount) Monaten wurde noch nichts erledigt.")
-            } else {
-                HStack(spacing: 16) {
-                    ChartLegendItem(color: ChartPalette.statusGood, label: "Pünktlich", systemImage: "checkmark.circle.fill")
-                    ChartLegendItem(color: ChartPalette.statusWarning, label: "Verspätet", systemImage: "clock.badge.exclamationmark.fill")
-                }
-                readout
-                chart
-                    .frame(height: 190)
-                TableDisclosure(isExpanded: $showsTable) {
-                    Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
-                        GridRow {
-                            Text("Monat")
-                            Text("Pünktlich").gridColumnAlignment(.trailing)
-                            Text("Verspätet").gridColumnAlignment(.trailing)
-                        }
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        ForEach(columns) { column in
-                            GridRow {
-                                Text(column.title)
-                                Text("\(column.bucket.onTime)").monospacedDigit()
-                                Text("\(column.bucket.late)").monospacedDigit()
-                            }
-                            .font(.subheadline)
-                        }
-                    }
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    private var readout: some View {
-        let selected = columns.first { $0.label == selectedLabel }
-        return VStack(alignment: .leading, spacing: 2) {
-            if let selected {
-                Text(selected.title)
-                    .font(.subheadline.weight(.semibold))
-                Text("\(selected.bucket.onTime) pünktlich · \(selected.bucket.late) verspätet")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            } else {
-                Text(total == 1 ? "1 Erledigung" : "\(total) Erledigungen")
-                    .font(.subheadline.weight(.semibold))
-                Text(lateTotal == 0 ? "Alle pünktlich" : "davon \(lateTotal) verspätet")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var chart: some View {
-        Chart {
-            ForEach(columns) { column in
-                marks(for: column)
-            }
-            RuleMark(y: .value("Null", 0))
-                .foregroundStyle(ChartPalette.baseline)
-                .lineStyle(StrokeStyle(lineWidth: 1))
-        }
-        .chartXScale(domain: columns.map(\.label))
-        .chartYScale(domain: 0...(ticks.last ?? 1))
-        .chartYAxis {
-            AxisMarks(position: .leading, values: ticks) { _ in
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 1))
-                    .foregroundStyle(ChartPalette.grid)
-                AxisValueLabel()
-            }
-        }
-        .chartXAxis {
-            AxisMarks(values: columns.map(\.label)) { _ in
-                AxisValueLabel()
-            }
-        }
-        .chartXSelection(value: $selectedLabel)
-        .sensoryFeedback(.selection, trigger: selectedLabel)
-    }
-
-    @ChartContentBuilder
-    private func marks(for column: Column) -> some ChartContent {
-        let onTime = column.bucket.onTime
-        let late = column.bucket.late
-        let isDimmed = selectedLabel != nil && selectedLabel != column.label
-        if onTime > 0 {
-            BarMark(
-                x: .value("Monat", column.label),
-                yStart: .value("Von", 0),
-                yEnd: .value("Bis", onTime),
-                width: .fixed(22)
-            )
-            .foregroundStyle(ChartPalette.statusGood)
-            .clipShape(BarSegmentShape(roundedTop: late == 0, gapTop: late > 0 ? 1 : 0, gapBottom: 0))
-            .opacity(isDimmed ? 0.35 : 1)
-            .accessibilityLabel(column.title)
-            .accessibilityValue("\(onTime) pünktlich")
-        }
-        if late > 0 {
-            BarMark(
-                x: .value("Monat", column.label),
-                yStart: .value("Von", onTime),
-                yEnd: .value("Bis", onTime + late),
-                width: .fixed(22)
-            )
-            .foregroundStyle(ChartPalette.statusWarning)
-            .clipShape(BarSegmentShape(roundedTop: true, gapTop: 0, gapBottom: onTime > 0 ? 1 : 0))
-            .opacity(isDimmed ? 0.35 : 1)
-            .accessibilityLabel(column.title)
-            .accessibilityValue("\(late) verspätet")
-        }
-    }
-}
-
-// MARK: - Kategorien
-
-private struct CategoryCard: View {
-    let shares: [CategoryShare]
-    let categories: [ItemCategory]
-
-    private struct Row: Identifiable {
-        let id: String
-        let name: String
-        let symbol: String
-        let colorHex: String
-        let count: Int
-    }
-
-    private static let visibleCount = 6
-
-    private var rows: [Row] {
-        let byID = Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        var result: [Row] = shares.prefix(Self.visibleCount).map { share in
-            if let id = share.categoryID, let category = byID[id] {
-                return Row(id: share.id, name: category.name, symbol: category.symbolName, colorHex: category.colorHex, count: share.count)
-            }
-            return Row(id: share.id, name: "Ohne Kategorie", symbol: "tray", colorHex: "#8E8E93", count: share.count)
-        }
-        let rest = shares.dropFirst(Self.visibleCount)
-        if !rest.isEmpty {
-            let restCount = rest.reduce(0) { $0 + $1.count }
-            let name = rest.count == 1 ? "1 weitere Kategorie" : "\(rest.count) weitere Kategorien"
-            result.append(Row(id: "rest", name: name, symbol: "ellipsis.circle", colorHex: "#8E8E93", count: restCount))
-        }
-        return result
-    }
-
-    var body: some View {
-        ChartCard("Nach Kategorie", subtitle: "Offene Aufgaben und kommende Ereignisse") {
-            let visibleRows = rows
-            if visibleRows.isEmpty {
-                emptyText("Keine offenen Einträge.")
-            } else {
-                let maxCount = max(1, visibleRows.map(\.count).max() ?? 1)
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(visibleRows) { row in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Label {
-                                Text(row.name)
-                                    .lineLimit(1)
-                            } icon: {
-                                Image(systemName: row.symbol)
-                                    .foregroundStyle(Color(hex: row.colorHex))
-                            }
-                            .font(.subheadline)
-                            HorizontalValueBar(fraction: Double(row.count) / Double(maxCount), value: row.count)
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(row.name)
-                        .accessibilityValue(row.count == 1 ? "1 Eintrag" : "\(row.count) Einträge")
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// Waagerechter Balken mit Wert an der Spitze: eckig an der Grundlinie, 4 pt rund am Datenende.
-private struct HorizontalValueBar: View {
-    let fraction: Double
-    let value: Int
-
-    var body: some View {
-        GeometryReader { proxy in
-            let labelSpace: CGFloat = 36
-            let width = max(4, (proxy.size.width - labelSpace) * min(1, max(0, fraction)))
-            HStack(spacing: 6) {
-                UnevenRoundedRectangle(
-                    cornerRadii: RectangleCornerRadii(topLeading: 0, bottomLeading: 0, bottomTrailing: 4, topTrailing: 4),
-                    style: .continuous
-                )
-                .fill(ChartPalette.series1)
-                .frame(width: width)
-                Text("\(value)")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-            }
-        }
-        .frame(height: 14)
-    }
-}
-
-// MARK: - Oft verspätet
-
-private struct LateItemsCard: View {
-    let late: [LateItem]
-    let items: [CountdownItem]
-
-    var body: some View {
-        ChartCard("Oft verspätet", subtitle: "Aufgaben mit mindestens zwei Erledigungen") {
-            if late.isEmpty {
-                Label("Keine Aufgabe fällt durch Verspätungen auf.", systemImage: "checkmark.circle.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .symbolRenderingMode(.multicolor)
-            } else {
+    private func oftenLate(_ items: [StatsItem]) -> some View {
+        let late = StatisticsEngine.frequentlyLate(items: items, calendar: calendar, limit: 3)
+        if !late.isEmpty {
+            StatsSection(title: L("Oft zu spät", "Often late"), detail: nil) {
                 VStack(spacing: 0) {
-                    ForEach(Array(late.enumerated()), id: \.element.id) { index, entry in
-                        if index > 0 {
-                            Divider().padding(.leading, 44)
-                        }
-                        NavigationLink(value: Route.item(entry.id)) {
-                            row(entry)
+                    ForEach(late) { entry in
+                        Button {
+                            router.open(itemID: entry.id)
+                        } label: {
+                            LateRow(entry: entry)
                         }
                         .buttonStyle(.plain)
+                        if entry.id != late.last?.id {
+                            Rectangle().fill(theme.line).frame(height: 1)
+                        }
                     }
                 }
             }
         }
     }
 
-    private func row(_ entry: LateItem) -> some View {
-        let item = items.first { $0.id == entry.id }
-        return HStack(spacing: 12) {
-            ItemIcon(symbol: item?.symbolName ?? "checklist", colorHex: item?.displayColorHex ?? ColorPalette.brandHex, size: 32)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title)
-                    .font(.body)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                HStack(spacing: 4) {
-                    Image(systemName: "clock.badge.exclamationmark.fill")
-                        .foregroundStyle(ChartPalette.statusWarning)
-                    Text("\(entry.lateCount) von \(entry.totalCount) verspätet · Ø \(NumberText.days(entry.averageDelayDays))")
-                        .foregroundStyle(.secondary)
-                }
-                .font(.caption)
+    private var statsItems: [StatsItem] {
+        let workspace = Workspace(rawValue: workspaceRaw) ?? .personal
+        return allItems
+            .filter { !workspacesEnabled || workspace.contains($0.workspaceRaw) }
+            .map { item in
+                StatsItem(
+                    id: item.id, title: item.title, categoryID: item.category?.id, schedule: item.schedule,
+                    completions: (item.completions ?? []).map {
+                        StatsCompletion(completedAt: $0.completedAt, dueDate: $0.dueDate, wasSkipped: $0.wasSkipped, hadDueDate: $0.hadDueDate)
+                    }
+                )
             }
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.tertiary)
-        }
-        .padding(.vertical, 8)
-        .contentShape(Rectangle())
     }
 }
 
-// MARK: - Bausteine
+// MARK: - Karten
 
-/// Tabellenansicht zu jedem Diagramm (barrierefrei, exakte Werte).
-private struct TableDisclosure<Content: View>: View {
-    @Binding var isExpanded: Bool
+private struct StatsCard<Content: View>: View {
+    @Environment(\.theme) private var theme
     @ViewBuilder let content: Content
 
     var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
-            content
-                .padding(.top, 8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        } label: {
-            Label("Als Tabelle", systemImage: "tablecells")
+        content
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(theme.card, in: RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous))
+    }
+}
+
+private struct StatsSection<Content: View>: View {
+    let title: String
+    let detail: String?
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(spacing: 7) {
+            SectionTitle(title: title, detail: detail)
+                .padding(.horizontal, 4)
+            StatsCard { content }
+        }
+        .padding(.top, 8)
+    }
+}
+
+/// Die wichtigste Zahl: Anteil pünktlich erledigter Aufgaben.
+private struct OnTimeCard: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let stats: PeriodStats
+    let period: StatsPeriod
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+        Group {
+            if layout {
+                VStack(alignment: .leading, spacing: 14) { ring; text }
+            } else {
+                HStack(spacing: 16) { ring; text }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.main, in: RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var ring: some View {
+        ZStack {
+            ProgressRing(progress: stats.rate ?? 0, tint: theme.sand, track: theme.main2, lineWidth: 9)
+                .accessibilityHidden(true)
+            Text(stats.rate.map { "\(Int(($0 * 100).rounded())) %" } ?? "–")
+                .font(.system(size: 21, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(theme.onMain)
+                .contentTransition(.numericText())
+        }
+        .frame(width: 86, height: 86)
+    }
+
+    private var text: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(L("Pünktlich erledigt", "Done on time"))
+                .font(.title3.weight(.bold))
+            Text(sentence)
                 .font(.subheadline)
+                .opacity(0.9)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(theme.onMain)
+    }
+
+    private var sentence: String {
+        guard stats.rated > 0 else {
+            return L("In diesem Zeitraum wurde noch keine Aufgabe mit Termin erledigt.",
+                     "No task with a date has been completed in this period yet.")
+        }
+        var text = L("\(stats.onTime) von \(stats.rated) Aufgaben mit Termin.", "\(stats.onTime) of \(stats.rated) tasks with a date.")
+        if let change = stats.change, change != 0 {
+            text += change > 0
+                ? L(" Das sind \(change) Punkte mehr als im Zeitraum davor.", " That is \(change) points more than in the period before.")
+                : L(" Das sind \(-change) Punkte weniger als im Zeitraum davor.", " That is \(-change) points less than in the period before.")
+        } else if let delay = stats.averageDelayDays {
+            let days = delay.formatted(.number.precision(.fractionLength(0...1)).locale(AppFormat.locale))
+            text += L(" Verspätete brauchten im Schnitt \(days) Tage länger.", " Late ones took \(days) days longer on average.")
+        }
+        return text
+    }
+}
+
+private struct NumberCard: View {
+    @Environment(\.theme) private var theme
+    let value: String
+    let title: String
+
+    var body: some View {
+        StatsCard {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(value)
+                    .font(.title.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(theme.ink)
+                    .contentTransition(.numericText())
+                Text(title)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(theme.ink2)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Balken
+
+/// Erledigungen je Tag, Woche oder Monat; verspätete heben sich ab.
+private struct HistoryBars: View {
+    @Environment(\.theme) private var theme
+    let buckets: [CompletionBucket]
+    let period: StatsPeriod
+    private let height: CGFloat = 96
+
+    var body: some View {
+        let highest = max(1, buckets.map(\.total).max() ?? 1)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .bottom, spacing: period == .year ? 5 : 9) {
+                ForEach(buckets) { bucket in
+                    VStack(spacing: 5) {
+                        Text(bucket.total == 0 ? " " : "\(bucket.total)")
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(theme.ink2)
+                        VStack(spacing: 2) {
+                            if bucket.late > 0 {
+                                bar(bucket.late, highest: highest, color: theme.over.opacity(0.75))
+                            }
+                            if bucket.onTime > 0 {
+                                bar(bucket.onTime, highest: highest, color: theme.accent)
+                            }
+                            if bucket.total == 0 {
+                                Rectangle().fill(theme.line).frame(height: 2)
+                            }
+                        }
+                        .frame(height: height, alignment: .bottom)
+                        Text(label(bucket.start))
+                            .font(.caption2)
+                            .foregroundStyle(theme.ink2)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(accessibilityTitle(bucket.start))
+                    .accessibilityValue(L("\(bucket.onTime) pünktlich, \(bucket.late) verspätet", "\(bucket.onTime) on time, \(bucket.late) late"))
+                }
+            }
+            if buckets.contains(where: { $0.late > 0 }) {
+                HStack(spacing: 16) {
+                    legend(theme.accent, L("Pünktlich", "On time"))
+                    legend(theme.over.opacity(0.75), L("Verspätet", "Late"))
+                }
+            }
+        }
+    }
+
+    private func bar(_ value: Int, highest: Int, color: Color) -> some View {
+        RoundedRectangle(cornerRadius: min(5, theme.controlRadius / 2), style: .continuous)
+            .fill(color)
+            .frame(maxWidth: 30)
+            .frame(height: max(4, height * CGFloat(value) / CGFloat(highest) - 2))
+    }
+
+    private func legend(_ color: Color, _ text: String) -> some View {
+        HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 3, style: .continuous).fill(color).frame(width: 10, height: 10)
+            Text(text).font(.caption).foregroundStyle(theme.ink2)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func label(_ date: Date) -> String {
+        let style = Date.FormatStyle(locale: AppFormat.locale, calendar: AppFormat.calendar)
+        switch period {
+        case .week: return date.formatted(style.weekday(.abbreviated)).replacingOccurrences(of: ".", with: "")
+        case .month: return date.formatted(style.day().month(.defaultDigits))
+        case .year: return date.formatted(style.month(.narrow))
+        }
+    }
+
+    private func accessibilityTitle(_ date: Date) -> String {
+        switch period {
+        case .week: return AppFormat.fullDay(date)
+        case .month: return L("Woche ab \(AppFormat.dates.short(date))", "Week of \(AppFormat.dates.short(date))")
+        case .year: return AppFormat.monthTitle(date)
         }
     }
 }
 
-private func emptyText(_ text: String) -> some View {
-    Text(text)
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 8)
+/// Termine der nächsten Wochen; die laufende Woche ist hervorgehoben.
+private struct UpcomingBars: View {
+    @Environment(\.theme) private var theme
+    let weeks: [WeekBucket]
+    private let height: CGFloat = 84
+
+    var body: some View {
+        let highest = max(1, weeks.map { $0.tasks + $0.events }.max() ?? 1)
+        HStack(alignment: .bottom, spacing: 7) {
+            ForEach(Array(weeks.enumerated()), id: \.element.id) { index, week in
+                let total = week.tasks + week.events
+                VStack(spacing: 5) {
+                    Text("\(total)")
+                        .font(.caption.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(index == 0 ? theme.accent : theme.ink2)
+                    RoundedRectangle(cornerRadius: min(6, theme.controlRadius / 2), style: .continuous)
+                        .fill(index == 0 ? theme.accent : theme.accent.opacity(0.28))
+                        .frame(maxWidth: 28)
+                        .frame(height: max(3, height * CGFloat(total) / CGFloat(highest)))
+                    Text(label(week.weekStart))
+                        .font(.caption2)
+                        .foregroundStyle(index == 0 ? theme.ink : theme.ink2)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(L("Woche ab \(AppFormat.dates.short(week.weekStart))", "Week of \(AppFormat.dates.short(week.weekStart))"))
+                .accessibilityValue(L("\(week.tasks) Aufgaben, \(week.events) Ereignisse", "\(week.tasks) tasks, \(week.events) events"))
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func label(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(locale: AppFormat.locale, calendar: AppFormat.calendar).day().month(.defaultDigits))
+    }
 }
 
-private func countText(_ count: Int, one: String, many: String) -> String {
-    count == 1 ? "1 \(one)" : "\(count) \(many)"
+private struct ShareBar: View {
+    @Environment(\.theme) private var theme
+    let name: String
+    let value: Int
+    let fraction: Double
+    let color: Color
+
+    var body: some View {
+        VStack(spacing: 5) {
+            HStack {
+                Text(name)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(theme.ink)
+                    .lineLimit(1)
+                Spacer()
+                Text("\(value)")
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(theme.ink2)
+            }
+            GeometryReader { proxy in
+                Capsule().fill(theme.fill)
+                Capsule().fill(color).frame(width: max(8, proxy.size.width * fraction))
+            }
+            .frame(height: 8)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct LateRow: View {
+    @Environment(\.theme) private var theme
+    let entry: LateItem
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.title)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(theme.ink)
+                    .lineLimit(1)
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(theme.ink2)
+            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(theme.ink2)
+                .accessibilityHidden(true)
+        }
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+    }
+
+    private var detail: String {
+        let days = Int(entry.averageDelayDays.rounded())
+        return L("\(entry.lateCount) von \(entry.totalCount)-mal, im Schnitt \(AppText.days(max(1, days)))",
+                 "\(entry.lateCount) of \(entry.totalCount) times, \(AppText.days(max(1, days))) on average")
+    }
 }

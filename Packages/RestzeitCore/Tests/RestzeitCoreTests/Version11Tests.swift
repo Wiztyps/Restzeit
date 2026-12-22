@@ -1,0 +1,290 @@
+import XCTest
+@testable import RestzeitCore
+
+/// Neues aus Version 1.1: Einträge ohne Termin, Zusatzfelder, Übersicht, Belohnungen, Sprache, Posteingang.
+final class Version11Tests: XCTestCase {
+    typealias T = TestSupport
+    let cal = TestSupport.calendar
+    let now = TestSupport.date(2026, 12, 22, 10)
+
+    override func tearDown() {
+        L10n.language = .de
+        super.tearDown()
+    }
+
+    // MARK: Ohne Termin
+
+    func testTaskWithoutDate() {
+        let task = ItemSchedule.unscheduled(createdAt: now)
+        XCTAssertEqual(task.state(now: now, calendar: cal), .unscheduled)
+        XCTAssertTrue(task.isActive(now: now, calendar: cal))
+        XCTAssertEqual(Countdown.phrase(for: task, now: now, calendar: cal), "Ohne Termin")
+        XCTAssertEqual(Countdown.badge(for: task, now: now, calendar: cal), CountdownBadgeText(value: "–", unit: ""))
+        XCTAssertNil(task.progress(now: now, calendar: cal))
+        XCTAssertNil(Countdown.breakdown(for: task, now: now, calendar: cal))
+        XCTAssertTrue(task.upcomingDates(count: 3, now: now, calendar: cal).isEmpty)
+        let month = DateInterval(start: T.date(2026, 12, 1, 0), end: T.date(2026, 12, 31, 23))
+        XCTAssertTrue(task.occurrences(in: month, now: now, calendar: cal).isEmpty)
+
+        let outcome = task.completing(at: now, calendar: cal)
+        XCTAssertTrue(outcome.updated.isCompleted)
+        XCTAssertEqual(outcome.daysLate, 0)
+        XCTAssertEqual(outcome.dueDateAtCompletion, now)
+
+        let dated = task.postponed(to: T.date(2026, 12, 24, 8), calendar: cal)
+        XCTAssertEqual(dated.state(now: now, calendar: cal), .upcoming, "bekommt durch Verschieben einen Termin")
+        XCTAssertEqual(ItemSchedule(kind: .task, dueDate: now, rule: RepeatRule(mode: .fixed), hasDueDate: false).rule, .once)
+    }
+
+    func testReminderPlannerSkipsEntriesWithoutDate() {
+        let item = ReminderInputItem(id: UUID(), title: "Lampe aussuchen", schedule: .unscheduled(createdAt: now), offsetsMinutes: [0, 1440])
+        let settings = ReminderSettings(overdueNudges: true, dailySummary: true)
+        XCTAssertTrue(ReminderPlanner.plan(items: [item], settings: settings, now: now, calendar: cal).isEmpty)
+    }
+
+    func testStatisticsCountEntriesWithoutDateButDoNotRateThem() {
+        let open = StatsItem(id: UUID(), title: "A", categoryID: nil, schedule: .unscheduled(createdAt: now), completions: [])
+        let done = StatsItem(id: UUID(), title: "B", categoryID: nil, schedule: .unscheduled(createdAt: now), completions: [
+            StatsCompletion(completedAt: now, dueDate: now, hadDueDate: false),
+            StatsCompletion(completedAt: now, dueDate: T.date(2026, 12, 20))
+        ])
+        let summary = StatisticsEngine.summary(items: [open, done], now: now, calendar: cal)
+        XCTAssertEqual(summary.openTasks, 2)
+        XCTAssertEqual(summary.unscheduledTasks, 2)
+        XCTAssertEqual(summary.completedLast30Days, 2)
+        XCTAssertEqual(summary.ratedCompletions, 1)
+        XCTAssertEqual(summary.onTimeRate, 0)
+    }
+
+    func testOldScheduleDataStillLoads() throws {
+        var data = try JSONEncoder().encode(ItemSchedule(kind: .task, dueDate: now))
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        object.removeValue(forKey: "hasDueDate")
+        data = try JSONSerialization.data(withJSONObject: object)
+        XCTAssertTrue(try JSONDecoder().decode(ItemSchedule.self, from: data).hasDueDate)
+    }
+
+    // MARK: Zusatzfelder & Sicherung
+
+    func testChecklistStorage() {
+        let entries = [ChecklistEntry(text: "Zelt"), ChecklistEntry(text: "Kocher\n+ Gas", isDone: true), ChecklistEntry(text: "  ")]
+        let raw = Checklist.encode(entries)
+        XCTAssertEqual(raw, "[ ] Zelt\n[x] Kocher + Gas")
+        XCTAssertEqual(Checklist.decode(raw), [ChecklistEntry(text: "Zelt"), ChecklistEntry(text: "Kocher + Gas", isDone: true)])
+        XCTAssertEqual(Checklist.reset(raw), "[ ] Zelt\n[ ] Kocher + Gas")
+        XCTAssertEqual(Checklist.decode("ohne Kästchen").first?.isDone, false)
+    }
+
+    func testBackupKeepsNewFieldsAndReadsVersion1() throws {
+        let details = EntryDetails(location: "Musterweg 3", link: "https://example.com", contact: "030 1234567", priority: .high,
+                                   durationMinutes: 90, checklist: "[ ] A", space: "work", points: 25)
+        let item = ItemRecord(id: UUID(), title: "Übergabe", notes: "", schedule: .unscheduled(createdAt: now), isPinned: false, symbolName: "key.fill",
+                              colorHex: nil, reminderOffsets: [], categoryID: nil, updatedAt: now, sourceIdentifier: nil, sourceName: nil,
+                              completions: [], details: details)
+        let archive = BackupArchive(
+            exportedAt: now, appVersion: "1.1 (2)",
+            categories: [CategoryRecord(id: UUID(), name: "Büro", colorHex: "#1C5D69", symbolName: "briefcase.fill", sortOrder: 0, space: "work")],
+            items: [item],
+            rewards: [RewardRecord(name: "Kinoabend", cost: 150, symbolName: "film", createdAt: now)],
+            points: [PointRecord(date: now, amount: 15, title: "Übergabe", kind: .task)]
+        )
+        XCTAssertEqual(try BackupArchive.decode(from: archive.encoded()), archive)
+
+        let version1 = """
+        {"formatVersion":1,"items":[{"title":"Alt","dueDate":"2026-12-24T12:00:00Z","kind":"task"}],"categories":[{"name":"Auto"}]}
+        """
+        let decoded = try BackupArchive.decode(from: Data(version1.utf8))
+        XCTAssertTrue(decoded.items[0].hasDueDate)
+        XCTAssertTrue(decoded.items[0].details.isEmpty)
+        XCTAssertEqual(decoded.categories[0].space, "")
+        XCTAssertTrue(decoded.rewards.isEmpty)
+    }
+
+    func testWorkspaces() {
+        XCTAssertTrue(Workspace.personal.contains(""))
+        XCTAssertFalse(Workspace.work.contains(""))
+        XCTAssertTrue(Workspace.work.contains("work"))
+        XCTAssertTrue(Workspace.work.contains("both"))
+        XCTAssertTrue(Workspace.personal.contains("both"))
+    }
+
+    func testPriorityMapping() {
+        XCTAssertEqual(ItemPriority(eventKitValue: 1), .high)
+        XCTAssertEqual(ItemPriority(eventKitValue: 5), .medium)
+        XCTAssertEqual(ItemPriority(eventKitValue: 9), .low)
+        XCTAssertEqual(ItemPriority(eventKitValue: 0), .none)
+        for priority in ItemPriority.allCases { XCTAssertEqual(ItemPriority(eventKitValue: priority.eventKitValue), priority) }
+    }
+
+    // MARK: Übersicht
+
+    private func entry(_ title: String, _ schedule: ItemSchedule, pinned: Bool = false) -> OverviewEntry {
+        OverviewEntry(id: UUID(), title: title, schedule: schedule, isPinned: pinned)
+    }
+
+    func testOverviewKeepsFreshEntriesOnTop() {
+        let late = entry("Filter", ItemSchedule(kind: .task, dueDate: T.date(2026, 12, 19)))
+        let soon = entry("Konzert", ItemSchedule(kind: .event, dueDate: T.date(2026, 12, 31)))
+        let far = entry("Urlaub", ItemSchedule(kind: .event, dueDate: T.date(2027, 6, 1)))
+        let idea = entry("Lampe", .unscheduled(createdAt: now))
+        let pinned = entry("Steuer", ItemSchedule(kind: .task, dueDate: T.date(2027, 7, 31)), pinned: true)
+        let all = [far, idea, late, soon, pinned]
+
+        let calm = OverviewPlanner.groups(all, now: now, calendar: cal, showCompleted: false)
+        XCTAssertEqual(calm.map(\.kind), [.pinned, .overdue, .month, .later, .unscheduled])
+        let fresh = OverviewPlanner.groups(all, fresh: [far.id, idea.id], now: now, calendar: cal, showCompleted: false)
+        XCTAssertEqual(fresh.map(\.kind), [.fresh, .pinned, .overdue, .month])
+        XCTAssertEqual(fresh[0].ids, [idea.id, far.id], "zuletzt Angelegtes zuerst")
+
+        XCTAssertEqual(OverviewPlanner.flat(all, now: now, calendar: cal, showCompleted: false),
+                       [late.id, soon.id, far.id, pinned.id, idea.id])
+        XCTAssertEqual(OverviewPlanner.flat(all, fresh: [far.id], now: now, calendar: cal, showCompleted: false).first, far.id)
+    }
+
+    func testOverviewCompletedAndCounts() {
+        var doneSchedule = ItemSchedule(kind: .task, dueDate: T.date(2026, 12, 1), isCompleted: true, completedAt: now)
+        let done = entry("Erledigt", doneSchedule)
+        doneSchedule.completedAt = T.date(2026, 12, 2)
+        let older = entry("Älter", doneSchedule)
+        let today = entry("Heute", ItemSchedule(kind: .task, dueDate: T.date(2026, 12, 22)))
+        let past = entry("Vorbei", ItemSchedule(kind: .event, dueDate: T.date(2026, 12, 1)))
+        let all = [older, past, today, done, entry("Idee", .unscheduled(createdAt: now))]
+        XCTAssertEqual(OverviewPlanner.flat(all, now: now, calendar: cal, showCompleted: true).suffix(2), [done.id, older.id])
+        XCTAssertFalse(OverviewPlanner.flat(all, now: now, calendar: cal, showCompleted: false).contains(done.id))
+        let counts = OverviewPlanner.counts(all, now: now, calendar: cal)
+        XCTAssertEqual(counts.today, 1)
+        XCTAssertEqual(counts.unscheduled, 1)
+        XCTAssertEqual(counts.active, 2)
+        XCTAssertEqual(counts.completed, 2)
+    }
+
+    func testRemainingShare() {
+        func share(_ day: Int, month: Int = 12) -> Double {
+            Countdown.remainingShare(for: ItemSchedule(kind: .task, dueDate: T.date(2026, month, day)), now: now, calendar: cal)
+        }
+        XCTAssertEqual(share(31), 0.3, accuracy: 0.001)
+        XCTAssertEqual(share(22), 0)
+        XCTAssertEqual(share(19), 0)
+        XCTAssertEqual(Countdown.remainingShare(for: ItemSchedule(kind: .event, dueDate: T.date(2027, 6, 1)), now: now, calendar: cal), 1)
+    }
+
+    // MARK: Belohnungen
+
+    func testPointsAndStreaks() {
+        let rules = RewardRules(basePoints: 10, onTimeBonus: 5, streakLength: 3, streakBonus: 30)
+        XCTAssertEqual(RewardEngine.points(rules: rules, itemPoints: 0, daysLate: 0), 15)
+        XCTAssertEqual(RewardEngine.points(rules: rules, itemPoints: 0, daysLate: 2), 10)
+        XCTAssertEqual(RewardEngine.points(rules: rules, itemPoints: 40, daysLate: 0), 45)
+
+        let days = [20, 21].map { T.date(2026, 12, $0, 18) }
+        XCTAssertEqual(RewardEngine.streak(completions: days, now: now, calendar: cal), 2, "gestern zählt noch")
+        XCTAssertTrue(RewardEngine.earnsStreakBonus(rules: rules, earlierCompletions: days, completedAt: now, calendar: cal))
+        XCTAssertFalse(RewardEngine.earnsStreakBonus(rules: rules, earlierCompletions: days + [T.date(2026, 12, 22, 8)], completedAt: now, calendar: cal))
+        XCTAssertEqual(RewardEngine.streak(completions: [T.date(2026, 12, 18)], now: now, calendar: cal), 0)
+
+        XCTAssertEqual(RewardEngine.nextGoal(costs: [50, 100, 150, 400], balance: 120), 150)
+        XCTAssertEqual(RewardEngine.nextGoal(costs: [50, 100], balance: 120), 100)
+        XCTAssertNil(RewardEngine.nextGoal(costs: [], balance: 5))
+        XCTAssertEqual(RewardRules.decode(rules.encoded), rules)
+        XCTAssertEqual(RewardRules.decode(""), RewardRules())
+    }
+
+    // MARK: Sprache
+
+    func testEnglishTexts() {
+        L10n.language = .en
+        let task = ItemSchedule(kind: .task, dueDate: T.date(2026, 12, 31))
+        XCTAssertEqual(Countdown.phrase(for: task, now: now, calendar: cal), "In 9 days")
+        XCTAssertEqual(Countdown.phrase(for: ItemSchedule(kind: .task, dueDate: T.date(2026, 12, 19)), now: now, calendar: cal), "3 days overdue")
+        XCTAssertEqual(Countdown.phrase(for: ItemSchedule(kind: .task, dueDate: T.date(2028, 1, 26)), now: now, calendar: cal, style: .detailed),
+                       "In 1 year, 1 month and 4 days")
+        XCTAssertEqual(AppText.ruleDescription(RepeatRule(mode: .afterCompletion, interval: 6, unit: .week)), "6 weeks after completion")
+        XCTAssertEqual(AppText.weeksAndDays(totalDays: 65), "9 weeks and 2 days")
+        XCTAssertEqual(OverviewSectionKind.fresh.title, "Just added")
+    }
+
+    func testLanguageChoice() {
+        XCTAssertEqual(AppLanguage.best(for: ["en-GB", "de-DE"]), .en)
+        XCTAssertEqual(AppLanguage.best(for: ["fr-FR", "de-DE"]), .de)
+        XCTAssertEqual(AppLanguage.best(for: ["fr-FR"]), .de)
+    }
+
+    // MARK: Posteingang & Widget
+
+    func testInboxShowsUpInWidgets() throws {
+        let parsed = SmartParser.quick("Morgen 9 Uhr Paket abholen", now: now, calendar: cal)
+        let inbox = InboxEntry(createdAt: now, parsed: parsed)
+        XCTAssertEqual(InboxEntry.decode(try InboxEntry.encode([inbox])), [inbox])
+        let snapshot = WidgetSnapshot.empty.adding([inbox])
+        XCTAssertEqual(snapshot.items.map(\.title), ["Paket abholen"])
+        XCTAssertEqual(snapshot.adding([inbox]).items.count, 1, "nicht doppelt")
+    }
+
+    func testRunningTime() throws {
+        let due = T.date(2026, 12, 31, 20)
+        let split = try XCTUnwrap(RunningTimePlanner.split(now: now, due: due))
+        XCTAssertEqual(split.days, 9)
+        XCTAssertEqual(split.dayEnd, T.date(2026, 12, 22, 20))
+        XCTAssertNil(RunningTimePlanner.split(now: due, due: now))
+
+        let dates = RunningTimePlanner.refreshDates(now: now, due: due, days: 2, stepHours: 6)
+        XCTAssertEqual(dates.first, now)
+        XCTAssertEqual(dates, dates.sorted())
+        let change = T.date(2026, 12, 22, 20).addingTimeInterval(1)
+        XCTAssertTrue(dates.contains(change))
+        XCTAssertEqual(RunningTimePlanner.split(now: change, due: due)?.days, 8)
+        XCTAssertTrue(dates.allSatisfy { $0 <= now.addingTimeInterval(2 * 86_400 + 1) })
+        // Kurz vor dem Termin endet die Zeitachse mit ihm.
+        let soon = now.addingTimeInterval(3 * 3600)
+        XCTAssertEqual(RunningTimePlanner.refreshDates(now: now, due: soon).last, soon.addingTimeInterval(1))
+        XCTAssertEqual(RunningTimePlanner.refreshDates(now: now, due: now), [now])
+    }
+
+    func testRunningTimeTarget() {
+        let day = T.date(2027, 1, 3, 12)
+        let event = ItemSchedule(kind: .event, dueDate: day)
+        let task = ItemSchedule(kind: .task, dueDate: day)
+        let timed = ItemSchedule(kind: .event, dueDate: T.date(2027, 1, 3, 18, 20), isAllDay: false)
+        XCTAssertEqual(RunningTimePlanner.target(for: event, now: now, calendar: T.calendar), T.date(2027, 1, 3, 0))
+        XCTAssertEqual(RunningTimePlanner.target(for: task, now: now, calendar: T.calendar), T.date(2027, 1, 4, 0))
+        XCTAssertEqual(RunningTimePlanner.target(for: timed, now: now, calendar: T.calendar), T.date(2027, 1, 3, 18, 20))
+        XCTAssertNil(RunningTimePlanner.target(for: .unscheduled(), now: now, calendar: T.calendar))
+    }
+
+    func testRunningTimeDefaultItem() {
+        func item(_ title: String, _ schedule: ItemSchedule, pinned: Bool = false) -> WidgetItem {
+            WidgetItem(id: UUID(), title: title, symbolName: "star", colorHex: "#5042CE", categoryID: nil, isPinned: pinned, schedule: schedule)
+        }
+        let overdue = item("Überfällig", ItemSchedule(kind: .task, dueDate: T.date(2026, 12, 1, 12)), pinned: true)
+        let open = item("Ohne Termin", .unscheduled(createdAt: now), pinned: true)
+        let next = item("Nächster", ItemSchedule(kind: .event, dueDate: T.date(2026, 12, 24, 12)))
+        let pinned = item("Urlaub", ItemSchedule(kind: .event, dueDate: T.date(2027, 1, 3, 12)), pinned: true)
+        func snapshot(_ items: [WidgetItem]) -> WidgetSnapshot {
+            WidgetSnapshot(generatedAt: now, countdownStyle: .days, items: items, categories: [])
+        }
+        XCTAssertEqual(RunningTimePlanner.defaultItem(in: snapshot([overdue, open, next, pinned]), now: now, calendar: T.calendar)?.title, "Urlaub")
+        XCTAssertEqual(RunningTimePlanner.defaultItem(in: snapshot([overdue, open, next]), now: now, calendar: T.calendar)?.title, "Nächster")
+        XCTAssertNil(RunningTimePlanner.defaultItem(in: snapshot([overdue, open]), now: now, calendar: T.calendar))
+    }
+
+    func testWidgetGroupsFitTheirHeight() {
+        func item(_ day: Int?, _ kind: ItemKind = .task) -> WidgetItem {
+            let schedule = day.map { ItemSchedule(kind: kind, dueDate: T.calendar.date(byAdding: .day, value: $0, to: now)!) } ?? .unscheduled(createdAt: now)
+            return WidgetItem(id: UUID(), title: "\(day ?? 0)", symbolName: "star", colorHex: "#5042CE", categoryID: nil, isPinned: false, schedule: schedule)
+        }
+        let items = [item(-3), item(0), item(0), item(2), item(7), item(8), item(30), item(nil)]
+        let groups = WidgetListPlanner.groups(items, now: now, calendar: T.calendar)
+        XCTAssertEqual(groups.map(\.kind), [.overdue, .today, .week, .later, .unscheduled])
+        XCTAssertEqual(groups.map(\.items.count), [1, 2, 2, 2, 1])
+        XCTAssertEqual(WidgetListPlanner.groups([item(-3, .event)], now: now, calendar: T.calendar), [])
+
+        // Alles passt: 5 × 24 + 8 × 25 = 320
+        XCTAssertEqual(WidgetListPlanner.fitting(groups, height: 320, header: 24, row: 25), groups)
+        // Weniger Platz: Die letzte Gruppe wird gekürzt, keine Überschrift ohne Zeile.
+        let short = WidgetListPlanner.fitting(groups, height: 200, header: 24, row: 25)
+        XCTAssertEqual(short.map(\.items.count), [1, 2, 2])
+        let shorter = WidgetListPlanner.fitting(groups, height: 180, header: 24, row: 25)
+        XCTAssertEqual(shorter.map(\.items.count), [1, 2, 1])
+        XCTAssertEqual(WidgetListPlanner.fitting(groups, height: 40, header: 24, row: 25), [])
+    }
+}

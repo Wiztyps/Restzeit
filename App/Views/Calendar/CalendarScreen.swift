@@ -16,113 +16,103 @@ struct DayCompletion: Identifiable {
     var id: UUID { record.id }
 }
 
-private struct NewItemRequest: Identifiable {
-    let id = UUID()
-    let date: Date
-}
-
 struct CalendarScreen: View {
-    @Environment(\.modelContext) private var context
+    @Environment(\.theme) private var theme
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(AppRouter.self) private var router
-    @Environment(ToastCenter.self) private var toasts
-    @Query(sort: \CountdownItem.dueDate) private var items: [CountdownItem]
+    @Environment(MirrorService.self) private var mirror
+    @Query(sort: \CountdownItem.dueDate) private var allItems: [CountdownItem]
+
+    @AppStorage(SettingsKey.workspacesEnabled, store: AppGroup.defaults) private var workspacesEnabled = false
+    @AppStorage(SettingsKey.workspace, store: AppGroup.defaults) private var workspaceRaw = Workspace.personal.rawValue
 
     @State private var month: Date = .now
     @State private var selectedDay: Date = AppFormat.calendar.startOfDay(for: .now)
-    @State private var newItemRequest: NewItemRequest?
     @State private var editingItem: CountdownItem?
+    /// Termine aus Kalendern, die nur angezeigt werden (Einstellungen → Kalender und Erinnerungen).
+    @State private var overlay: [OverlayEvent] = []
 
     private var calendar: Calendar { AppFormat.calendar }
+
+    private var items: [CountdownItem] {
+        guard workspacesEnabled else { return allItems }
+        let workspace = Workspace(rawValue: workspaceRaw) ?? .personal
+        return allItems.filter { workspace.contains($0.workspaceRaw) }
+    }
 
     var body: some View {
         @Bindable var router = router
         NavigationStack(path: $router.calendarPath) {
             TimelineView(.everyMinute) { timeline in
-                let now = timeline.date
-                let grid = MonthGrid(month: month, calendar: calendar)
-                let entries = entriesByDay(in: grid.interval, now: now)
-                List {
-                    Section {
-                        monthHeader
-                        MonthGridView(
-                            grid: grid,
-                            selectedDay: $selectedDay,
-                            markers: entries.mapValues { list in list.prefix(3).map { Color(hex: $0.item.displayColorHex) } },
-                            overdueToday: hasOverdue(now: now),
-                            now: now
-                        )
-                        .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 12, trailing: 8))
-                    }
-                    agenda(entries: entries[calendar.startOfDay(for: selectedDay)] ?? [], now: now)
-                }
-                .listStyle(.insetGrouped)
+                content(now: timeline.date)
             }
-            .navigationTitle("Kalender")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Heute") {
-                        withAnimation {
-                            month = .now
-                            selectedDay = calendar.startOfDay(for: .now)
-                        }
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        router.showingImport = true
-                    } label: {
-                        Label("Aus Kalender übernehmen", systemImage: "calendar.badge.plus")
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        newItemRequest = NewItemRequest(date: selectedDay)
-                    } label: {
-                        Label("Neuer Eintrag", systemImage: "plus")
-                    }
-                }
-            }
-            .navigationDestination(for: Route.self) { route in
-                switch route {
-                case .item(let id):
-                    ItemDetailLoader(itemID: id)
-                }
-            }
-            .sheet(item: $newItemRequest) { request in
-                ItemEditorView(item: nil, initialDate: request.date)
-            }
-            .sheet(item: $editingItem) { item in
-                ItemEditorView(item: item)
-            }
+            .navigationTitle(AppFormat.monthTitle(month))
+            .toolbar { toolbarContent }
+            .navigationDestination(for: Route.self) { RouteDestination(route: $0) }
         }
+        .sheet(item: $editingItem) { ItemEditorView(item: $0) }
+        .task(id: overlayKey) { await loadOverlay() }
     }
 
-    // MARK: Monatskopf
+    private func content(now: Date) -> some View {
+        let grid = MonthGrid(month: month, calendar: calendar)
+        let visible = items
+        let entries = entriesByDay(visible, in: grid.interval, now: now)
+        let events = overlayByDay
+        let day = calendar.startOfDay(for: selectedDay)
+        return List {
+            Group {
+                Section {
+                    MonthGridView(
+                        grid: grid,
+                        selectedDay: $selectedDay,
+                        markers: markers(entries: entries, events: events),
+                        overdueToday: visible.contains { $0.state(now: now) == .overdue },
+                        now: now
+                    )
+                    .listRowInsets(EdgeInsets(top: 12, leading: 8, bottom: 8, trailing: 8))
+                    .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { value in
+                        guard abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
+                        changeMonth(by: value.translation.width < 0 ? 1 : -1)
+                    })
+                }
+                agenda(visible, entries: entries[day] ?? [], events: events[day] ?? [], now: now)
+            }
+            .themedRows()
+        }
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(12)
+        .contentMargins(.horizontal, 16, for: .scrollContent)
+        .themedList()
+    }
 
-    private var monthHeader: some View {
-        HStack {
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button(L("Heute", "Today")) {
+                withAnimation {
+                    month = .now
+                    selectedDay = calendar.startOfDay(for: .now)
+                }
+            }
+        }
+        ToolbarItemGroup(placement: .topBarTrailing) {
             Button {
                 changeMonth(by: -1)
             } label: {
-                Image(systemName: "chevron.left")
-                    .frame(width: 36, height: 36)
-                    .contentShape(Rectangle())
+                Label(L("Vorheriger Monat", "Previous month"), systemImage: "chevron.left")
             }
-            .accessibilityLabel("Vorheriger Monat")
-            Spacer()
-            Text(AppFormat.monthTitle(month))
-                .font(.headline)
-            Spacer()
             Button {
                 changeMonth(by: 1)
             } label: {
-                Image(systemName: "chevron.right")
-                    .frame(width: 36, height: 36)
-                    .contentShape(Rectangle())
+                Label(L("Nächster Monat", "Next month"), systemImage: "chevron.right")
             }
-            .accessibilityLabel("Nächster Monat")
+            Button {
+                router.addItem(date: selectedDay)
+            } label: {
+                Label(L("Neuer Eintrag", "New entry"), systemImage: "plus")
+            }
         }
-        .buttonStyle(.borderless)
     }
 
     private func changeMonth(by value: Int) {
@@ -140,70 +130,56 @@ struct CalendarScreen: View {
     // MARK: Tagesliste
 
     @ViewBuilder
-    private func agenda(entries: [DayEntry], now: Date) -> some View {
+    private func agenda(_ visible: [CountdownItem], entries: [DayEntry], events: [OverlayEvent], now: Date) -> some View {
         let isToday = calendar.isDate(selectedDay, inSameDayAs: now)
-        let overdue = isToday ? overdueItems(now: now) : []
-        let completions = completionsOn(selectedDay)
+        let overdue = isToday ? visible.filter { $0.state(now: now) == .overdue } : []
+        let completions = completionsOn(selectedDay, items: visible)
 
         if !overdue.isEmpty {
-            Section("Überfällig") {
-                ForEach(overdue) { item in
-                    entryRow(item: item, date: item.dueDate, now: now)
-                }
+            Section {
+                ForEach(overdue) { entryRow(item: $0, date: $0.dueDate, now: now) }
+            } header: {
+                SectionTitle(title: OverviewSectionKind.overdue.title, detail: "\(overdue.count)", tint: theme.over)
             }
         }
 
         Section {
-            if entries.isEmpty {
-                Text(isToday ? "Heute steht nichts an." : "Keine Termine an diesem Tag.")
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(entries) { entry in
-                    entryRow(item: entry.item, date: entry.date, now: now)
-                }
+            if entries.isEmpty && events.isEmpty {
+                Text(isToday ? L("Heute steht nichts an.", "Nothing today.") : L("Keine Termine an diesem Tag.", "Nothing on this day."))
+                    .foregroundStyle(theme.ink2)
             }
+            ForEach(entries) { entryRow(item: $0.item, date: $0.date, now: now) }
+            ForEach(events) { OverlayRow(event: $0, day: selectedDay) }
         } header: {
-            Text(AppFormat.dates.medium(selectedDay))
-        } footer: {
-            Button {
-                newItemRequest = NewItemRequest(date: selectedDay)
-            } label: {
-                Label("Eintrag an diesem Tag", systemImage: "plus.circle")
-                    .font(.footnote.weight(.medium))
-            }
-            .padding(.top, 4)
+            SectionTitle(title: AppFormat.fullDay(selectedDay), detail: AppText.relativeDays(calendar.dayDistance(from: now, to: selectedDay)))
         }
 
         if !completions.isEmpty {
-            Section("Erledigt an diesem Tag") {
+            Section {
                 ForEach(completions) { completion in
                     NavigationLink(value: Route.item(completion.item.id)) {
                         HStack(spacing: 12) {
-                            ItemIcon(symbol: completion.item.symbolName, colorHex: completion.item.displayColorHex, size: 30)
-                            Text(completion.item.title)
-                            Spacer()
                             Image(systemName: completion.record.wasSkipped ? "forward" : "checkmark.circle.fill")
-                                .foregroundStyle(completion.record.wasSkipped ? Color.secondary : Color.green)
+                                .foregroundStyle(completion.record.wasSkipped ? theme.ink2 : theme.good)
+                                .frame(width: 24)
+                            Text(completion.item.title)
+                                .foregroundStyle(theme.ink)
                         }
                     }
                 }
+            } header: {
+                SectionTitle(title: L("An diesem Tag erledigt", "Done on this day"), detail: "\(completions.count)")
             }
         }
     }
 
     private func entryRow(item: CountdownItem, date: Date, now: Date) -> some View {
-        NavigationLink(value: Route.item(item.id)) {
-            HStack(spacing: 12) {
-                VStack(spacing: 0) {
-                    Text(item.isAllDay ? "ganzt." : AppFormat.dates.time(date))
-                        .font(.caption.weight(.medium))
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
-                .frame(width: 48, alignment: .leading)
-                ItemRow(item: item, now: now, showsCompleteButton: calendar.isDate(date, equalTo: item.dueDate, toGranularity: .minute))
-            }
+        ZStack {
+            NavigationLink(value: Route.item(item.id)) { EmptyView() }
+                .opacity(0)
+            EntryRow(item: item, now: now, canComplete: calendar.isDate(date, equalTo: item.dueDate, toGranularity: .minute))
         }
+        .listRowInsets(EdgeInsets(top: 4, leading: 14, bottom: 4, trailing: 14))
         .contextMenu {
             ItemContextMenu(item: item) { editingItem = item }
         }
@@ -211,12 +187,16 @@ struct CalendarScreen: View {
 
     // MARK: Daten
 
-    private func entriesByDay(in interval: DateInterval, now: Date) -> [Date: [DayEntry]] {
+    private func entriesByDay(_ items: [CountdownItem], in interval: DateInterval, now: Date) -> [Date: [DayEntry]] {
         var result: [Date: [DayEntry]] = [:]
-        for item in items {
-            let dates = item.schedule.occurrences(in: interval, now: now, calendar: calendar, limit: 62)
-            for date in dates {
-                result[calendar.startOfDay(for: date), default: []].append(DayEntry(item: item, date: date))
+        for item in items where item.hasDueDate {
+            for date in item.schedule.occurrences(in: interval, now: now, calendar: calendar, limit: 62) {
+                // Mehrtägiges steht an jedem Tag.
+                let days = item.isAllDay ? max(1, item.durationMinutes / 1440) : 1
+                for offset in 0..<min(days, 62) {
+                    guard let day = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: date)) else { continue }
+                    result[day, default: []].append(DayEntry(item: item, date: date))
+                }
             }
         }
         for key in Array(result.keys) {
@@ -228,15 +208,32 @@ struct CalendarScreen: View {
         return result
     }
 
-    private func overdueItems(now: Date) -> [CountdownItem] {
-        items.filter { $0.state(now: now) == .overdue }
+    private var overlayByDay: [Date: [OverlayEvent]] {
+        var result: [Date: [OverlayEvent]] = [:]
+        for event in overlay {
+            var day = calendar.startOfDay(for: event.start)
+            let last = calendar.startOfDay(for: max(event.start, event.end.addingTimeInterval(-1)))
+            var count = 0
+            while day <= last && count < 62 {
+                result[day, default: []].append(event)
+                guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+                day = next
+                count += 1
+            }
+        }
+        return result
     }
 
-    private func hasOverdue(now: Date) -> Bool {
-        items.contains { $0.state(now: now) == .overdue }
+    private func markers(entries: [Date: [DayEntry]], events: [Date: [OverlayEvent]]) -> [Date: [Color]] {
+        var result = entries.mapValues { list in list.prefix(3).map { Color.list($0.item.displayColorHex) } }
+        for (day, list) in events {
+            let free = 3 - (result[day]?.count ?? 0)
+            if free > 0 { result[day, default: []] += list.prefix(free).map { Color.list($0.colorHex) } }
+        }
+        return result
     }
 
-    private func completionsOn(_ day: Date) -> [DayCompletion] {
+    private func completionsOn(_ day: Date, items: [CountdownItem]) -> [DayCompletion] {
         var result: [DayCompletion] = []
         for item in items {
             for record in item.completions ?? [] where calendar.isDate(record.completedAt, inSameDayAs: day) {
@@ -244,6 +241,70 @@ struct CalendarScreen: View {
             }
         }
         return result.sorted { $0.record.completedAt < $1.record.completedAt }
+    }
+
+    // MARK: Termine aus iOS
+
+    /// Lädt neu, wenn sich Monat, Auswahl der Kalender oder der Stand des Abgleichs ändert.
+    private var overlayKey: String {
+        let start = calendar.dateInterval(of: .month, for: month)?.start ?? month
+        return "\(start.timeIntervalSince1970)|\(mirror.shownCalendarIDs.sorted().joined(separator: ","))|\(scenePhase == .active)|\(mirror.lastSync?.timeIntervalSince1970 ?? 0)"
+    }
+
+    private func loadOverlay() async {
+        let ids = mirror.shownCalendarIDs
+        guard !ids.isEmpty else {
+            overlay = []
+            return
+        }
+        let access = CalendarImportService.shared
+        access.refreshStatus()
+        guard access.hasEventAccess else { return }
+        let interval = MonthGrid(month: month, calendar: calendar).interval
+        let box = MirrorReader.StoreBox(store: access.store)
+        let events = await Task.detached(priority: .userInitiated) {
+            OverlayReader.events(calendarIDs: ids, interval: interval, box: box)
+        }.value
+        if !Task.isCancelled { overlay = events }
+    }
+}
+
+/// Termin aus einem iOS-Kalender, der nur angezeigt wird.
+private struct OverlayRow: View {
+    @Environment(\.theme) private var theme
+    let event: OverlayEvent
+    let day: Date
+
+    var body: some View {
+        HStack(spacing: 12) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .fill(Color.list(event.colorHex))
+                .frame(width: 4, height: 34)
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(event.title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(theme.ink)
+                    .lineLimit(2)
+                Label([event.calendarTitle, event.location].filter { !$0.isEmpty }.joined(separator: " · "), systemImage: "calendar")
+                    .font(.footnote)
+                    .foregroundStyle(theme.ink2)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(time)
+                .font(.callout.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(theme.ink2)
+        }
+        .padding(.vertical, 5)
+        .listRowInsets(EdgeInsets(top: 4, leading: 14, bottom: 4, trailing: 14))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var time: String {
+        if event.isAllDay || !AppFormat.calendar.isDate(event.start, inSameDayAs: day) { return L("ganztägig", "all day") }
+        return AppFormat.dates.time(event.start)
     }
 }
 
@@ -277,6 +338,7 @@ struct MonthGrid {
 }
 
 struct MonthGridView: View {
+    @Environment(\.theme) private var theme
     let grid: MonthGrid
     @Binding var selectedDay: Date
     let markers: [Date: [Color]]
@@ -297,12 +359,12 @@ struct MonthGridView: View {
             HStack(spacing: 0) {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(theme.ink2)
                         .frame(maxWidth: .infinity)
                 }
             }
-            LazyVGrid(columns: columns, spacing: 4) {
+            LazyVGrid(columns: columns, spacing: 2) {
                 ForEach(grid.days, id: \.self) { day in
                     dayCell(day)
                 }
@@ -315,6 +377,7 @@ struct MonthGridView: View {
         let isSelected = calendar.isDate(day, inSameDayAs: selectedDay)
         let inMonth = calendar.isDate(day, equalTo: grid.monthStart, toGranularity: .month)
         let colors = markers[calendar.startOfDay(for: day)] ?? []
+        let shape = RoundedRectangle(cornerRadius: theme.layout == .playful ? 17 : theme.controlRadius - 1, style: .continuous)
 
         return Button {
             selectedDay = calendar.startOfDay(for: day)
@@ -323,25 +386,21 @@ struct MonthGridView: View {
                 Text("\(calendar.component(.day, from: day))")
                     .font(.callout.weight(isToday || isSelected ? .bold : .regular))
                     .monospacedDigit()
-                    .foregroundStyle(dayColor(isToday: isToday, isSelected: isSelected, inMonth: inMonth))
+                    .foregroundStyle(isSelected ? theme.onMain : (isToday ? theme.accent : theme.ink))
                     .frame(width: 34, height: 34)
                     .background {
                         if isSelected {
-                            Circle().fill(isToday ? Color.red : Color.brand)
+                            shape.fill(theme.main)
                         } else if isToday {
-                            Circle().stroke(Color.red, lineWidth: 1.5)
+                            shape.strokeBorder(theme.accent, lineWidth: 1.5)
                         }
                     }
                 HStack(spacing: 3) {
-                    ForEach(Array(colors.enumerated()), id: \.offset) { _, color in
-                        Circle()
-                            .fill(color)
-                            .frame(width: 5, height: 5)
-                    }
                     if isToday && overdueToday {
-                        Image(systemName: "exclamationmark")
-                            .font(.system(size: 7, weight: .black))
-                            .foregroundStyle(.red)
+                        Circle().fill(theme.over).frame(width: 5, height: 5)
+                    }
+                    ForEach(Array(colors.enumerated()), id: \.offset) { _, color in
+                        Circle().fill(color).frame(width: 5, height: 5)
                     }
                 }
                 .frame(height: 6)
@@ -356,18 +415,12 @@ struct MonthGridView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private func dayColor(isToday: Bool, isSelected: Bool, inMonth: Bool) -> Color {
-        if isSelected { return .white }
-        if isToday { return .red }
-        return .primary
-    }
-
     private func accessibilityText(day: Date, count: Int) -> String {
         let date = AppFormat.dates.medium(day)
         switch count {
         case 0: return date
-        case 1: return "\(date), 1 Termin"
-        default: return "\(date), \(count) oder mehr Termine"
+        case 1: return L("\(date), 1 Termin", "\(date), 1 event")
+        default: return L("\(date), \(count) oder mehr Termine", "\(date), \(count) or more events")
         }
     }
 }

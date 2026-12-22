@@ -15,10 +15,12 @@ public struct ICSEvent: Equatable, Sendable {
     public var hasComplexRecurrence: Bool
     /// Stammt aus einer VTODO-Komponente (Aufgabe).
     public var isTodo: Bool
+    /// Dauer in Minuten (DTEND bzw. DURATION), 0 = keine Angabe. Ganztägig als Vielfaches von 1440.
+    public var durationMinutes: Int
 
     public init(
         uid: String?, summary: String, notes: String?, location: String?, start: Date,
-        isAllDay: Bool, rule: RepeatRule?, hasComplexRecurrence: Bool, isTodo: Bool
+        isAllDay: Bool, rule: RepeatRule?, hasComplexRecurrence: Bool, isTodo: Bool, durationMinutes: Int = 0
     ) {
         self.uid = uid
         self.summary = summary
@@ -29,6 +31,7 @@ public struct ICSEvent: Equatable, Sendable {
         self.rule = rule
         self.hasComplexRecurrence = hasComplexRecurrence
         self.isTodo = isTodo
+        self.durationMinutes = durationMinutes
     }
 }
 
@@ -313,15 +316,43 @@ public enum ICSParser {
         let uid = first("UID")?.value.trimmingCharacters(in: .whitespaces)
         return ICSEvent(
             uid: (uid?.isEmpty ?? true) ? nil : uid,
-            summary: summaryText.isEmpty ? "Ohne Titel" : summaryText,
+            summary: summaryText.isEmpty ? L("Ohne Titel", "Untitled") : summaryText,
             notes: (notesText?.isEmpty ?? true) ? nil : notesText,
             location: (locationText?.isEmpty ?? true) ? nil : locationText,
             start: parsed.date,
             isAllDay: parsed.isAllDay,
             rule: rule,
             hasComplexRecurrence: complex,
-            isTodo: isTodo
+            isTodo: isTodo,
+            durationMinutes: isTodo ? 0 : duration(first("DTEND"), first("DURATION"), start: parsed, calendar: calendar)
         )
+    }
+
+    /// Dauer aus DTEND oder DURATION. Ein einzelner ganzer Tag zählt nicht als Angabe.
+    static func duration(_ end: ContentLine?, _ length: ContentLine?, start: (date: Date, isAllDay: Bool), calendar: Calendar) -> Int {
+        if let end, let parsed = parseDate(end.value, params: end.params, calendar: calendar) {
+            if start.isAllDay {
+                // DTEND ist bei ganztägigen Terminen der Tag danach.
+                let days = calendar.dayDistance(from: start.date, to: parsed.date)
+                return days > 1 ? days * 1440 : 0
+            }
+            return max(0, Int(parsed.date.timeIntervalSince(start.date) / 60))
+        }
+        guard let value = length?.value.uppercased(), value.hasPrefix("P") else { return 0 }
+        var total = 0, digits = ""
+        for character in value.dropFirst() {
+            if character.isNumber { digits.append(character); continue }
+            let number = Int(digits) ?? 0
+            digits = ""
+            switch character {
+            case "W": total += number * 7 * 1440
+            case "D": total += number * 1440
+            case "H": total += number * 60
+            case "M": total += number
+            default: break
+            }
+        }
+        return start.isAllDay && total <= 1440 ? 0 : total
     }
 }
 
@@ -344,11 +375,13 @@ public struct ImportCandidate: Identifiable, Hashable, Sendable {
     public var sourceName: String
     public var colorHex: String?
     public var suggestedKind: ItemKind
+    /// Dauer in Minuten, 0 = keine Angabe.
+    public var durationMinutes: Int
 
     public init(
         id: String, title: String, notes: String?, location: String?, anchorDate: Date, nextDate: Date,
         isAllDay: Bool, rule: RepeatRule, hasComplexRecurrence: Bool, sourceName: String,
-        colorHex: String?, suggestedKind: ItemKind
+        colorHex: String?, suggestedKind: ItemKind, durationMinutes: Int = 0
     ) {
         self.id = id
         self.title = title
@@ -362,6 +395,7 @@ public struct ImportCandidate: Identifiable, Hashable, Sendable {
         self.sourceName = sourceName
         self.colorHex = colorHex
         self.suggestedKind = suggestedKind
+        self.durationMinutes = durationMinutes
     }
 
     /// Zeitplan für den Import als `kind`.
@@ -376,13 +410,14 @@ public struct ImportCandidate: Identifiable, Hashable, Sendable {
         )
     }
 
-    /// Notizen inkl. Ort und Hinweis auf vereinfachte Wiederholungen.
+    /// Notizen inkl. Hinweis auf vereinfachte Wiederholungen (der Ort hat ein eigenes Feld).
     public var combinedNotes: String {
         var parts: [String] = []
-        if let location, !location.isEmpty { parts.append("Ort: \(location)") }
         if let notes, !notes.isEmpty { parts.append(notes) }
         if hasComplexRecurrence {
-            parts.append("Hinweis: Die Wiederholung wurde beim Import vereinfacht (\(GermanText.ruleDescription(rule))).")
+            let ruleText = AppText.ruleDescription(rule)
+            parts.append(L("Hinweis: Die Wiederholung wurde beim Import vereinfacht (\(ruleText)).",
+                           "Note: The recurrence was simplified during import (\(ruleText))."))
         }
         return parts.joined(separator: "\n\n")
     }
@@ -411,7 +446,18 @@ public extension ICSEvent {
             hasComplexRecurrence: hasComplexRecurrence,
             sourceName: sourceName,
             colorHex: nil,
-            suggestedKind: isTodo ? .task : .event
+            suggestedKind: isTodo ? .task : .event,
+            durationMinutes: durationMinutes
+        )
+    }
+}
+
+public extension ImportCandidate {
+    /// Als Entwurf für die Teilen-Funktion.
+    var parsedEntry: ParsedEntry {
+        ParsedEntry(
+            title: title, date: nextDate, isAllDay: isAllDay, durationMinutes: durationMinutes, rule: rule,
+            kind: suggestedKind, location: location ?? "", notes: combinedNotes
         )
     }
 }

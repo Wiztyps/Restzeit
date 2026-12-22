@@ -20,11 +20,22 @@ struct UpcomingWidgetIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Anstehend"
     static var description = IntentDescription("Zeigt die nächsten Einträge – optional gefiltert.")
 
-    @Parameter(title: "Kategorie")
+    @Parameter(title: "Liste")
     var category: CategoryEntity?
 
     @Parameter(title: "Art", default: .all)
     var kind: KindFilterOption
+}
+
+/// Konfiguration des Widgets „Ablaufende Zeit“.
+struct RunningTimeWidgetIntent: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Ablaufende Zeit"
+    static var description = IntentDescription(
+        "Eine Sanduhr, deren Sand mit der Zeit ausläuft. Ohne Auswahl erscheint der angeheftete bzw. nächste Eintrag."
+    )
+
+    @Parameter(title: "Eintrag")
+    var item: ItemEntity?
 }
 
 /// Wird von den Häkchen in Widgets ausgelöst.

@@ -12,6 +12,8 @@ public enum DueState: String, Sendable, CaseIterable {
     case today
     /// Liegt in der Zukunft.
     case upcoming
+    /// Hat keinen Termin.
+    case unscheduled
 }
 
 /// Ergebnis beim Erledigen einer Aufgabe.
@@ -45,6 +47,8 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
     /// Zeitpunkt der letzten Erledigung (für Fortschrittsanzeige bei „ab Erledigung“).
     public var lastCompletedAt: Date?
     public var createdAt: Date
+    /// `false`: Eintrag ohne Termin. `dueDate` ist dann ohne Bedeutung.
+    public var hasDueDate: Bool
 
     public init(
         kind: ItemKind,
@@ -55,17 +59,44 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
         isCompleted: Bool = false,
         completedAt: Date? = nil,
         lastCompletedAt: Date? = nil,
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        hasDueDate: Bool = true
     ) {
         self.kind = kind
         self.dueDate = dueDate
         self.isAllDay = isAllDay
-        self.rule = rule
+        // Ohne Termin gibt es nichts, was sich wiederholen könnte.
+        self.rule = hasDueDate ? rule : .once
         self.anchorDate = anchorDate ?? dueDate
         self.isCompleted = isCompleted
         self.completedAt = completedAt
         self.lastCompletedAt = lastCompletedAt
         self.createdAt = createdAt
+        self.hasDueDate = hasDueDate
+    }
+
+    /// Eintrag ohne Termin.
+    public static func unscheduled(kind: ItemKind = .task, createdAt: Date = Date()) -> ItemSchedule {
+        ItemSchedule(kind: kind, dueDate: createdAt, createdAt: createdAt, hasDueDate: false)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case kind, dueDate, isAllDay, rule, anchorDate, isCompleted, completedAt, lastCompletedAt, createdAt, hasDueDate
+    }
+
+    /// Tolerant gegenüber älteren Datenständen (Version 1.0 kannte `hasDueDate` nicht).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try c.decode(ItemKind.self, forKey: .kind)
+        dueDate = try c.decode(Date.self, forKey: .dueDate)
+        isAllDay = try c.decode(Bool.self, forKey: .isAllDay)
+        rule = try c.decode(RepeatRule.self, forKey: .rule)
+        anchorDate = try c.decode(Date.self, forKey: .anchorDate)
+        isCompleted = try c.decode(Bool.self, forKey: .isCompleted)
+        completedAt = try c.decodeIfPresent(Date.self, forKey: .completedAt)
+        lastCompletedAt = try c.decodeIfPresent(Date.self, forKey: .lastCompletedAt)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
+        hasDueDate = try c.decodeIfPresent(Bool.self, forKey: .hasDueDate) ?? true
     }
 
     /// Ereignisse mit Wiederholung springen automatisch auf den nächsten Termin.
@@ -83,8 +114,9 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
 
     // MARK: Termin & Zustand
 
-    /// Der für die Anzeige maßgebliche Termin.
+    /// Der für die Anzeige maßgebliche Termin. Ohne Termin: ferne Zukunft (sortiert ans Ende).
     public func effectiveDueDate(now: Date, calendar: Calendar) -> Date {
+        guard hasDueDate else { return .distantFuture }
         guard rollsOverAutomatically, !isCompleted else { return dueDate }
         let reference = isAllDay ? calendar.startOfDay(for: now) : now
         return Recurrence.firstOccurrence(onOrAfter: reference, anchor: anchorDate, rule: effectiveRule, calendar: calendar)
@@ -97,6 +129,7 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
 
     public func state(now: Date, calendar: Calendar) -> DueState {
         if isCompleted { return .completed }
+        guard hasDueDate else { return .unscheduled }
         let due = effectiveDueDate(now: now, calendar: calendar)
         let days = calendar.dayDistance(from: now, to: due)
         let isPast = isAllDay ? days < 0 : due < now
@@ -108,7 +141,7 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
     public func isActive(now: Date, calendar: Calendar) -> Bool {
         switch state(now: now, calendar: calendar) {
         case .completed, .past: return false
-        case .overdue, .today, .upcoming: return true
+        case .overdue, .today, .upcoming, .unscheduled: return true
         }
     }
 
@@ -122,8 +155,9 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
     /// - Ab Erledigung: nächster Termin = Erledigungstag + Intervall.
     public func completing(at completionDate: Date, calendar: Calendar) -> CompletionOutcome {
         var updated = self
-        let dueAtCompletion = dueDate
-        let late = max(0, calendar.dayDistance(from: dueDate, to: completionDate))
+        // Ohne Termin gibt es kein „zu spät“: Als Termin gilt dann der Zeitpunkt der Erledigung.
+        let dueAtCompletion = hasDueDate ? dueDate : completionDate
+        let late = max(0, calendar.dayDistance(from: dueAtCompletion, to: completionDate))
         updated.lastCompletedAt = completionDate
         var next: Date?
 
@@ -174,7 +208,7 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
     /// Anzahl verpasster Termine einer Aufgabe mit festem Rhythmus
     /// (Termine zwischen dem aktuellen Termin und heute, exklusive heute).
     public func missedOccurrences(now: Date, calendar: Calendar) -> Int {
-        guard kind == .task, effectiveRule.mode == .fixed, !isCompleted else { return 0 }
+        guard kind == .task, hasDueDate, effectiveRule.mode == .fixed, !isCompleted else { return 0 }
         let todayStart = calendar.startOfDay(for: now)
         guard dueDate < todayStart else { return 0 }
         let dates = Recurrence.occurrences(
@@ -190,7 +224,7 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
 
     /// Springt bei festem Rhythmus auf den ersten Termin ab heute (verpasste Termine überspringen).
     public func catchingUp(now: Date, calendar: Calendar) -> ItemSchedule {
-        guard effectiveRule.mode == .fixed, !isCompleted else { return self }
+        guard hasDueDate, effectiveRule.mode == .fixed, !isCompleted else { return self }
         var updated = self
         let reference = isAllDay ? calendar.startOfDay(for: now) : now
         let next = Recurrence.firstOccurrence(onOrAfter: reference, anchor: anchorDate, rule: effectiveRule, calendar: calendar)
@@ -201,6 +235,7 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
     /// Verschiebt nur den aktuellen Termin (der Plan eines festen Rhythmus bleibt erhalten).
     public func postponed(to newDate: Date, calendar: Calendar) -> ItemSchedule {
         var updated = self
+        updated.hasDueDate = true
         updated.dueDate = isAllDay ? calendar.noon(of: newDate) : newDate
         switch effectiveRule.mode {
         case .once, .afterCompletion:
@@ -223,7 +258,7 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
 
     /// Die nächsten `count` Termine (bei „ab Erledigung“ nur der aktuelle Termin).
     public func upcomingDates(count: Int, now: Date, calendar: Calendar) -> [Date] {
-        guard count > 0, !isCompleted else { return [] }
+        guard count > 0, hasDueDate, !isCompleted else { return [] }
         let first = effectiveDueDate(now: now, calendar: calendar)
         guard effectiveRule.mode == .fixed else { return [first] }
         var result = [first]
@@ -235,7 +270,7 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
 
     /// Alle Termine im Zeitraum (für die Kalenderansicht).
     public func occurrences(in interval: DateInterval, now: Date, calendar: Calendar, limit: Int = 62) -> [Date] {
-        guard !isCompleted else { return [] }
+        guard hasDueDate, !isCompleted else { return [] }
         switch effectiveRule.mode {
         case .once, .afterCompletion:
             return interval.contains(dueDate) ? [dueDate] : []
@@ -262,6 +297,7 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
     /// Fortschritt im aktuellen Intervall (0…1), z. B. für Ringe in Widgets.
     public func progress(now: Date, calendar: Calendar) -> Double? {
         if isCompleted { return 1 }
+        guard hasDueDate else { return nil }
         let end = effectiveDueDate(now: now, calendar: calendar)
         var start: Date
         switch effectiveRule.mode {
@@ -282,7 +318,7 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
 
     /// Wievieltes Vorkommen eines jährlichen Ereignisses (z. B. „wird 35“).
     public func yearCount(now: Date, calendar: Calendar) -> Int? {
-        guard kind == .event, effectiveRule.mode == .fixed, rule.unit == .year, rule.interval == 1 else { return nil }
+        guard kind == .event, hasDueDate, effectiveRule.mode == .fixed, rule.unit == .year, rule.interval == 1 else { return nil }
         let due = effectiveDueDate(now: now, calendar: calendar)
         guard let index = Recurrence.index(of: due, anchor: anchorDate, rule: effectiveRule, calendar: calendar),
               index > 0 else { return nil }
