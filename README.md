@@ -10,7 +10,7 @@ Abschnitt [Den Namen ändern](#den-namen-ändern).
 
 **Stand:** Version 1.0 ist seit dem 21. Dezember 2026 [im App Store](https://apps.apple.com/de/app/restzeit-t/id6848832170)
 (dort als „Restzeit T-“). Version 1.1 entsteht im Zweig `version-1.1`. Ihre Kernlogik
-(Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 115 Unit-Tests abgesichert. App,
+(Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 116 Unit-Tests abgesichert. App,
 Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 
 ---
@@ -312,7 +312,7 @@ Restzeit/
 ├── Packages/RestzeitCore/      Plattformunabhängige Kernlogik mit Unit-Tests
 │   ├── Sources/RestzeitCore/   Termine und Wiederholungen, Texterkennung, Abgleichplanung, Texte (de/en), Kalenderdateien,
 │   │                           Sicherung, Statistik, Punkte, Widget-Daten, Symbolvorschläge
-│   └── Tests/                  115 Tests
+│   └── Tests/                  116 Tests
 ├── Config/Restzeit.xcconfig    Eigene Einstellungen (Kennung, Team, App Group, iCloud, Version)
 ├── .github/workflows/ipa.yml   GitHub baut bei jedem Code-Push eine IPA-Datei (für SideStore)
 ├── docs/

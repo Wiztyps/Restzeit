@@ -153,6 +153,12 @@ struct SyncView: View {
                     .font(.footnote)
                     .foregroundStyle(theme.over)
             }
+            if mirror.isHomeMissing {
+                Button(L("„\(AppInfo.name)“ neu anlegen", "Create “\(AppInfo.name)” again")) {
+                    Task { await mirror.recreateHomes(context: context) }
+                }
+                .disabled(mirror.isSyncing)
+            }
         } footer: {
             Text(L("Aktualisiert wird von selbst: beim Öffnen, bei jeder Änderung und von Zeit zu Zeit im Hintergrund. Den Zeitpunkt im Hintergrund bestimmt iOS.",
                    "Updates happen by themselves: when you open the app, on every change and from time to time in the background. iOS decides when that is."))

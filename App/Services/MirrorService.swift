@@ -47,6 +47,8 @@ final class MirrorService {
     private(set) var isSyncing = false
     private(set) var lastSync: Date?
     private(set) var lastError: String?
+    /// Der eigene Kalender oder die eigene Liste ist nicht mehr da.
+    private(set) var isHomeMissing = false
     /// Auffällig viele Löschungen auf einmal: erst nachfragen.
     private(set) var heldDeletions = 0
     /// Bindung für die Rückfrage; geschlossen wird sie nur durch eine Antwort.
@@ -64,6 +66,8 @@ final class MirrorService {
     @ObservationIgnored private var deletedKeys: Set<String> = []
     /// „Restzeit“ ließ sich in keinem Konto anlegen.
     @ObservationIgnored private var homeProblem: String?
+    /// Der erste Abgleich nach „Verbinden“.
+    @ObservationIgnored private var isFreshlyConnected = false
     /// Listen nach Kennung, nur während eines Laufs gefüllt.
     @ObservationIgnored private var categoryCache: [UUID: ItemCategory] = [:]
     @ObservationIgnored private var access: CalendarImportService { .shared }
@@ -122,8 +126,25 @@ final class MirrorService {
         guard access.hasEventAccess || access.hasReminderAccess else { return false }
         isAutomatic = true
         AppSettings.defaults.set(true, forKey: SettingsKey.mirrorAutomatic)
+        isFreshlyConnected = true
         await sync(context: context)
+        isFreshlyConnected = false
         return true
+    }
+
+    /// Der eigene Kalender oder die eigene Liste wurde in den Apps von Apple gelöscht: neu anlegen und wieder füllen.
+    func recreateHomes(context: ModelContext) async {
+        let gone = Set(links.filter { $0.isHome && access.store.calendar(withIdentifier: $0.containerID) == nil }.map(\.containerID))
+        guard !gone.isEmpty else { return }
+        let keys = Set(state.bases.filter { gone.contains($0.value.containerID) }.map(\.key))
+        links.removeAll { gone.contains($0.containerID) }
+        for key in keys { state.bases[key] = nil }
+        for item in (try? context.fetch(FetchDescriptor<CountdownItem>())) ?? [] {
+            if let key = item.sourceIdentifier, keys.contains(key) { item.sourceIdentifier = nil }
+        }
+        persist()
+        ItemActions.save(context)
+        await sync(context: context)
     }
 
     /// Beendet die Automatik. In Kalender und Erinnerungen bleibt alles stehen. `removingImported` nimmt aus
@@ -350,6 +371,7 @@ final class MirrorService {
     /// Trennt alle Verbindungen (vor „Alle Daten löschen“). Kalender und Erinnerungen bleiben, wie sie sind.
     func disconnectAll() {
         links = []
+        isHomeMissing = false
         isAutomatic = false
         AppSettings.defaults.set(false, forKey: SettingsKey.mirrorAutomatic)
         switchedOff = []
@@ -467,6 +489,7 @@ final class MirrorService {
         let available = Set((store.calendars(for: .event) + store.calendars(for: .reminder)).map(\.calendarIdentifier))
         var usable = active.filter { available.contains($0.containerID) }
         let lost = active.filter { !available.contains($0.containerID) }
+        isHomeMissing = lost.contains(where: \.isHome)
         lastError = lost.isEmpty ? homeProblem : L(
             "Nicht gefunden: \(AppText.joinList(lost.map(\.title))). Prüfe, ob das Konto in iOS noch eingerichtet ist.",
             "Not found: \(AppText.joinList(lost.map(\.title))). Check whether the account is still set up in iOS."
@@ -593,7 +616,7 @@ final class MirrorService {
     /// Frisch Geändertes wartet einen Tag: Von einem anderen Gerät kommt der Eintrag oft früher an als seine Kopie im
     /// Kalender, sonst entstünde sie doppelt.
     private func detachOldImports(_ items: [CountdownItem], usable: [MirrorLink], remotes: [String: MirrorReader.Item], now: Date) {
-        for item in items where now.timeIntervalSince(item.updatedAt) > 86_400 {
+        for item in items where isFreshlyConnected || now.timeIntervalSince(item.updatedAt) > 86_400 {
             guard let key = item.sourceIdentifier, let kind = MirrorKey.kind(of: key), state.bases[key] == nil, remotes[key] == nil,
                   let link = target(for: item, in: usable) else { continue }
             if (!isAutomatic && link.kind != kind) || access.store.calendarItems(withExternalIdentifier: MirrorKey.externalID(of: key)).isEmpty {
@@ -623,24 +646,25 @@ final class MirrorService {
         for item in items {
             guard let key = item.sourceIdentifier, let base = state.bases[key], let found = remotes[key] else { continue }
             if found.remote.containerID != base.containerID {
-                // Dort in eine andere Liste verschoben
-                if let link = byContainer[found.remote.containerID] {
+                // Dort in eine andere Liste verschoben. Die eigene Liste „Restzeit“ gehört zu keiner bestimmten.
+                if let link = byContainer[found.remote.containerID], !link.isHome {
                     item.category = link.categoryID.flatMap { categoryCache[$0] }
+                    item.sourceName = link.title
                     changed = true
                 }
                 state.bases[key]?.containerID = found.remote.containerID
-            } else if item.category != nil, let origin = byContainer[base.containerID], origin.categoryID != item.category?.id,
-                      let link = target(for: item, in: usable), link.containerID != base.containerID, link.kind == found.remote.kind,
-                      !link.isHome {
+            } else if item.category != nil, item.category?.id != base.listID, let link = target(for: item, in: usable),
+                      !link.isHome, link.containerID != base.containerID, link.kind == found.remote.kind {
                 // Hier in eine andere Liste verschoben. Hat sie dort kein Gegenstück, bleibt der Eintrag, wo er ist.
                 if found.remote.isWritable, move(key, to: link.containerID, base: base) {
                     state.bases[key]?.containerID = link.containerID
                     item.sourceName = link.title
                 } else {
-                    item.category = origin.categoryID.flatMap { categoryCache[$0] }
+                    item.category = base.listID.flatMap { categoryCache[$0] }
                     changed = true
                 }
             }
+            state.bases[key]?.listID = item.category?.id
         }
         return changed
     }
@@ -745,15 +769,16 @@ final class MirrorService {
 
         case .adopt(let id, let key):
             guard let item = items[id], let found = remotes[key] else { return false }
+            let joined = joinList(item, found: found, links: links)
             remember(item, found: found, now: now, calendar: calendar)
-            return joinList(item, found: found, links: links)
+            return joined
 
         case .updateLocal(let id, let key, let fields):
             guard let item = items[id], let found = remotes[key] else { return false }
             write(found.remote, fields: fields, to: item, calendar: calendar)
             item.touch()
-            remember(item, found: found, now: now, calendar: calendar)
             _ = joinList(item, found: found, links: links)
+            remember(item, found: found, now: now, calendar: calendar)
             return true
 
         case .completeLocal(let id, let key, let nextDue):
@@ -789,8 +814,8 @@ final class MirrorService {
             // Erste Verknüpfung mit einer jüngeren Fassung in Restzeit: erst merken, dann schreiben.
             var joined = false
             if item.sourceIdentifier != key || state.bases[key] == nil, let found = remotes[key] {
-                remember(item, found: found, now: now, calendar: calendar)
                 joined = joinList(item, found: found, links: links)
+                remember(item, found: found, now: now, calendar: calendar)
             }
             updateRemote(item, key: key, fields: fields, now: now, calendar: calendar)
             return joined
@@ -820,7 +845,7 @@ final class MirrorService {
         state.bases[found.remote.key] = MirrorBase(
             itemID: item.id, containerID: found.remote.containerID,
             local: fields(of: item, now: now, calendar: calendar), remote: found.remote.fields,
-            syncedAt: now, deviceID: found.deviceID, isImported: wasImported
+            syncedAt: now, deviceID: found.deviceID, isImported: wasImported, listID: item.category?.id
         )
     }
 
@@ -902,7 +927,7 @@ final class MirrorService {
             item.sourceName = link.title
             state.bases[key] = MirrorBase(
                 itemID: item.id, containerID: link.containerID, local: values, remote: expected(values, kind: link.kind),
-                syncedAt: now, deviceID: created.calendarItemIdentifier
+                syncedAt: now, deviceID: created.calendarItemIdentifier, listID: item.category?.id
             )
             return true
         } catch {
@@ -931,7 +956,7 @@ final class MirrorService {
             for field in changed { remote.copy(field, from: target) }
             state.bases[key] = MirrorBase(
                 itemID: item.id, containerID: base.containerID, local: values, remote: remote, syncedAt: now, deviceID: base.deviceID,
-                isImported: base.isImported
+                isImported: base.isImported, listID: base.listID
             )
         } catch {
             store.reset()

@@ -50,7 +50,10 @@ enum SharedStore {
 
     static func loadSnapshot() -> WidgetSnapshot {
         guard let data = try? Data(contentsOf: snapshotURL),
-              let snapshot = try? WidgetSnapshot.decode(data) else { return .empty }
+              var snapshot = try? WidgetSnapshot.decode(data) else { return .empty }
+        for index in snapshot.items.indices {
+            snapshot.items[index].symbolName = SymbolCatalog.current(snapshot.items[index].symbolName)
+        }
         return snapshot
     }
 

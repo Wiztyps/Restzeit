@@ -158,12 +158,15 @@ public struct MirrorBase: Codable, Equatable, Sendable {
     public var deviceID: String?
     /// Der Eintrag kam von dort. Beim Abschalten des Kalenders kann er aus Restzeit wieder verschwinden.
     public var isImported: Bool
+    /// Liste des Eintrags in Restzeit. Nur wenn sie sich seitdem geändert hat, zieht er auch im Kalender um.
+    public var listID: UUID?
 
     public init(
         itemID: UUID, containerID: String, local: MirrorFields, remote: MirrorFields, syncedAt: Date, deviceID: String? = nil,
-        isImported: Bool = false
+        isImported: Bool = false, listID: UUID? = nil
     ) {
         self.isImported = isImported
+        self.listID = listID
         self.itemID = itemID
         self.containerID = containerID
         self.local = local

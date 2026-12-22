@@ -240,6 +240,17 @@ final class MirrorTests: XCTestCase {
         XCTAssertEqual(CalendarCheckmark.split("Miete").title, "Miete")
     }
 
+    func testOlderStateWithoutListStillLoads() throws {
+        var state = MirrorState()
+        state.bases["ek:1"] = MirrorBase(itemID: id, containerID: "cal", local: fields(), remote: fields(), syncedAt: old, listID: id)
+        let data = try state.encoded()
+        XCTAssertEqual(MirrorState.decode(data).bases["ek:1"]?.listID, id)
+        let text = try XCTUnwrap(String(data: data, encoding: .utf8)).replacingOccurrences(of: "\"listID\":\"\(id.uuidString)\",", with: "")
+        let older = MirrorState.decode(Data(text.utf8))
+        XCTAssertNotNil(older.bases["ek:1"])
+        XCTAssertNil(older.bases["ek:1"]?.listID)
+    }
+
     func testStateSurvivesStorage() throws {
         var value = state(fields())
         value.ignored = ["ek:9"]
