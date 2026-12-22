@@ -7,7 +7,7 @@
 
 // Name unter dem App-Symbol und in den iOS-Einstellungen. Für die Texte in der App steht er noch einmal in
 // Packages/RestzeitCore/Sources/RestzeitCore/AppName.swift – immer beides ändern.
-RZ_APP_NAME = Takt
+RZ_APP_NAME = Taskpilot
 
 // Präfix der Bundle-IDs in umgekehrter Domain-Schreibweise, z. B. de.meinname.
 // Muss weltweit eindeutig sein. „com.example“ funktioniert NICHT zum Signieren.

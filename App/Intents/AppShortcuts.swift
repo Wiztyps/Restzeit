@@ -19,7 +19,7 @@ private func preparedContext() async -> ModelContext {
     return context
 }
 
-/// Neuer Eintrag per Siri: „Neuer Eintrag in Takt“, danach frei sprechen.
+/// Neuer Eintrag per Siri: „Neuer Eintrag in Taskpilot“, danach frei sprechen.
 /// Datum, Uhrzeit, Wiederholung, Ort und Liste werden aus dem Gesagten erkannt.
 struct NewEntryIntent: AppIntent {
     static var title: LocalizedStringResource = "Neuer Eintrag"

@@ -1,9 +1,9 @@
-# Takt veröffentlichen – Schritt für Schritt
+# Taskpilot veröffentlichen – Schritt für Schritt
 
 Diese Anleitung führt vom Code bis zur fertigen App im App Store, auch ohne Vorerfahrung.
 Fertige Texte zum Kopieren stehen in [`AppStore-Texte.md`](AppStore-Texte.md).
 
-> **Zum Namen:** Bis 1.0 hieß die App „Restzeit“, ab 1.1 heißt sie vorerst „Takt“. Das Xcode-Projekt, seine Targets und
+> **Zum Namen:** Bis 1.0 hieß die App „Restzeit“, ab 1.1 heißt sie „Taskpilot“. Das Xcode-Projekt, seine Targets und
 > alle Kennungen heißen weiter „Restzeit“. Das ist Absicht und nach außen nicht zu sehen.
 >
 > **Stand:** Version 1.0 ist seit dem 21. Dezember 2026 im App Store. Für das nächste Update gilt der
@@ -41,12 +41,12 @@ Bei 1.0 ist das erledigt.
 4. **Auf das iPhone bauen** (⌘R) und testen:
    - Sind alle Einträge noch da? Stimmt der iCloud-Stand unter *Einstellungen → Sicherung und iCloud*?
    - Beim ersten Öffnen erscheint **„Immer synchron“**. Auf **Verbinden** tippen und beides erlauben. Danach stehen
-     deine Aufgaben in Erinnerungen in der Liste „Takt“ und deine Ereignisse im Kalender „Takt“. Fehlen die Aufgaben im Apple
+     deine Aufgaben in Erinnerungen in der Liste „Taskpilot“ und deine Ereignisse im Kalender „Taskpilot“. Fehlen die Aufgaben im Apple
      Kalender: dort unter *Kalender* den Eintrag *Geplante Erinnerungen* einschalten.
-   - In Takt etwas anlegen und im Kalender nachsehen, dann umgekehrt. Eine Aufgabe hier abhaken, eine in Erinnerungen.
+   - In Taskpilot etwas anlegen und im Kalender nachsehen, dann umgekehrt. Eine Aufgabe hier abhaken, eine in Erinnerungen.
      Nach unten ziehen gleicht sofort ab.
    - Schreibfeld: „Zahnarzt am 5. Januar 10 Uhr“. Danach das Mikrofon.
-   - In Safari eine Seite und in Fotos ein Bild mit einem Datum an Takt teilen.
+   - In Safari eine Seite und in Fotos ein Bild mit einem Datum an Taskpilot teilen.
    - Farbthema, hell und dunkel, App-Symbol und Sprache umschalten, dann Privat und Arbeit trennen.
    - Widgets neu hinzufügen, vor allem „Ablaufende Zeit“, und eine Aufgabe im Widget abhaken.
 5. **iCloud-Schema neu übertragen** (Phase 6 komplett wiederholen). 1.1 bringt neue Felder und zwei neue Datentypen mit.
@@ -209,7 +209,7 @@ Anschrift nötig. Ein Postfach genügt dort nicht.
 Einschalten: auf GitHub im Repository **Settings → Pages**, bei **Source** „Deploy from a branch“, **Branch**
 `gh-pages` mit Ordner `/ (root)`, dann **Save**. Nach ein bis zwei Minuten sind die Seiten erreichbar unter
 `https://wiztyps.github.io/Restzeit/support.html` und `https://wiztyps.github.io/Restzeit/datenschutz.html`.
-Dieselben Adressen stehen in der App (*Einstellungen → Über Takt*) und in [`AppStore-Texte.md`](AppStore-Texte.md).
+Dieselben Adressen stehen in der App (*Einstellungen → Über Taskpilot*) und in [`AppStore-Texte.md`](AppStore-Texte.md).
 
 Tipp: Die E-Mail-Adresse wird öffentlich. Eine eigene Adresse nur für die App hält dein privates Postfach frei.
 
@@ -356,7 +356,7 @@ TestFlight installiert genau die Version, die Apple prüft, und nutzt die echte 
 | Entwicklermodus fehlt in den iPhone-Einstellungen | iPhone per Kabel mit dem Mac verbinden, Xcode geöffnet lassen |
 | iCloud-Status „Kein iCloud-Account angemeldet“ | Auf dem iPhone in iCloud anmelden |
 | Die App-Store-Version synchronisiert nicht | Phase 6 fehlt oder wurde nach einer Modelländerung (z. B. 1.1) nicht wiederholt |
-| Takt fehlt beim Teilen | App einmal öffnen. In der App-Reihe ganz rechts auf „Mehr“ tippen und Takt einschalten |
+| Taskpilot fehlt beim Teilen | App einmal öffnen. In der App-Reihe ganz rechts auf „Mehr“ tippen und Taskpilot einschalten |
 | Aufgaben fehlen im Apple Kalender | In der Kalender-App unter *Kalender* den Eintrag *Geplante Erinnerungen* einschalten (ab iOS 18) |
 | Neue Version lässt sich in App Store Connect nicht anlegen | Die vorige Version muss erst „Bereit für den Vertrieb“ sein |
 | Die Bundle-ID fehlt beim Anlegen in App Store Connect | Zuerst einmal aus Xcode auf das iPhone bauen (Phase 5) |

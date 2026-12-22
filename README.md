@@ -1,16 +1,16 @@
-# Takt
+# Taskpilot
 
-Takt ist eine iPhone-App, die zeigt, wie viel Zeit bis zu einem Termin bleibt – für Aufgaben, Fristen und
+Taskpilot ist eine iPhone-App, die zeigt, wie viel Zeit bis zu einem Termin bleibt – für Aufgaben, Fristen und
 Ereignisse, einmalig, wiederkehrend oder ganz ohne Termin. Was nicht rechtzeitig erledigt wird, bleibt offen, bis du
 es abhakst. Einmal verbunden, hält die App Kalender und Erinnerungen von selbst auf demselben Stand.
 
-**Zum Namen:** Bis Version 1.0 hieß die App „Restzeit“, ab 1.1 heißt sie vorerst „Takt“. Das Projekt, seine Dateien und alle
+**Zum Namen:** Bis Version 1.0 hieß die App „Restzeit“, ab 1.1 heißt sie „Taskpilot“. Das Projekt, seine Dateien und alle
 Kennungen heißen weiter „Restzeit“ bzw. `kayu.restzeit`, sonst wäre es für Apple eine neue App. Wo der Name steht, sagt der
 Abschnitt [Den Namen ändern](#den-namen-ändern).
 
 **Stand:** Version 1.0 ist seit dem 21. Dezember 2026 [im App Store](https://apps.apple.com/de/app/restzeit-t/id6848832170)
 (dort als „Restzeit T-“). Version 1.1 entsteht im Zweig `version-1.1`. Ihre Kernlogik
-(Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 123 Unit-Tests abgesichert. App,
+(Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 129 Unit-Tests abgesichert. App,
 Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 
 ---
@@ -36,8 +36,8 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
   Englisch).
 - Das Schreibfeld lässt sich beim Öffnen der App sofort zeigen (*Einstellungen → Darstellung*).
 - **Einsprechen** über das Mikrofon, die Erkennung läuft auf dem iPhone. Ohne App geht es über Siri: „Neuer Eintrag in
-  Takt“.
-- **Teilen an Takt** aus anderen Apps: Text, Webseiten, Links, Bilder, PDF- und Kalenderdateien, Kontakte und Orte.
+  Taskpilot“.
+- **Teilen an Taskpilot** aus anderen Apps: Text, Webseiten, Links, Bilder, PDF- und Kalenderdateien, Kontakte und Orte.
   Datum, Ort und Notiz füllt die App vor.
 - Frisch Angelegtes steht zuerst oben und reiht sich beim Wechsel der Ansicht ein.
 
@@ -45,12 +45,15 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 - Übersicht in zwei Ansichten: *Alles* (Aufgaben und Ereignisse nach Dringlichkeit: Überfällig, Heute, Ohne Termin, Morgen
   und so weiter) und *Listen* (Kacheln und eigene Listen wie in der App Erinnerungen, auf Wunsch alle zusammen auf einer
   Seite). Womit die App beginnt, steht unter *Einstellungen → Darstellung → Startansicht*.
-- **Ein- und ausblenden** (Filter-Symbol oben): einzelne Kalender und Listen, nur Aufgaben oder nur Ereignisse. Gilt für
-  beide Ansichten, für Widgets und die Zahl am App-Symbol. Im Monatskalender und in der Suche bleibt alles zu finden.
+- **Ein- und ausblenden** (Filter-Symbol oben): einzelne Kalender und Listen, in der Übersicht auch nur Aufgaben oder nur
+  Ereignisse. Ausgeblendete Listen fehlen in Übersicht, Kalender und Widgets und zählen am App-Symbol nicht mit. Die Suche
+  findet weiterhin alles. Feiertage und Geburtstage stehen nur im Kalender und lassen sich dort genauso ausblenden.
 - Lange Abschnitte („Nächste 30 Tage“, „Später“) zeigen erst fünf Einträge und klappen auf Wunsch auf.
 - Aufgaben ohne Termin stehen gleich nach „Heute“, Wichtiges und Neues zuerst. Ab sechs sind vier zu sehen, der Rest
   klappt auf Wunsch auf. So gehen sie auch unter vielen Kalenderterminen nicht verloren.
-- Monatskalender mit eigenen Terminen und denen aus den verbundenen iOS-Kalendern.
+- **Kalender** mit eigenen Terminen und denen aus den verbundenen iOS-Kalendern. *Monat*: das Raster, darunter ab dem
+  gewählten Tag alle weiteren Tage mit Überschrift, samt Aufgaben und Erledigtem. *Liste*: nur Termine, alle kommenden
+  untereinander. Beide reichen so weit wie der Zeitraum unter *Einstellungen → Kalender und Erinnerungen*.
 - Statistik für Woche, Monat und Jahr: Pünktlichkeit, Erledigtes im Verlauf, was in den nächsten Wochen ansteht.
 - Liste als **PDF** (Menü „Mehr“ in Übersicht und Listen).
 
@@ -64,8 +67,8 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 - Privat und Arbeit lassen sich trennen und oben in der Übersicht umschalten. „Arbeit“ hat eigene Farben, der Aufbau ist
   derselbe.
 - Deutsch und Englisch, umschaltbar in den Einstellungen.
-- Einführung auf vier Seiten vor dem ersten Start, später unter *Einstellungen → Über Takt → Einführung ansehen*.
-- „Hannahconda Beta“: Spielmodus in Pink oder Marine, mit Punkten und eigenen Belohnungen (*Einstellungen → Über Takt*, dort
+- Einführung auf vier Seiten vor dem ersten Start, später unter *Einstellungen → Über Taskpilot → Einführung ansehen*.
+- „Hannahconda Beta“: Spielmodus in Pink oder Marine, mit Punkten und eigenen Belohnungen (*Einstellungen → Über Taskpilot*, dort
   steht ein kleiner Tipp). Der Name erscheint nur beim Freischalten und am Schalter in den Einstellungen.
 
 **Widgets** für Home-Bildschirm und Sperrbildschirm, Aufgaben lassen sich direkt im Widget abhaken.
@@ -73,8 +76,8 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 **Mitteilungen** mit Vorlaufzeiten pro Eintrag, täglicher Erinnerung bei Überfälligkeit, optionaler Tagesübersicht,
 Zahl am App-Symbol und den Aktionen „Erledigt“ und „Morgen erinnern“.
 
-**Siri und Kurzbefehle**: „Neuer Eintrag in Takt“, „Was steht an in Takt“, „Erledige *Eintrag* in Takt“,
-„Öffne *Eintrag* in Takt“.
+**Siri und Kurzbefehle**: „Neuer Eintrag in Taskpilot“, „Was steht an in Taskpilot“, „Erledige *Eintrag* in Taskpilot“,
+„Öffne *Eintrag* in Taskpilot“.
 
 **Datensicherung**: iCloud-Synchronisierung, automatische Sicherung (Ordner auf dem iPhone oder z. B. in iCloud Drive),
 Export und Wiederherstellung als Datei, CSV-Export. Details unten.
@@ -124,7 +127,7 @@ Beispielen oder aus einer Sicherung los. Beispiele lassen sich später in den Ei
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
-| `RZ_APP_NAME` | `Takt` | Name unter dem App-Symbol (siehe [Den Namen ändern](#den-namen-ändern)). |
+| `RZ_APP_NAME` | `Taskpilot` | Name unter dem App-Symbol (siehe [Den Namen ändern](#den-namen-ändern)). |
 | `RZ_BUNDLE_PREFIX` | `kayu` | Präfix aller Kennungen. Daraus entstehen App `kayu.restzeit`, Widgets `kayu.restzeit.widgets`, Teilen-Funktion `kayu.restzeit.share`, App Group `group.kayu.restzeit` und iCloud-Container `iCloud.kayu.restzeit`. Seit dem ersten Upload fest. |
 | `DEVELOPMENT_TEAM` | eingetragen | Team-ID. |
 | `RZ_ENABLE_APP_GROUP` | `YES` | Gemeinsamer Speicher für App, Widgets und Teilen-Funktion. Scheitert das Signieren daran (kann bei kostenlosen Accounts passieren), auf `NO` stellen. Die App läuft dann normal, Widgets zeigen aber nur einen Hinweis, und das Teilen an die App geht nicht. |
@@ -143,7 +146,8 @@ Den Stand zeigt *Einstellungen → Sicherung und iCloud*.
 
 Der Name steht an zwei Stellen, die zusammenpassen müssen:
 
-1. `RZ_APP_NAME` in `Config/Restzeit.xcconfig` (Home-Bildschirm, iOS-Einstellungen, Siri)
+1. `RZ_APP_NAME` in `Config/Restzeit.xcconfig` (Home-Bildschirm, iOS-Einstellungen, Siri). Wie Siri den Namen noch verstehen
+   soll, steht als `INAlternativeAppNames` in `App/Info.plist` („Task Pilot“).
 2. `AppName.current` in `Packages/RestzeitCore/Sources/RestzeitCore/AppName.swift` (alle Texte in der App). Den bisherigen
    Namen dort in `AppName.all` stehen lassen, dann findet die App ihren Kalender und ihre Sicherungen wieder.
 
@@ -154,9 +158,9 @@ Bundle-IDs, App Group und iCloud-Container **nie** umbenennen: Damit verlöre je
 
 ## Kalender und Erinnerungen
 
-Takt arbeitet mit den Kalendern und Listen, die in iOS eingerichtet sind. Zugangsdaten bekommt die App dabei nie zu
+Taskpilot arbeitet mit den Kalendern und Listen, die in iOS eingerichtet sind. Zugangsdaten bekommt die App dabei nie zu
 sehen. **Google, Outlook, Exchange, Yahoo und andere** fügst du auf dem iPhone hinzu: *Einstellungen → Apps → Kalender →
-Kalenderaccounts → Account hinzufügen*. Danach erscheinen sie in Takt.
+Kalenderaccounts → Account hinzufügen*. Danach erscheinen sie in Taskpilot.
 
 ### Automatisch verbinden
 
@@ -165,10 +169,10 @@ Ein Tipp auf **Verbinden** und die Erlaubnis von iOS genügen. Die App bietet da
 
 | | Wirkung |
 |---|---|
-| Deine **Aufgaben** | stehen auch in Erinnerungen, in der Liste „Takt“ |
-| Deine **Ereignisse** | stehen auch im Kalender „Takt“ |
-| **Erinnerungslisten** und **Kalender** aus iOS | werden zu Listen in Takt, auch neue. Anlegen, Ändern, Abhaken und Löschen wirken in beide Richtungen. |
-| **Feiertage, Geburtstage, Abos** | erscheinen nur im Monatskalender der App, denn dort lässt sich nichts ändern. |
+| Deine **Aufgaben** | stehen auch in Erinnerungen, in der Liste „Taskpilot“ |
+| Deine **Ereignisse** | stehen auch im Kalender „Taskpilot“ |
+| **Erinnerungslisten** und **Kalender** aus iOS | werden zu Listen in Taskpilot, auch neue. Anlegen, Ändern, Abhaken und Löschen wirken in beide Richtungen. |
+| **Feiertage, Geburtstage, Abos** | erscheinen nur im Kalender der App, denn dort lässt sich nichts ändern. |
 
 - **Alles im Apple Kalender:** Ab iOS 18 zeigt er auch Erinnerungen mit Termin. Fehlen sie, dort unter *Kalender* den Eintrag
   *Geplante Erinnerungen* einschalten.
@@ -176,25 +180,25 @@ Ein Tipp auf **Verbinden** und die Erlaubnis von iOS genügen. Die App bietet da
   und von Zeit zu Zeit im Hintergrund. Den Zeitpunkt im Hintergrund bestimmt iOS.
 - **Nichts doppelt:** Steht derselbe Termin schon in beiden Apps, werden die Einträge verbunden.
 - **Abhaken:** Kalender kennen kein „erledigt“, deshalb bekommen abgehakte Termine dort ein „✓“ vor den
-  Titel. Bei Terminen mit Teilnehmern bleibt das Häkchen in Takt, sonst bekämen alle eine Änderung zugeschickt.
-- **Löschen:** Eigene Einträge verschwinden zusammen mit ihrer Kopie unter „Takt“. Kommt ein Eintrag aus einem anderen
+  Titel. Bei Terminen mit Teilnehmern bleibt das Häkchen in Taskpilot, sonst bekämen alle eine Änderung zugeschickt.
+- **Löschen:** Eigene Einträge verschwinden zusammen mit ihrer Kopie unter „Taskpilot“. Kommt ein Eintrag aus einem anderen
   Kalender, fragt die App, ob er auch dort weg soll. Fehlen auf einmal sehr viele Termine (z. B. weil ein Account abgemeldet
   wurde), fragt sie ebenfalls nach.
 - **Feinauswahl:** Jede Liste und jeder Kalender lässt sich einzeln abschalten oder auf *Nur anzeigen* stellen. In Kalender
   und Erinnerungen bleibt dabei alles, wie es ist.
 - Übernommen werden Termine der nächsten 6 Monate (einstellbar von 30 Tagen bis 1 Jahr).
-- An übernommene Einträge erinnern Kalender und Erinnerungen selbst, an deine eigenen erinnert Takt. Wer von Takt an alles
+- An übernommene Einträge erinnern Kalender und Erinnerungen selbst, an deine eigenen erinnert Taskpilot. Wer von Taskpilot an alles
   erinnert werden möchte, schaltet das dort ein.
-- Serien mit ungewöhnlichem Rhythmus (z. B. „jeden 2. Dienstag“) zeigt Takt an, ihre Regel ändert es nicht.
+- Serien mit ungewöhnlichem Rhythmus (z. B. „jeden 2. Dienstag“) zeigt Taskpilot an, ihre Regel ändert es nicht.
 
 ### Einmalig importieren
 
 *Übersicht → Mehr (…) → Importieren* oder *Einstellungen → Importieren*: Termine aus Kalendern, Erinnerungen,
 Kalenderdateien (.ics) oder Abo-Adressen auswählen und als Kopie übernehmen. Eine .ics-Datei öffnest du auch direkt aus
-Mail oder Dateien mit *Teilen → Takt*.
+Mail oder Dateien mit *Teilen → Taskpilot*.
 
 **Abo-Adresse von Google:** Im Browser unter *Google Kalender → Einstellungen → Kalender auswählen → Kalender integrieren*
-die „Privatadresse im iCal-Format“ kopieren und in Takt einfügen. Sie bleibt nur auf dem Gerät gespeichert.
+die „Privatadresse im iCal-Format“ kopieren und in Taskpilot einfügen. Sie bleibt nur auf dem Gerät gespeichert.
 
 Umgekehrt trägt *Mehr (…) → In Kalender eintragen* auf der Detailseite einen einzelnen Eintrag in den iOS-Kalender ein.
 
@@ -206,10 +210,10 @@ Umgekehrt trägt *Mehr (…) → In Kalender eintragen* auf der Detailseite eine
 |---|---|---|---|
 | **Ablaufende Zeit**: ein Strich je Tag auf einer Skala, groß als Kalenderblatt, dazu die laufende Uhr. Am letzten Tag zählen die Striche Stunden. | klein, mittel, groß | rund, rechteckig, Zeile über der Uhr | Eintrag. Ohne Auswahl der angeheftete bzw. nächste. |
 | **Countdown**: ein Eintrag mit den Tagen bis dahin | klein, mittel | rund (mit Fortschrittsring), rechteckig, Zeile | Eintrag. Ohne Auswahl der angeheftete bzw. nächste. |
-| **Anstehend**: Liste mit Datum, Titel und verbleibender Zeit | klein, mittel, groß | rechteckig | Liste, nur Aufgaben oder nur Ereignisse |
+| **Anstehend**: Liste mit Datum, Uhrzeit, Titel und verbleibender Zeit | klein, mittel, groß | rechteckig | Liste, nur Aufgaben oder nur Ereignisse |
 | **Überblick**: überfällig, heute, sieben Tage | klein | rund, rechteckig, Zeile | – |
 
-- **Home-Bildschirm:** Lange auf eine freie Stelle drücken → *Bearbeiten → Widget hinzufügen* → „Takt“.
+- **Home-Bildschirm:** Lange auf eine freie Stelle drücken → *Bearbeiten → Widget hinzufügen* → „Taskpilot“.
 - **Sperrbildschirm:** Sperrbildschirm gedrückt halten → *Anpassen → Sperrbildschirm* → auf den Widget-Bereich tippen.
 - **Anpassen:** Widget lange drücken → *Widget bearbeiten*.
 - **Abhaken im Widget:** Das Häkchen erscheint sofort. Den Verlauf, den nächsten Termin und neue Erinnerungen
@@ -219,13 +223,13 @@ Umgekehrt trägt *Mehr (…) → In Kalender eintragen* auf der Detailseite eine
 
 ## Datensicherung und Wiederherstellung
 
-iOS löscht beim Entfernen einer App alle ihre Daten. Takt bietet deshalb mehrere Wege, die Daten außerhalb
+iOS löscht beim Entfernen einer App alle ihre Daten. Taskpilot bietet deshalb mehrere Wege, die Daten außerhalb
 der App aufzubewahren. Einstellbar unter *Einstellungen → Sicherung und iCloud*.
 
 1. **iCloud-Synchronisierung** (mit Developer Program): Die Daten liegen in deiner privaten iCloud-Datenbank. Nach einer
    Neuinstallation mit derselben Apple-ID kommen sie von selbst zurück.
 2. **Automatisch sichern:** Schalter an, fertig. Die Dateien landen in der App *Dateien* unter *Auf meinem iPhone →
-   Takt*. Dieser Ordner verschwindet mit der App, deshalb besser *Eigenen Ordner wählen …* und einen Ordner in
+   Taskpilot*. Dieser Ordner verschwindet mit der App, deshalb besser *Eigenen Ordner wählen …* und einen Ordner in
    **iCloud Drive** nehmen. Gesichert wird nach jeder Änderung, täglich oder wöchentlich; die letzten 14 bleiben erhalten.
 3. **Von Hand:** *Sicherung exportieren* speichert eine Datei mit allen Einträgen, Listen und dem Verlauf.
    *Als Tabelle exportieren (CSV)* erzeugt eine Datei für Numbers oder Excel.
@@ -253,7 +257,7 @@ fertige Texte für den App Store in [`docs/AppStore-Texte.md`](docs/AppStore-Tex
    Felder in der Development-Umgebung an, auch Felder, die beim Testen leer geblieben sind. Danach im
    [CloudKit-Dashboard](https://icloud.developer.apple.com) das Schema mit *Deploy Schema Changes* nach **Production** übertragen.
    Ohne diesen Schritt synchronisiert die App-Store-Version nicht.
-4. **App Store Connect:** App anlegen. Kurze Namen wie „Takt“ sind dort meist vergeben, dann einen Zusatz wählen.
+4. **App Store Connect:** App anlegen. „Taskpilot“ allein ist dort vergeben, deshalb steht der Name mit Zusatz.
    Kategorie *Produktivität*.
 5. **Datenschutz:**
    - Angabe zur Datenerfassung: **„Keine Daten erfasst“**. Das gilt, solange keine Analyse-, Werbe- oder Absturzdienste von Drittanbietern eingebaut werden.

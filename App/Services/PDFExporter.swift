@@ -222,7 +222,7 @@ enum PDFExporter {
         return string.boundingRect(with: size, options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height.rounded(.up)
     }
 
-    /// „Takt-Haushalt-2026-12-22.pdf“ – ohne Zeichen, die Dateinamen stören.
+    /// „Taskpilot-Haushalt-2026-12-22.pdf“ – ohne Zeichen, die Dateinamen stören.
     private static func fileName(title: String, now: Date) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: " -_"))
         let clean = String(title.unicodeScalars.filter { allowed.contains($0) }.map(Character.init)).trimmingCharacters(in: .whitespaces)

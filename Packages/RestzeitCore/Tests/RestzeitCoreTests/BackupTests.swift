@@ -97,11 +97,11 @@ final class BackupTests: XCTestCase {
 
     func testPruneKeepsNewestFiles() {
         let names = [
-            "Restzeit-Sicherung-2026-12-01-0900.json", "Takt-Sicherung-2026-12-03-0900.json",
+            "Restzeit-Sicherung-2026-12-01-0900.json", "Taskpilot-Sicherung-2026-12-03-0900.json",
             "Takt-Sicherung-2026-12-02-0900.json", "andere-datei.json", "Fremd-Sicherung-2026-11-01-0900.json"
         ]
         XCTAssertEqual(RestorePlanner.filesToPrune(names, keep: 2), ["Restzeit-Sicherung-2026-12-01-0900.json"])
-        XCTAssertEqual(BackupArchive.fileName(for: T.date(2026, 12, 3, 18, 30), calendar: cal), "Takt-Sicherung-2026-12-03-1830.json")
+        XCTAssertEqual(BackupArchive.fileName(for: T.date(2026, 12, 3, 18, 30), calendar: cal), "Taskpilot-Sicherung-2026-12-03-1830.json")
     }
 
     func testCSVExport() {

@@ -1,4 +1,4 @@
-# Takt kostenlos auf dein iPhone
+# Taskpilot kostenlos auf dein iPhone
 
 Für dich selbst: ohne Apple Developer Program und ohne eigenen Mac, nur mit einem kostenlosen Apple Account.
 Für den App Store (für andere Menschen) gibt es keinen kostenlosen Weg, dafür siehe [`Launch-Anleitung.md`](Launch-Anleitung.md).
@@ -18,7 +18,7 @@ Für den App Store (für andere Menschen) gibt es keinen kostenlosen Weg, dafür
   - **Alle 7 Tage** muss die App erneuert werden. SideStore macht das im Hintergrund oder auf Knopfdruck.
     Ist sie abgelaufen, startet sie nicht, deine Daten bleiben aber erhalten.
   - **Kein iCloud-Sync.** Deine Daten schützt stattdessen die automatische Sicherung in einen iCloud-Drive-Ordner.
-  - **Widgets** zeigen möglicherweise nur einen Hinweis statt deiner Termine, und das **Teilen an Takt** geht dann nicht.
+  - **Widgets** zeigen möglicherweise nur einen Hinweis statt deiner Termine, und das **Teilen an Taskpilot** geht dann nicht.
     Mit kostenlosem Account ist das nicht sicher.
   - Höchstens **3** so installierte Apps gleichzeitig; SideStore selbst zählt mit.
 - **SideStore** ist ein Open-Source-Werkzeug, nicht von Apple. Die Schritte unten folgen den Anleitungen der
@@ -58,16 +58,16 @@ normalen Account auf deinem iPhone.
 
 Ab jetzt brauchst du den Computer nicht mehr.
 
-## Teil 3: Takt installieren
+## Teil 3: Taskpilot installieren
 
 1. **iPhone:** In Safari `github.com/deinname/restzeit/releases` öffnen (bei einem privaten Repository vorher
    anmelden) → **Neuester Build** → `Restzeit.ipa` antippen und laden. Die Datei liegt dann in der App *Dateien*
    unter *Downloads*.
 2. LocalDevVPN verbinden.
 3. **SideStore** → **My Apps** → **„+“** → `Restzeit.ipa` auswählen. SideStore installiert die App.
-4. Takt öffnen, Mitteilungen erlauben, mit Beispielen oder leer starten.
+4. Taskpilot öffnen, Mitteilungen erlauben, mit Beispielen oder leer starten.
 5. **Gleich die Sicherung einschalten:** *Einstellungen → Sicherung und iCloud →* **Automatisch sichern** einschalten →
-   **Eigenen Ordner wählen …** → in iCloud Drive einen Ordner „Takt“ anlegen und wählen.
+   **Eigenen Ordner wählen …** → in iCloud Drive einen Ordner „Taskpilot“ anlegen und wählen.
 
 ## Alle 7 Tage
 

@@ -70,7 +70,7 @@ public struct BackupArchive: Codable, Sendable, Equatable {
         }
     }
 
-    /// Dateiname wie „Takt-Sicherung-2026-12-03-1830.json“.
+    /// Dateiname wie „Taskpilot-Sicherung-2026-12-03-1830.json“.
     public static func fileName(for date: Date, calendar: Calendar) -> String {
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         return String(
