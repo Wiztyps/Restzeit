@@ -26,12 +26,12 @@ concurrency:
 
 jobs:
   build:
-    # GitHub hat zeitweise keinen Mac frei und bricht nach 15 Minuten Warten ab. Testbuilds stellen sich deshalb
-    # bei mehreren Rechnertypen gleichzeitig an; einer davon kommt meist zum Zug.
+    # GitHub hat zeitweise keinen Mac frei und bricht nach 15 Minuten Warten ab, vor allem bei Rechnern mit
+    # Apple-Chip. Testbuilds stellen sich deshalb auch bei den Intel-Macs an; einer davon kommt meist zum Zug.
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(github.ref == 'refs/heads/main' && '["macos-15"]' || '["macos-15", "macos-26", "macos-15-intel"]') }}
+        runner: ${{ fromJSON(github.ref == 'refs/heads/main' && '["macos-26-intel"]' || '["macos-26-intel", "macos-15-intel", "macos-26"]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
