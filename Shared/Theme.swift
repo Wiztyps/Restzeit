@@ -76,7 +76,7 @@ enum ColorPalette {
 
 /// Farbthemen der App. Die Kennungen werden gespeichert und dürfen sich nicht ändern.
 enum ThemeID: String, CaseIterable, Identifiable, Sendable {
-    case marine, tanne, kupfer, graphit
+    case marine, tanne, pflaume, graphit
     /// Eigene Darstellung für den Bereich „Arbeit“.
     case arbeit
     /// Versteckter Spielmodus.
@@ -88,7 +88,7 @@ enum ThemeID: String, CaseIterable, Identifiable, Sendable {
     static let standard: ThemeID = .marine
 
     /// Auswahl in den Einstellungen.
-    static let selectable: [ThemeID] = [.marine, .tanne, .kupfer, .graphit]
+    static let selectable: [ThemeID] = [.marine, .tanne, .pflaume, .graphit]
 
     /// Leitfarbe als „#RRGGBB“.
     var mainHex: String { String(format: "#%06X", shades.light.main) }
@@ -97,7 +97,7 @@ enum ThemeID: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .marine: return L("Marine", "Navy")
         case .tanne: return L("Tanne", "Fir")
-        case .kupfer: return L("Kupfer", "Copper")
+        case .pflaume: return L("Pflaume", "Plum")
         case .graphit: return L("Graphit", "Graphite")
         case .arbeit: return L("Arbeit", "Work")
         case .hannahconda: return HannahInfo.name

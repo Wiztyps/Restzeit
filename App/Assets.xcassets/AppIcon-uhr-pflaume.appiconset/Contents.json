@@ -1,7 +1,7 @@
 {
   "images": [
     {
-      "filename": "AppIcon-treppe-kupfer.png",
+      "filename": "AppIcon-uhr-pflaume.png",
       "idiom": "universal",
       "platform": "ios",
       "size": "1024x1024"
@@ -13,7 +13,7 @@
           "value": "dark"
         }
       ],
-      "filename": "AppIcon-treppe-kupfer-Dark.png",
+      "filename": "AppIcon-uhr-pflaume-Dark.png",
       "idiom": "universal",
       "platform": "ios",
       "size": "1024x1024"
@@ -25,7 +25,7 @@
           "value": "tinted"
         }
       ],
-      "filename": "AppIcon-treppe-kupfer-Tinted.png",
+      "filename": "AppIcon-uhr-pflaume-Tinted.png",
       "idiom": "universal",
       "platform": "ios",
       "size": "1024x1024"

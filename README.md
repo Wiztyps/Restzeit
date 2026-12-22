@@ -54,7 +54,7 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 - Einmaliger Import aus allen Kalendern in iOS (iCloud, Google, Outlook/Exchange, Yahoo, CalDAV), aus .ics-Dateien und Abo-Adressen.
 
 **Aussehen**
-- Vier Farbthemen (Marine, Tanne, Kupfer, Graphit), hell und dunkel. App-Symbol zur Wahl: Treppe, Uhr oder Schlange.
+- Vier Farbthemen (Marine, Tanne, Pflaume, Graphit), hell und dunkel. App-Symbol zur Wahl: Treppe, Uhr oder Schlange.
 - Privat und Arbeit lassen sich trennen. „Arbeit“ zeigt die Einträge als schlichte Tabelle.
 - Deutsch und Englisch, umschaltbar in den Einstellungen.
 - „Hannahconda Beta“: Spielmodus mit Punkten und selbst festgelegten Belohnungen (*Einstellungen → Über Takt*, dort

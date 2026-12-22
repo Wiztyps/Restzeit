@@ -46,26 +46,23 @@ struct SnakeScreen: View {
                         GoalCard(reward: goal, points: balance)
                     }
                     .buttonStyle(.plain)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 12)
+                    .padding(.horizontal, SnakeMetrics.margin)
+                    .padding(.bottom, 18)
                 }
                 if active.isEmpty && done.isEmpty {
                     hungry
                 } else {
                     SnakeHead()
                     ForEach(Array(active.enumerated()), id: \.element.id) { index, item in
-                        SnakeRow(index: index, isDone: false, nextIsDone: index == active.count - 1) {
-                            SnakeLabel(item: item, now: now)
-                        }
+                        SnakeRow(index: index, isDone: false) { SnakeLabel(item: item, now: now) }
                     }
                     ForEach(Array(done.enumerated()), id: \.element.id) { index, item in
-                        SnakeRow(index: active.count + index, isDone: true, nextIsDone: true) {
-                            DoneLabel(title: item.title)
-                        }
+                        SnakeRow(index: active.count + index, isDone: true) { DoneLabel(title: item.title) }
                     }
                     SnakeTail(index: active.count + done.count)
                 }
             }
+            .padding(.top, 6)
             .padding(.bottom, 24)
             .animation(.snappy(duration: 0.4), value: active.map(\.id))
         }
@@ -73,10 +70,14 @@ struct SnakeScreen: View {
 
     private var hungry: some View {
         VStack(spacing: 6) {
-            SnakeHead()
+            VStack(spacing: 0) {
+                SnakeHead()
+                SnakeTail(index: 0)
+            }
             Text(L("Die Schlange hat Hunger", "The snake is hungry"))
                 .font(.title3.weight(.bold))
                 .foregroundStyle(theme.ink)
+                .padding(.top, 10)
             Text(L("Füttere sie mit deiner ersten Aufgabe.", "Feed it your first task."))
                 .foregroundStyle(theme.ink2)
         }
@@ -107,7 +108,7 @@ struct SnakeScreen: View {
             Spacer()
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, 20)
+        .padding(.horizontal, SnakeMetrics.margin)
         .padding(.bottom, 10)
     }
 
@@ -146,16 +147,8 @@ private struct SnakeLabel: View {
         HStack(spacing: 10) {
             if item.kind == .task {
                 Button(action: complete) {
-                    ZStack {
-                        Circle().strokeBorder(theme.onMain, lineWidth: 3)
-                        Image(systemName: "checkmark")
-                            .font(.footnote.weight(.heavy))
-                            .foregroundStyle(theme.onMain)
-                            .opacity(isChecking ? 1 : 0)
-                            .scaleEffect(isChecking ? 1 : 0.3)
-                    }
-                    .frame(width: 28, height: 28)
-                    .contentShape(Rectangle().inset(by: -8))
+                    CheckRing(isOn: isChecking, color: theme.onMain)
+                        .contentShape(Rectangle().inset(by: -8))
                 }
                 .sensoryFeedback(.success, trigger: isChecking) { _, isOn in isOn }
                 .accessibilityLabel(L("Als erledigt markieren", "Mark as done"))
@@ -176,7 +169,6 @@ private struct SnakeLabel: View {
                             .lineLimit(1)
                         Text(Countdown.phrase(for: item.schedule, now: now, calendar: AppFormat.calendar))
                             .font(.caption.weight(.semibold))
-                            .opacity(0.9)
                             .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -219,15 +211,31 @@ private struct SnakeLabel: View {
     }
 }
 
+/// Kreis zum Abhaken. Offen und erledigt gleich groß, damit die Spalte bündig bleibt.
+private struct CheckRing: View {
+    let isOn: Bool
+    let color: Color
+
+    var body: some View {
+        ZStack {
+            Circle().strokeBorder(color, lineWidth: 3)
+            Image(systemName: "checkmark")
+                .font(.system(size: 13, weight: .heavy))
+                .foregroundStyle(color)
+                .opacity(isOn ? 1 : 0)
+                .scaleEffect(isOn ? 1 : 0.3)
+        }
+        .frame(width: 28, height: 28)
+    }
+}
+
 private struct DoneLabel: View {
     @Environment(\.theme) private var theme
     let title: String
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "checkmark.circle")
-                .font(.title3.weight(.bold))
-                .frame(width: 28)
+            CheckRing(isOn: true, color: theme.ink)
             Text(title)
                 .font(.headline)
                 .lineLimit(1)
@@ -241,104 +249,113 @@ private struct DoneLabel: View {
 
 // MARK: - Körper
 
-/// Maße der Schlange. Jede Zeile zeichnet ihr eigenes Stück; an den Zeilengrenzen liegen die Kurven
-/// senkrecht aneinander, dadurch ist der Körper beliebig lang.
+/// Maße der Schlange. Jede Zeile zeichnet ihr eigenes Stück; zwei Zeilen treffen sich genau in der Mitte
+/// einer Kehre, wo der Körper senkrecht läuft. Dadurch ist er beliebig lang und lädt trotzdem Zeile für Zeile.
 private enum SnakeMetrics {
-    static let pitch: CGFloat = 92
+    /// Abstand zum Bildschirmrand: links, rechts und für alles andere auf der Seite gleich.
+    static let margin: CGFloat = 16
     static let thickness: CGFloat = 64
-    static let turn: CGFloat = 46
-    /// Abstand der Kurvenmitte vom Rand.
-    static let inset: CGFloat = 96
-    /// Erledigter Teil. Deckend, damit sich überlappende Stücke nicht abzeichnen.
+    static let pitch: CGFloat = 92
+    /// Die Kehre ist ein Halbkreis von einer Zeile zur nächsten.
+    static let turn: CGFloat = pitch / 2
+    /// Mittelpunkt der Kehren, gemessen vom Rand.
+    static let inset: CGFloat = margin + thickness / 2 + turn
+    /// Beschriftung: beginnt und endet gleich weit vom Rand, egal in welche Richtung die Zeile läuft.
+    static let labelInset: CGFloat = inset - 34
+    /// Abstand der Rauten entlang des Körpers.
+    static let beadGap: CGFloat = 48
+    /// Wie weit der Scheitel des Kopfs über den Körper hinausragt.
+    static let crown: CGFloat = 24
+    static let headLength: CGFloat = 138
+    /// Platz für die Zunge zwischen Kopf und Rand.
+    static let tongue: CGFloat = 30
+    static let tailHeight: CGFloat = 88
+    /// Erledigter Teil.
     static let doneColor = Color(light: 0xF7B5CF, dark: 0x6E2A52)
+
+    /// Rauten am Hals: in gleichem Abstand entlang des Körpers, von der ersten Kehre bis kurz vor das Auge.
+    /// Die Raute in der Kehre selbst zeichnet die folgende Zeile.
+    static func neckBeads(width: CGFloat, y: CGFloat) -> [CGPoint] {
+        let angle = beadGap / turn
+        var points = [CGPoint(x: inset - turn * cos(angle), y: y + turn - turn * sin(angle))]
+        let last = width - margin - tongue - headLength + 34
+        var x = inset + 2 * beadGap - turn * .pi / 2
+        while x <= last {
+            points.append(CGPoint(x: x, y: y))
+            x += beadGap
+        }
+        return points
+    }
 }
 
 private struct SnakeRow<Content: View>: View {
     @Environment(\.theme) private var theme
     let index: Int
     let isDone: Bool
-    let nextIsDone: Bool
     @ViewBuilder let content: Content
 
     var body: some View {
         // Zeile 0 kommt von links aus dem Kopf und läuft nach rechts, die nächste zurück.
         let runsRight = index.isMultiple(of: 2)
-        let color = isDone ? SnakeMetrics.doneColor : theme.main
         ZStack {
-            SnakeSegment(runsRight: runsRight, part: .entry)
-                .stroke(color, style: StrokeStyle(lineWidth: SnakeMetrics.thickness))
-            SnakeSegment(runsRight: runsRight, part: .exit)
-                .stroke(nextIsDone ? SnakeMetrics.doneColor : color, style: StrokeStyle(lineWidth: SnakeMetrics.thickness))
-            SnakeSegment(runsRight: runsRight, part: .body)
-                .stroke(color, style: StrokeStyle(lineWidth: SnakeMetrics.thickness, lineCap: nextIsDone && !isDone ? .round : .butt))
-            if !isDone && !nextIsDone {
-                HStack {
-                    if runsRight { Spacer() }
-                    SnakeScale()
-                    if !runsRight { Spacer() }
-                }
-                .padding(.horizontal, SnakeMetrics.inset - SnakeMetrics.turn - 10)
-                .offset(y: SnakeMetrics.pitch / 2)
-            }
+            SnakeSegment(runsRight: runsRight)
+                .stroke(isDone ? SnakeMetrics.doneColor : theme.main, lineWidth: SnakeMetrics.thickness)
+                .id(runsRight)
+                .transition(.opacity)
             content
-                .padding(.leading, SnakeMetrics.inset - 22)
-                .padding(.trailing, SnakeMetrics.inset - 26)
+                .padding(.horizontal, SnakeMetrics.labelInset)
         }
         .frame(height: SnakeMetrics.pitch)
+        .overlay(alignment: runsRight ? .topLeading : .topTrailing) {
+            // In der Kehre vor dieser Zeile. Spätere Zeilen liegen oben, deshalb wird die Raute nicht verdeckt.
+            if !isDone {
+                SnakeBead()
+                    .padding(.horizontal, SnakeMetrics.margin + SnakeMetrics.thickness / 2 - SnakeBead.size / 2)
+                    .offset(y: -SnakeBead.size / 2)
+            }
+        }
+        // Die Schrift wächst mit, aber nur so weit, wie sie in den Körper passt.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .transition(.opacity)
     }
 }
 
-/// Teilstück des Körpers in einer Zeile.
+/// Mittellinie einer Zeile: halbe Kehre herein, Gerade, halbe Kehre hinaus.
 private struct SnakeSegment: Shape {
-    enum Part { case entry, body, exit }
     let runsRight: Bool
-    let part: Part
 
     func path(in rect: CGRect) -> Path {
-        let left = rect.minX + SnakeMetrics.inset
-        let right = rect.maxX - SnakeMetrics.inset
         let turn = SnakeMetrics.turn
-        let start = runsRight ? left : right
-        let end = runsRight ? right : left
+        let left = rect.minX + SnakeMetrics.inset, right = rect.maxX - SnakeMetrics.inset
+        let start = runsRight ? left : right, end = runsRight ? right : left
+        let entry = runsRight ? start - turn : start + turn, exit = runsRight ? end + turn : end - turn
         var path = Path()
-        switch part {
-        case .entry:
-            // Viertelbogen von der oberen Kante zur Mitte, mit etwas Überstand gegen Haarlinien.
-            let side = runsRight ? start - turn : start + turn
-            path.move(to: CGPoint(x: side, y: rect.minY - 0.5))
-            path.addLine(to: CGPoint(x: side, y: rect.minY))
-            path.addArc(center: CGPoint(x: start, y: rect.minY), radius: turn,
-                        startAngle: .degrees(runsRight ? 180 : 0), endAngle: .degrees(90), clockwise: runsRight)
-            path.addLine(to: CGPoint(x: start + (runsRight ? 1 : -1), y: rect.midY))
-        case .body:
-            path.move(to: CGPoint(x: start, y: rect.midY))
-            path.addLine(to: CGPoint(x: end, y: rect.midY))
-        case .exit:
-            let side = runsRight ? end + turn : end - turn
-            path.move(to: CGPoint(x: end - (runsRight ? 1 : -1), y: rect.midY))
-            path.addLine(to: CGPoint(x: end, y: rect.midY))
-            path.addArc(center: CGPoint(x: end, y: rect.maxY), radius: turn,
-                        startAngle: .degrees(270), endAngle: .degrees(runsRight ? 0 : 180), clockwise: !runsRight)
-            path.addLine(to: CGPoint(x: side, y: rect.maxY + 0.5))
-        }
+        // Etwas Überstand oben und unten, damit zwischen zwei Zeilen keine Haarlinie bleibt.
+        path.move(to: CGPoint(x: entry, y: rect.minY - 0.5))
+        path.addLine(to: CGPoint(x: entry, y: rect.minY))
+        path.addArc(center: CGPoint(x: start, y: rect.minY), radius: turn,
+                    startAngle: .degrees(runsRight ? 180 : 0), endAngle: .degrees(90), clockwise: runsRight)
+        path.addArc(center: CGPoint(x: end, y: rect.maxY), radius: turn,
+                    startAngle: .degrees(270), endAngle: .degrees(runsRight ? 0 : 180), clockwise: !runsRight)
+        path.addLine(to: CGPoint(x: exit, y: rect.maxY + 0.5))
         return path
     }
 }
 
-private struct SnakeScale: View {
+private struct SnakeBead: View {
     @Environment(\.theme) private var theme
+    static let size: CGFloat = 18
 
     var body: some View {
-        Rectangle()
+        RoundedRectangle(cornerRadius: 2.5)
             .fill(theme.signal)
-            .frame(width: 19, height: 19)
+            .frame(width: Self.size, height: Self.size)
             .rotationEffect(.degrees(45))
             .accessibilityHidden(true)
     }
 }
 
-/// Kopf mit Auge, Lächeln und Zunge.
+/// Kopf mit Auge, Lächeln und Zunge, dahinter der Hals bis zur ersten Kehre.
 private struct SnakeHead: View {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -347,107 +364,145 @@ private struct SnakeHead: View {
     var body: some View {
         GeometryReader { proxy in
             let width = proxy.size.width
-            let y: CGFloat = 52
-            let left = SnakeMetrics.inset
-            ZStack(alignment: .topLeading) {
-                // Hals bis zur ersten Kurve
-                Path { path in
-                    path.move(to: CGPoint(x: width - 150, y: y))
-                    path.addLine(to: CGPoint(x: left, y: y))
-                    path.addArc(center: CGPoint(x: left, y: y + SnakeMetrics.turn), radius: SnakeMetrics.turn,
-                                startAngle: .degrees(270), endAngle: .degrees(180), clockwise: true)
-                    path.addLine(to: CGPoint(x: left - SnakeMetrics.turn, y: y + SnakeMetrics.turn + 0.5))
-                }
-                .stroke(theme.main, style: StrokeStyle(lineWidth: SnakeMetrics.thickness))
-                tongue(at: CGPoint(x: width - 34, y: y + 4))
-                    .offset(x: tongueOut ? 5 : -9)
-                head(from: width - 180, to: width - 34, y: y)
+            let line = SnakeMetrics.crown + SnakeMetrics.thickness / 2
+            let end = width - SnakeMetrics.margin - SnakeMetrics.tongue
+            let height = SnakeMetrics.thickness + SnakeMetrics.crown
+            let eye = CGPoint(x: end - SnakeMetrics.headLength * 0.44, y: height * 0.4)
+            ZStack {
+                SnakeNeck()
+                    .stroke(theme.main, lineWidth: SnakeMetrics.thickness)
+                SnakeTongue()
+                    .stroke(theme.over, style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
+                    .offset(x: tongueOut || reduceMotion ? 0 : -14)
+                    // Nur die Zunge bewegt sich dauerhaft, der Rest der Seite bleibt davon unberührt.
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: tongueOut)
+                SnakeSkull()
                     .fill(theme.main)
-                Circle().fill(.white).frame(width: 25, height: 25).offset(x: width - 104, y: y - 29)
-                Circle().fill(Color(rgb: 0x3B0F27)).frame(width: 12, height: 12).offset(x: width - 94, y: y - 23)
-                Path { path in
-                    path.move(to: CGPoint(x: width - 86, y: y + 18))
-                    path.addQuadCurve(to: CGPoint(x: width - 42, y: y + 10), control: CGPoint(x: width - 60, y: y + 28))
-                }
-                .stroke(theme.onMain, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
-                ForEach(0..<3, id: \.self) { index in
-                    SnakeScale().offset(x: left + 14 + CGFloat(index) * 38, y: y - 9)
+                SnakeSmile()
+                    .stroke(theme.onMain, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                Circle().fill(.white)
+                    .frame(width: 30, height: 30)
+                    .position(eye)
+                Circle().fill(Color(rgb: 0x3B0F27))
+                    .frame(width: 17, height: 17)
+                    .position(x: eye.x + 3.5, y: eye.y + 1)
+                ForEach(Array(SnakeMetrics.neckBeads(width: width, y: line).enumerated()), id: \.offset) { _, point in
+                    SnakeBead().position(point)
                 }
             }
         }
-        .frame(height: 52 + SnakeMetrics.turn)
+        .frame(height: SnakeMetrics.crown + SnakeMetrics.thickness / 2 + SnakeMetrics.turn)
         .accessibilityHidden(true)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { tongueOut = true }
-        }
-    }
-
-    private func head(from start: CGFloat, to end: CGFloat, y: CGFloat) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: start, y: y - 32))
-            path.addCurve(to: CGPoint(x: start + 70, y: y - 46), control1: CGPoint(x: start + 28, y: y - 32), control2: CGPoint(x: start + 38, y: y - 46))
-            path.addCurve(to: CGPoint(x: end, y: y + 2), control1: CGPoint(x: start + 118, y: y - 46), control2: CGPoint(x: end, y: y - 24))
-            path.addCurve(to: CGPoint(x: start + 70, y: y + 44), control1: CGPoint(x: end, y: y + 28), control2: CGPoint(x: start + 118, y: y + 44))
-            path.addCurve(to: CGPoint(x: start, y: y + 32), control1: CGPoint(x: start + 38, y: y + 44), control2: CGPoint(x: start + 28, y: y + 32))
-            path.closeSubpath()
-        }
-    }
-
-    private func tongue(at point: CGPoint) -> some View {
-        Path { path in
-            path.move(to: CGPoint(x: point.x - 8, y: point.y))
-            path.addLine(to: CGPoint(x: point.x + 12, y: point.y))
-            path.addLine(to: CGPoint(x: point.x + 22, y: point.y - 8))
-            path.move(to: CGPoint(x: point.x + 12, y: point.y))
-            path.addLine(to: CGPoint(x: point.x + 22, y: point.y + 8))
-        }
-        .stroke(theme.over, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+        .onAppear { tongueOut = true }
     }
 }
 
-/// Auslaufender Schwanz.
+private struct SnakeNeck: Shape {
+    func path(in rect: CGRect) -> Path {
+        let y = rect.minY + SnakeMetrics.crown + SnakeMetrics.thickness / 2
+        let left = rect.minX + SnakeMetrics.inset
+        let head = rect.maxX - SnakeMetrics.margin - SnakeMetrics.tongue - SnakeMetrics.headLength
+        var path = Path()
+        path.move(to: CGPoint(x: head + 4, y: y))
+        path.addLine(to: CGPoint(x: left, y: y))
+        path.addArc(center: CGPoint(x: left, y: y + SnakeMetrics.turn), radius: SnakeMetrics.turn,
+                    startAngle: .degrees(270), endAngle: .degrees(180), clockwise: true)
+        path.addLine(to: CGPoint(x: left - SnakeMetrics.turn, y: y + SnakeMetrics.turn + 0.5))
+        return path
+    }
+}
+
+/// Kopfform. Unten eben wie der Körper, damit der Abstand zur nächsten Zeile überall gleich bleibt.
+private struct SnakeSkull: Shape {
+    func path(in rect: CGRect) -> Path {
+        let length = SnakeMetrics.headLength, height = SnakeMetrics.thickness + SnakeMetrics.crown
+        let end = rect.maxX - SnakeMetrics.margin - SnakeMetrics.tongue
+        let start = end - length, top = rect.minY, bottom = top + height
+        let neck = top + SnakeMetrics.crown, peak = start + length / 2
+        return Path { path in
+            path.move(to: CGPoint(x: start, y: neck))
+            path.addCurve(to: CGPoint(x: peak, y: top),
+                          control1: CGPoint(x: start + length * 0.16, y: neck), control2: CGPoint(x: start + length * 0.2, y: top))
+            path.addCurve(to: CGPoint(x: end, y: top + height * 0.62),
+                          control1: CGPoint(x: peak + (end - peak) * 0.62, y: top), control2: CGPoint(x: end, y: top + height * 0.3))
+            path.addCurve(to: CGPoint(x: end - height * 0.46, y: bottom),
+                          control1: CGPoint(x: end, y: top + height * 0.86), control2: CGPoint(x: end - height * 0.2, y: bottom))
+            path.addLine(to: CGPoint(x: start, y: bottom))
+            path.closeSubpath()
+        }
+    }
+}
+
+private struct SnakeSmile: Shape {
+    func path(in rect: CGRect) -> Path {
+        let length = SnakeMetrics.headLength, height = SnakeMetrics.thickness + SnakeMetrics.crown
+        let end = rect.maxX - SnakeMetrics.margin - SnakeMetrics.tongue, bottom = rect.minY + height
+        return Path { path in
+            path.move(to: CGPoint(x: end - length * 0.36, y: bottom - height * 0.2))
+            path.addQuadCurve(to: CGPoint(x: end - length * 0.06, y: bottom - height * 0.27),
+                              control: CGPoint(x: end - length * 0.18, y: bottom - height * 0.13))
+        }
+    }
+}
+
+/// Zunge: endet ausgestreckt genau am Seitenrand.
+private struct SnakeTongue: Shape {
+    func path(in rect: CGRect) -> Path {
+        let end = rect.maxX - SnakeMetrics.margin - SnakeMetrics.tongue
+        let y = rect.minY + (SnakeMetrics.thickness + SnakeMetrics.crown) * 0.66
+        return Path { path in
+            path.move(to: CGPoint(x: end - 6, y: y))
+            path.addLine(to: CGPoint(x: end + 17, y: y))
+            path.addLine(to: CGPoint(x: end + 28, y: y - 8))
+            path.move(to: CGPoint(x: end + 17, y: y))
+            path.addLine(to: CGPoint(x: end + 28, y: y + 8))
+        }
+    }
+}
+
+/// Auslaufender Schwanz, immer in der Farbe des erledigten Teils.
 private struct SnakeTail: View {
     let index: Int
 
     var body: some View {
-        TaperedTail(runsRight: index.isMultiple(of: 2))
+        SnakeTailShape(startsRight: !index.isMultiple(of: 2))
             .fill(SnakeMetrics.doneColor)
-            .frame(height: 96)
+            .frame(height: SnakeMetrics.tailHeight)
             .accessibilityHidden(true)
     }
 }
 
-private struct TaperedTail: Shape {
-    let runsRight: Bool
+/// Übernimmt in der Mitte der Kehre. Krümmung und Breite nehmen von dort stetig ab, so entsteht kein Knick.
+private struct SnakeTailShape: Shape {
+    let startsRight: Bool
 
     func path(in rect: CGRect) -> Path {
-        let sign: CGFloat = runsRight ? 1 : -1
-        let startX = runsRight ? rect.minX + SnakeMetrics.inset - SnakeMetrics.turn : rect.maxX - SnakeMetrics.inset + SnakeMetrics.turn
-        let points = [
-            CGPoint(x: startX, y: rect.minY),
-            CGPoint(x: startX, y: rect.minY + 62),
-            CGPoint(x: startX + sign * 96, y: rect.minY + 22),
-            CGPoint(x: startX + sign * 172, y: rect.minY + 74)
-        ]
-        // Kubische Bézierkurve abtasten und beidseits versetzen; die Breite nimmt zum Ende hin ab.
-        let steps = 28
-        var upper: [CGPoint] = []
-        var lower: [CGPoint] = []
+        let side: CGFloat = startsRight ? 1 : -1
+        let steps = 64
+        let length: CGFloat = 240
+        let sweep: CGFloat = 110 * .pi / 180
+        let stride = length / CGFloat(steps)
+        let fade = length / (SnakeMetrics.turn * sweep) - 1
+        let distance = SnakeMetrics.inset - SnakeMetrics.turn
+        var x = startsRight ? rect.maxX - distance : rect.minX + distance
+        var y = rect.minY
+        var heading: CGFloat = .pi / 2
+        var inner: [CGPoint] = []
+        var outer: [CGPoint] = []
         for step in 0...steps {
-            let t = CGFloat(step) / CGFloat(steps), u = 1 - t
-            let a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t
-            let x = a * points[0].x + b * points[1].x + c * points[2].x + d * points[3].x
-            let y = a * points[0].y + b * points[1].y + c * points[2].y + d * points[3].y
-            let dx = 3 * u * u * (points[1].x - points[0].x) + 6 * u * t * (points[2].x - points[1].x) + 3 * t * t * (points[3].x - points[2].x)
-            let dy = 3 * u * u * (points[1].y - points[0].y) + 6 * u * t * (points[2].y - points[1].y) + 3 * t * t * (points[3].y - points[2].y)
-            let length = max(0.001, (dx * dx + dy * dy).squareRoot())
-            let half = SnakeMetrics.thickness / 2 * (1 - 0.88 * t)
-            upper.append(CGPoint(x: x - dy / length * half, y: y + dx / length * half))
-            lower.append(CGPoint(x: x + dy / length * half, y: y - dx / length * half))
+            let share = CGFloat(step) / CGFloat(steps)
+            let half = SnakeMetrics.thickness / 2 * pow(max(0, cos(share * .pi / 2)), 1.1)
+            let dx = side * sin(heading) * half, dy = cos(heading) * half
+            inner.append(CGPoint(x: x - dx, y: y + dy))
+            outer.append(CGPoint(x: x + dx, y: y - dy))
+            let ahead = max(0, 1 - share - 0.5 / CGFloat(steps))
+            let bend = pow(ahead, fade) / SnakeMetrics.turn * stride
+            x += side * cos(heading + bend / 2) * stride
+            y += sin(heading + bend / 2) * stride
+            heading += bend
         }
         var path = Path()
-        path.addLines(upper + lower.reversed())
+        path.addLines(inner + outer.reversed())
         path.closeSubpath()
         return path
     }

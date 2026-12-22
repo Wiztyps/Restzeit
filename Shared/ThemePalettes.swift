@@ -45,15 +45,15 @@ extension ThemeID {
                     main: 0x1A4D35, onMain: 0xFFFFFF, main2: 0x33614A, accent: 0x8EC8A8, onAccent: 0x01180C, soft: 0x1D3328, signal: 0xF9BE6D, over: 0xF97F7A, good: 0x76CF8A
                 )
             )
-        case .kupfer:
+        case .pflaume:
             return (
                 light: ThemeShades(
-                    page: 0xF8EFE9, card: 0xFFFFFF, raised: 0xFFFFFF, fill: 0xECE1DA, line: 0xE2DAD4, ink: 0x241912, ink2: 0x685C55,
-                    main: 0x8C4B28, onMain: 0xFFFFFF, main2: 0xA06343, accent: 0x8C4B28, onAccent: 0xFFFFFF, soft: 0xFAE3D8, signal: 0x8BD1C1, over: 0xC01E24, good: 0x2C7F44
+                    page: 0xF3EFF6, card: 0xFFFFFF, raised: 0xFFFFFF, fill: 0xE6E1EA, line: 0xDEDAE1, ink: 0x1F1922, ink2: 0x625D66,
+                    main: 0x5A3470, onMain: 0xFFFFFF, main2: 0x6E4B83, accent: 0x5A3470, onAccent: 0xFFFFFF, soft: 0xF0E3F8, signal: 0xF3C672, over: 0xC01E24, good: 0x2C7F44
                 ),
                 dark: ThemeShades(
-                    page: 0x110B07, card: 0x211914, raised: 0x493F38, fill: 0x2F251F, line: 0x39302A, ink: 0xF3EFEC, ink2: 0xB1A7A0,
-                    main: 0x723D1F, onMain: 0xFFFFFF, main2: 0x875338, accent: 0xECA783, onAccent: 0x210C03, soft: 0x402719, signal: 0x8BD1C1, over: 0xF97F7A, good: 0x76CF8A
+                    page: 0x0E0B10, card: 0x1D1920, raised: 0x443F47, fill: 0x2A262D, line: 0x353038, ink: 0xF1EFF3, ink2: 0xACA7AF,
+                    main: 0x4D2D5F, onMain: 0xFFFFFF, main2: 0x614372, accent: 0xCEA7E8, onAccent: 0x190D1F, soft: 0x36273F, signal: 0xF3C672, over: 0xF97F7A, good: 0x76CF8A
                 )
             )
         case .graphit:
