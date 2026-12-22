@@ -16,7 +16,9 @@ enum DerivedData {
         let categories = (try? context.fetch(FetchDescriptor<ItemCategory>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []
         writeWidgetSnapshot(items: items, categories: categories)
         await NotificationService.shared.reschedule(items: items)
-        await NotificationService.shared.updateBadge(items: items)
+        // Die Zahl am Symbol zählt nur, was die Übersicht auch zeigt.
+        let hidden = AppSettings.hiddenLists
+        await NotificationService.shared.updateBadge(items: hidden.isEmpty ? items : items.filter { !hidden.hides($0) })
     }
 
     private static var lastSnapshot: WidgetSnapshot?
@@ -44,7 +46,8 @@ enum DerivedData {
             countdownStyle: AppFormat.countdownStyle,
             items: widgetItems,
             categories: widgetCategories,
-            styleID: "\(AppTheme.selected.id.rawValue)-\(L10n.language.rawValue)"
+            styleID: "\(AppTheme.selected.id.rawValue)-\(L10n.language.rawValue)",
+            hiddenLists: AppSettings.hiddenLists.raw
         )
         // Hat sich nichts geändert, brauchen Widgets auch nicht neu zu laden (spart Akku und Startzeit).
         if var last = lastSnapshot {

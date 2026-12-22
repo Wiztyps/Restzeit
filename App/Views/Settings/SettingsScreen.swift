@@ -104,6 +104,7 @@ struct SettingsScreen: View {
         case .about: AboutView()
         case .statistics: StatisticsContent()
         case .rewardRules: RewardRulesView()
+        case .listFilter: ListFilterView()
         }
     }
 }

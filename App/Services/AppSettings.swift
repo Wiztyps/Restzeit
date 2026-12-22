@@ -37,8 +37,10 @@ enum SettingsKey {
     static let workspace = SharedKey.workspace
     /// Ansicht, mit der die Übersicht startet.
     static let startMode = "startMode"
-    /// „Ohne Termin“ in der Übersicht ganz aufgeklappt.
-    static let undatedExpanded = "undatedExpanded"
+    /// Ausgeblendete Listen und Kalender (`HiddenLists`).
+    static let hiddenLists = "hiddenLists"
+    /// Aufgaben, Ereignisse oder beides (`KindFilter`).
+    static let kindFilter = "kindFilter"
     /// Beim Öffnen sofort ein Schreibfeld zeigen.
     static let quickEntryOnLaunch = "quickEntryOnLaunch"
     /// Verbundene Kalender und Erinnerungslisten (gilt nur für dieses Gerät).
@@ -109,6 +111,10 @@ enum AppSettings {
 
     static var hannahActive: Bool { defaults.bool(forKey: SharedKey.hannahActive) }
 
+    static var hiddenLists: HiddenLists { HiddenLists(raw: defaults.string(forKey: SettingsKey.hiddenLists) ?? "") }
+
+    static var kindFilter: KindFilter { KindFilter(rawValue: defaults.string(forKey: SettingsKey.kindFilter) ?? "") ?? .all }
+
     static var rewardRules: RewardRules {
         get { RewardRules.decode(defaults.string(forKey: SettingsKey.rewardRules) ?? "") }
         set { defaults.set(newValue.encoded, forKey: SettingsKey.rewardRules) }
@@ -140,12 +146,12 @@ enum AppearanceChoice: String, CaseIterable, Identifiable {
 
 /// Ansichten der Übersicht.
 enum OverviewMode: String, CaseIterable, Identifiable {
-    /// Nach Dringlichkeit gruppiert.
-    case time
-    /// Kacheln und eigene Listen, wie in der Erinnerungen-App.
-    case lists
     /// Alle Aufgaben und Ereignisse in einer einzigen Liste.
     case all
+    /// Kacheln und eigene Listen, wie in der Erinnerungen-App.
+    case lists
+    /// Nach Dringlichkeit gruppiert.
+    case time
 
     var id: String { rawValue }
 
@@ -156,6 +162,42 @@ enum OverviewMode: String, CaseIterable, Identifiable {
         case .all: return L("Alles", "All")
         }
     }
+}
+
+/// Womit sich die Übersicht einschränken lässt.
+enum KindFilter: String, CaseIterable, Identifiable {
+    case all, tasks, events
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .all: return L("Aufgaben und Ereignisse", "Tasks and events")
+        case .tasks: return L("Nur Aufgaben", "Tasks only")
+        case .events: return L("Nur Ereignisse", "Events only")
+        }
+    }
+
+    /// Für den Umschalter.
+    var shortTitle: String {
+        switch self {
+        case .all: return L("Beides", "Both")
+        case .tasks: return L("Aufgaben", "Tasks")
+        case .events: return L("Ereignisse", "Events")
+        }
+    }
+
+    func matches(_ kind: ItemKind) -> Bool {
+        switch self {
+        case .all: return true
+        case .tasks: return kind == .task
+        case .events: return kind == .event
+        }
+    }
+}
+
+extension HiddenLists {
+    /// Ohne Auswahl gar nicht erst nach der Liste fragen, das spart beim Start viele Zugriffe auf die Datenbank.
+    func hides(_ item: CountdownItem) -> Bool { !isEmpty && contains(item.category?.id) }
 }
 
 extension Workspace {

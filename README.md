@@ -10,7 +10,7 @@ Abschnitt [Den Namen ändern](#den-namen-ändern).
 
 **Stand:** Version 1.0 ist seit dem 21. Dezember 2026 [im App Store](https://apps.apple.com/de/app/restzeit-t/id6848832170)
 (dort als „Restzeit T-“). Version 1.1 entsteht im Zweig `version-1.1`. Ihre Kernlogik
-(Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 120 Unit-Tests abgesichert. App,
+(Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 123 Unit-Tests abgesichert. App,
 Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 
 ---
@@ -42,8 +42,12 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 - Frisch Angelegtes steht zuerst oben und reiht sich beim Wechsel der Ansicht ein.
 
 **Überblick und Auswertung**
-- Übersicht in drei Ansichten: *Zeit* (nach Dringlichkeit), *Listen* (Kacheln und eigene Listen wie in der App
-  Erinnerungen) und *Alles* (Aufgaben und Ereignisse in einer einzigen Liste), mit Suche und Filter.
+- Übersicht in drei Ansichten: *Alles* (Aufgaben und Ereignisse in einer einzigen Liste), *Listen* (Kacheln und eigene
+  Listen wie in der App Erinnerungen, auf Wunsch alle zusammen auf einer Seite) und *Zeit* (nach Dringlichkeit). Womit die
+  App beginnt, steht unter *Einstellungen → Darstellung → Startansicht*.
+- **Ein- und ausblenden** (Filter-Symbol oben): einzelne Kalender und Listen, nur Aufgaben oder nur Ereignisse. Gilt für
+  alle drei Ansichten, für Widgets und die Zahl am App-Symbol. Im Monatskalender und in der Suche bleibt alles zu finden.
+- Lange Abschnitte („Nächste 30 Tage“, „Später“) zeigen erst fünf Einträge und klappen auf Wunsch auf.
 - Aufgaben ohne Termin stehen gleich nach „Heute“, Wichtiges und Neues zuerst. Ab sechs sind vier zu sehen, der Rest
   klappt auf Wunsch auf. So gehen sie auch unter vielen Kalenderterminen nicht verloren.
 - Monatskalender mit eigenen Terminen und denen aus den verbundenen iOS-Kalendern.

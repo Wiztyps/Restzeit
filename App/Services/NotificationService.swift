@@ -52,8 +52,9 @@ final class NotificationService {
             center.removeAllPendingNotificationRequests()
             return
         }
+        let hidden = AppSettings.hiddenLists
         let inputs = items.map {
-            ReminderInputItem(id: $0.id, title: $0.title, schedule: $0.schedule, offsetsMinutes: $0.reminderOffsets)
+            ReminderInputItem(id: $0.id, title: $0.title, schedule: $0.schedule, offsetsMinutes: $0.reminderOffsets, isHidden: hidden.hides($0))
         }
         let plan = ReminderPlanner.plan(
             items: inputs,

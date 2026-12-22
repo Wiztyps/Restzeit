@@ -13,10 +13,12 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var categories: [WidgetCategory]
     /// Darstellung der App (Kennung des Stils), damit Widgets dazu passen.
     public var styleID: String?
+    /// In der Übersicht ausgeblendete Listen (`HiddenLists`). Fehlt in älteren Schnappschüssen.
+    public var hiddenLists: String?
 
     public init(
         generatedAt: Date, countdownStyle: CountdownStyle, items: [WidgetItem], categories: [WidgetCategory],
-        styleID: String? = nil
+        styleID: String? = nil, hiddenLists: String? = nil
     ) {
         self.version = Self.currentVersion
         self.generatedAt = generatedAt
@@ -24,6 +26,13 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
         self.items = items
         self.categories = categories
         self.styleID = styleID
+        self.hiddenLists = hiddenLists
+    }
+
+    /// Was auch die Übersicht zeigt.
+    public var visibleItems: [WidgetItem] {
+        let hidden = HiddenLists(raw: hiddenLists ?? "")
+        return hidden.isEmpty ? items : items.filter { !hidden.contains($0.categoryID) }
     }
 
     public static let empty = WidgetSnapshot(generatedAt: .distantPast, countdownStyle: .days, items: [], categories: [])
@@ -170,14 +179,15 @@ public extension WidgetSnapshot {
         return copy
     }
 
-    /// Aktive Einträge, sortiert nach Dringlichkeit (Überfälliges zuerst, dann nach Termin).
+    /// Aktive Einträge, sortiert nach Dringlichkeit (Überfälliges zuerst, dann nach Termin). Ausgeblendetes fehlt,
+    /// außer das Widget zeigt genau diese Liste.
     func upcoming(
         now: Date,
         calendar: Calendar,
         categoryID: UUID? = nil,
         filter: WidgetKindFilter = .all
     ) -> [WidgetItem] {
-        items
+        (categoryID == nil ? visibleItems : items)
             .filter { item in
                 guard item.schedule.isActive(now: now, calendar: calendar) else { return false }
                 if let categoryID, item.categoryID != categoryID { return false }

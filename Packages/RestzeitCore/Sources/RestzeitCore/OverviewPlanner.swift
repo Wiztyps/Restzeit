@@ -54,18 +54,35 @@ public struct OverviewGroup: Identifiable, Sendable, Equatable {
         self.ids = ids
     }
 
-    /// So viele Aufgaben ohne Termin sind zu sehen, solange der Abschnitt zugeklappt ist.
-    public static let undatedLimit = 4
-
-    /// Sichtbarer Teil. Nur „Ohne Termin“ lässt sich zuklappen, damit „Morgen“ und alles Weitere in Reichweite bleibt.
-    public func visibleIDs(isExpanded: Bool) -> [UUID] {
-        isExpanded || !isCollapsible ? ids : Array(ids.prefix(Self.undatedLimit))
+    /// Zugeklappt sind nur die ersten Einträge zu sehen. „Ohne Termin“ lässt so „Morgen“ in Reichweite, und viele
+    /// Kalendertermine füllen nicht die ganze Übersicht. Was bis nächste Woche ansteht, ist immer vollständig.
+    private var fold: ListFold? {
+        switch kind {
+        case .unscheduled: return ListFold(visible: 4, from: 6)
+        case .month, .later: return .long
+        default: return nil
+        }
     }
 
-    /// Für einen einzigen weiteren Eintrag lohnt sich das Zuklappen nicht.
-    public var isCollapsible: Bool { kind == .unscheduled && ids.count > Self.undatedLimit + 1 }
+    public func visibleIDs(isExpanded: Bool) -> [UUID] { isExpanded ? ids : fold?.visible(of: ids) ?? ids }
 
-    public var hiddenCount: Int { isCollapsible ? ids.count - Self.undatedLimit : 0 }
+    public var isCollapsible: Bool { hiddenCount > 0 }
+
+    public var hiddenCount: Int { fold?.hiddenCount(of: ids.count) ?? 0 }
+}
+
+/// Kürzt lange Listen auf ihre ersten Einträge.
+public struct ListFold: Equatable, Sendable {
+    /// So viele Zeilen bleiben stehen.
+    public var visible: Int
+    /// Erst ab dieser Länge. Für ein, zwei weitere Einträge lohnt sich das Zuklappen nicht.
+    public var from: Int
+
+    public static let long = ListFold(visible: 5, from: 9)
+
+    public func visible<Element>(of list: [Element]) -> [Element] { hiddenCount(of: list.count) == 0 ? list : Array(list.prefix(visible)) }
+
+    public func hiddenCount(of count: Int) -> Int { count >= from ? count - visible : 0 }
 }
 
 /// Zahlen für die Kacheln der Ansicht „Listen“.

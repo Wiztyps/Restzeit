@@ -68,7 +68,8 @@ MIT KALENDER UND ERINNERUNGEN VERBUNDEN
 Ein Tipp auf „Verbinden“, danach läuft alles von selbst: Deine Einträge stehen auch im Apple Kalender und in Erinnerungen, neue Termine von dort erscheinen in Takt, und abgehakt ist überall abgehakt. Das klappt auch mit Google, Outlook und anderen Konten, die du in iOS eingerichtet hast. Was verbunden ist, bestimmst du.
 
 ALLES IM BLICK
-• Drei Ansichten: nach Zeit, nach Listen oder alles in einer Liste
+• Drei Ansichten: alles in einer Liste, nach Listen oder nach Zeit
+• Einzelne Kalender und Listen ein- und ausblenden
 • Monatskalender mit deinen Terminen
 • Statistik, die eine Frage beantwortet: Schaffe ich meine Termine?
 • Felder für Ort, Link, Person, Dauer, Priorität, Unterliste und Notizen
@@ -107,7 +108,8 @@ CONNECTED TO CALENDAR AND REMINDERS
 One tap on “Connect” and everything happens by itself: your entries also appear in Apple's Calendar and in Reminders, new events from there show up in Takt, and done is done everywhere. This also works with Google, Outlook and other accounts you have set up in iOS. You decide what is connected.
 
 EVERYTHING IN VIEW
-• Three views: by time, by list or everything in one list
+• Three views: everything in one list, by list or by time
+• Show and hide individual calendars and lists
 • Month calendar with your events
 • Statistics that answer one question: do I meet my deadlines?
 • Fields for place, link, person, duration, priority, checklist and notes

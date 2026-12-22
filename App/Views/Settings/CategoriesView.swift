@@ -16,6 +16,14 @@ struct CategoriesView: View {
     var body: some View {
         List {
             Group {
+                if !categories.isEmpty {
+                    Section {
+                        NavigationLink(value: SettingsRoute.listFilter) {
+                            SettingsLabel(L("Ein- und ausblenden", "Show and hide"), symbol: "eye",
+                                          detail: L("Was die Übersicht und die Widgets zeigen", "What the overview and widgets show"))
+                        }
+                    }
+                }
                 if categories.isEmpty {
                     EmptyHint(
                         title: L("Keine Listen", "No lists"), systemImage: "folder",

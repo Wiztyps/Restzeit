@@ -167,8 +167,69 @@ final class Version11Tests: XCTestCase {
         XCTAssertEqual(more.visibleIDs(isExpanded: false), Array(more.ids.prefix(4)))
         XCTAssertEqual(more.hiddenCount, 2)
         XCTAssertEqual(more.visibleIDs(isExpanded: true), more.ids)
-        // Andere Abschnitte bleiben immer vollständig.
-        XCTAssertFalse(OverviewGroup(kind: .later, ids: events.map(\.id)).isCollapsible)
+    }
+
+    /// Viele Kalendertermine füllen nicht die ganze Übersicht, Nahes bleibt aber vollständig.
+    func testLongSectionsFold() {
+        let ids = (0..<60).map { _ in UUID() }
+        for kind in [OverviewSectionKind.month, .later] {
+            let long = OverviewGroup(kind: kind, ids: ids)
+            XCTAssertEqual(long.visibleIDs(isExpanded: false), Array(ids.prefix(5)))
+            XCTAssertEqual(long.hiddenCount, 55)
+            XCTAssertEqual(long.visibleIDs(isExpanded: true), ids)
+            let short = OverviewGroup(kind: kind, ids: Array(ids.prefix(8)))
+            XCTAssertFalse(short.isCollapsible, "für drei weitere lohnt es sich nicht")
+            XCTAssertEqual(short.visibleIDs(isExpanded: false).count, 8)
+        }
+        for kind in [OverviewSectionKind.fresh, .pinned, .overdue, .today, .tomorrow, .week] {
+            XCTAssertEqual(OverviewGroup(kind: kind, ids: ids).visibleIDs(isExpanded: false), ids)
+        }
+        XCTAssertEqual(ListFold.long.visible(of: ids).count, 5)
+        XCTAssertEqual(ListFold.long.hiddenCount(of: 9), 4)
+        XCTAssertEqual(ListFold.long.hiddenCount(of: 8), 0)
+    }
+
+    func testHiddenLists() {
+        let work = UUID(), birthdays = UUID()
+        var hidden = HiddenLists()
+        XCTAssertTrue(hidden.isEmpty)
+        hidden.set(birthdays, hidden: true)
+        hidden.set(nil, hidden: true)
+        XCTAssertTrue(hidden.contains(birthdays))
+        XCTAssertTrue(hidden.contains(nil), "ohne Liste")
+        XCTAssertFalse(hidden.contains(work))
+        XCTAssertEqual(HiddenLists(raw: hidden.raw), hidden)
+        hidden.set(nil, hidden: false)
+        hidden.set(birthdays, hidden: false)
+        XCTAssertTrue(hidden.isEmpty)
+        XCTAssertEqual(hidden.raw, "")
+
+        // Widgets folgen der Übersicht, außer jemand hat die Liste für das Widget gewählt.
+        func item(_ title: String, _ list: UUID?) -> WidgetItem {
+            WidgetItem(id: UUID(), title: title, symbolName: "star", colorHex: "#5042CE", categoryID: list, isPinned: false,
+                       schedule: ItemSchedule(kind: .event, dueDate: T.date(2026, 12, 28)))
+        }
+        hidden.set(birthdays, hidden: true)
+        let snapshot = WidgetSnapshot(
+            generatedAt: now, countdownStyle: .days, items: [item("Besprechung", work), item("Anna", birthdays), item("Lose", nil)],
+            categories: [], hiddenLists: hidden.raw
+        )
+        XCTAssertEqual(snapshot.upcoming(now: now, calendar: cal).map(\.title).sorted(), ["Besprechung", "Lose"])
+        XCTAssertEqual(snapshot.upcoming(now: now, calendar: cal, categoryID: birthdays).map(\.title), ["Anna"])
+        XCTAssertEqual(snapshot.visibleItems.count, 2)
+    }
+
+    /// Ausgeblendetes erinnert weiter, steht aber nicht in der Tagesübersicht.
+    func testHiddenListsInDailySummary() {
+        let settings = ReminderSettings(dailySummary: true, summaryHour: 8)
+        func input(_ title: String, hidden: Bool) -> ReminderInputItem {
+            ReminderInputItem(id: UUID(), title: title, schedule: ItemSchedule(kind: .event, dueDate: T.date(2026, 12, 24)),
+                              offsetsMinutes: [0], isHidden: hidden)
+        }
+        let plan = ReminderPlanner.plan(items: [input("Sichtbar", hidden: false), input("Versteckt", hidden: true)],
+                                        settings: settings, now: now, calendar: cal)
+        XCTAssertEqual(plan.filter { $0.kind == .reminder }.count, 2)
+        XCTAssertEqual(plan.filter { $0.kind == .summary }.map(\.body), ["Heute: Sichtbar"])
     }
 
     func testOverviewCompletedAndCounts() {

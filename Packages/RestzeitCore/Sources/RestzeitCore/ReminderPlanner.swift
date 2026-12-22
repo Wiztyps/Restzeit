@@ -34,12 +34,15 @@ public struct ReminderInputItem: Sendable {
     public var schedule: ItemSchedule
     /// Vorlaufzeiten in Minuten vor dem Bezugszeitpunkt (0 = zum Termin bzw. am Tag).
     public var offsetsMinutes: [Int]
+    /// In der Übersicht ausgeblendet: erinnert weiter, steht aber nicht in der Tagesübersicht.
+    public var isHidden: Bool
 
-    public init(id: UUID, title: String, schedule: ItemSchedule, offsetsMinutes: [Int]) {
+    public init(id: UUID, title: String, schedule: ItemSchedule, offsetsMinutes: [Int], isHidden: Bool = false) {
         self.id = id
         self.title = title
         self.schedule = schedule
         self.offsetsMinutes = offsetsMinutes
+        self.isHidden = isHidden
     }
 }
 
@@ -228,7 +231,7 @@ public enum ReminderPlanner {
 
             var dueTitles: [String] = []
             var overdueTitles: [String] = []
-            for item in items where !item.schedule.isCompleted && item.schedule.hasDueDate {
+            for item in items where !item.isHidden && !item.schedule.isCompleted && item.schedule.hasDueDate {
                 let schedule = item.schedule
                 if schedule.kind == .task && schedule.dueDate < day {
                     overdueTitles.append(item.title)

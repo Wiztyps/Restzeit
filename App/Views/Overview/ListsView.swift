@@ -12,6 +12,7 @@ struct ListsSections: View {
     let now: Date
     let onNewList: () -> Void
 
+    @AppStorage(SettingsKey.hiddenLists, store: AppGroup.defaults) private var hiddenRaw = ""
     @State private var editingCategory: ItemCategory?
 
     var body: some View {
@@ -36,6 +37,12 @@ struct ListsSections: View {
                 ListLink(category: category, count: active[category.id] ?? 0, link: mirror.link(forCategory: category.id))
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button {
+                            hide(category)
+                        } label: {
+                            Label(L("Ausblenden", "Hide"), systemImage: "eye.slash")
+                        }
+                        .tint(theme.ink2)
+                        Button {
                             editingCategory = category
                         } label: {
                             Label(L("Bearbeiten", "Edit"), systemImage: "pencil")
@@ -47,6 +54,11 @@ struct ListsSections: View {
                             editingCategory = category
                         } label: {
                             Label(L("Liste bearbeiten", "Edit list"), systemImage: "pencil")
+                        }
+                        Button {
+                            hide(category)
+                        } label: {
+                            Label(L("Ausblenden", "Hide"), systemImage: "eye.slash")
                         }
                     }
             }
@@ -60,6 +72,13 @@ struct ListsSections: View {
             SectionTitle(title: L("Meine Listen", "My lists"))
         }
         .sheet(item: $editingCategory) { CategoryEditorView(category: $0) }
+    }
+
+    private func hide(_ category: ItemCategory) {
+        var hidden = HiddenLists(raw: hiddenRaw)
+        hidden.set(category.id, hidden: true)
+        withAnimation { hiddenRaw = hidden.raw }
+        DataCoordinator.shared.dataChanged()
     }
 
     private var activeCounts: [UUID: Int] {
@@ -89,7 +108,7 @@ extension ListScope {
         case .overdue: return L("Überfällig", "Overdue")
         case .scheduled: return L("Geplant", "Scheduled")
         case .unscheduled: return AppText.noDate
-        case .all: return L("Alles", "All")
+        case .all: return L("Alle Listen", "All lists")
         case .completed: return L("Erledigt", "Completed")
         case .category: return L("Liste", "List")
         }
@@ -214,6 +233,8 @@ struct ListScreen: View {
     @State private var editingItem: CountdownItem?
     @State private var editingCategory: ItemCategory?
     @State private var showPDFExport = false
+    /// „Alle Listen“: Diese Listen zeigen alles, die übrigen nur ihre nächsten Einträge.
+    @State private var expandedLists: Set<String> = []
 
     private var category: ItemCategory? {
         guard case .category(let id) = scope else { return nil }
@@ -260,33 +281,23 @@ struct ListScreen: View {
     }
 
     private func content(now: Date) -> some View {
+        let hidden = AppSettings.hiddenLists, kind = AppSettings.kindFilter
         let visible = items.filter { item in
-            guard AppSettings.workspacesEnabled == false || category != nil || AppSettings.workspace.contains(item.workspaceRaw) else { return false }
-            // Frisch Angelegtes ist auch dann zu sehen, wenn es (noch) nicht zur Kachel passt.
-            return scope.contains(item, now: now) || (category == nil && fresh.ids.contains(item.id))
+            // Eine einzelne Liste zeigt immer alles, die Kacheln nur, was auch die Übersicht zeigt.
+            if category == nil {
+                guard !AppSettings.workspacesEnabled || AppSettings.workspace.contains(item.workspaceRaw) else { return false }
+                // Frisch Angelegtes ist auch dann zu sehen, wenn es (noch) nicht zur Kachel passt.
+                if fresh.ids.contains(item.id) { return true }
+                guard kind.matches(item.kind), !hidden.hides(item) else { return false }
+            }
+            return scope.contains(item, now: now)
         }
-        let groups = OverviewPlanner.groups(
-            visible.map(\.overviewEntry), fresh: fresh.ids, now: now, calendar: AppFormat.calendar,
-            showCompleted: showCompleted || scope == .completed
-        )
-        let byID = Dictionary(visible.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return List {
             Group {
-                if groups.isEmpty {
-                    Section {
-                        EmptyHint(title: L("Nichts offen", "Nothing open"), systemImage: "checkmark.circle",
-                                  message: category == nil ? nil : L("In dieser Liste ist alles erledigt.", "Everything in this list is done."))
-                    }
-                }
-                ForEach(groups) { group in
-                    Section {
-                        ForEach(group.ids.compactMap { byID[$0] }) { item in
-                            EntryLink(item: item, now: now, style: CountdownStyle(rawValue: styleRaw) ?? .days) { editingItem = $0 }
-                        }
-                    } header: {
-                        SectionTitle(title: group.kind.title, detail: "\(group.ids.count)",
-                                     tint: group.kind == .fresh ? theme.accent : (group.kind == .overdue ? theme.over : nil))
-                    }
+                if scope == .all {
+                    listSections(visible, now: now)
+                } else {
+                    timeSections(visible, now: now)
                 }
             }
             .themedRows()
@@ -296,5 +307,78 @@ struct ListScreen: View {
         .contentMargins(.horizontal, 16, for: .scrollContent)
         .themedList()
         .animation(.default, value: fresh.ids)
+        .animation(.default, value: expandedLists)
+    }
+
+    private var style: CountdownStyle { CountdownStyle(rawValue: styleRaw) ?? .days }
+
+    private var nothingOpen: some View {
+        Section {
+            EmptyHint(title: L("Nichts offen", "Nothing open"), systemImage: "checkmark.circle",
+                      message: category == nil ? nil : L("In dieser Liste ist alles erledigt.", "Everything in this list is done."))
+        }
+    }
+
+    @ViewBuilder
+    private func timeSections(_ visible: [CountdownItem], now: Date) -> some View {
+        let groups = OverviewPlanner.groups(
+            visible.map(\.overviewEntry), fresh: fresh.ids, now: now, calendar: AppFormat.calendar,
+            showCompleted: showCompleted || scope == .completed
+        )
+        let byID = Dictionary(visible.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        if groups.isEmpty { nothingOpen }
+        ForEach(groups) { group in
+            Section {
+                ForEach(group.ids.compactMap { byID[$0] }) { item in
+                    EntryLink(item: item, now: now, style: style) { editingItem = $0 }
+                }
+            } header: {
+                SectionTitle(title: group.kind.title, detail: "\(group.ids.count)",
+                             tint: group.kind == .fresh ? theme.accent : (group.kind == .overdue ? theme.over : nil))
+            }
+        }
+    }
+
+    private struct ListBlock: Identifiable {
+        let id: String
+        let title: String
+        let items: [CountdownItem]
+    }
+
+    /// „Alle Listen“: eine nach der anderen auf einer Seite, in der eigenen Reihenfolge.
+    @ViewBuilder
+    private func listSections(_ visible: [CountdownItem], now: Date) -> some View {
+        let blocks = blocks(visible, now: now)
+        if blocks.isEmpty { nothingOpen }
+        ForEach(blocks) { block in
+            let hidden = ListFold.long.hiddenCount(of: block.items.count)
+            let isExpanded = expandedLists.contains(block.id)
+            Section {
+                ForEach(isExpanded ? block.items : ListFold.long.visible(of: block.items)) { item in
+                    EntryLink(item: item, now: now, style: style) { editingItem = $0 }
+                }
+                if hidden > 0 {
+                    MoreRow(hidden: hidden, isExpanded: Binding(
+                        get: { expandedLists.contains(block.id) },
+                        set: { if $0 { expandedLists.insert(block.id) } else { expandedLists.remove(block.id) } }
+                    ))
+                }
+            } header: {
+                SectionTitle(title: block.title, detail: "\(block.items.count)")
+            }
+        }
+    }
+
+    private func blocks(_ visible: [CountdownItem], now: Date) -> [ListBlock] {
+        let byList = Dictionary(grouping: visible) { $0.category?.id }
+        func block(_ id: UUID?, _ title: String) -> ListBlock? {
+            guard let members = byList[id] else { return nil }
+            let byID = Dictionary(members.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let ids = OverviewPlanner.flat(
+                members.map(\.overviewEntry), fresh: fresh.ids, now: now, calendar: AppFormat.calendar, showCompleted: showCompleted
+            )
+            return ids.isEmpty ? nil : ListBlock(id: id?.uuidString ?? "ohne", title: title, items: ids.compactMap { byID[$0] })
+        }
+        return (categories.map { block($0.id, $0.name) } + [block(nil, L("Ohne Liste", "No list"))]).compactMap { $0 }
     }
 }

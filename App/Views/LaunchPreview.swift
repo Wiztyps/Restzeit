@@ -12,7 +12,7 @@ struct LaunchPreview: View {
     private let items: [UUID: WidgetItem]
     private let lists: [UUID: String]
     private let now = Date.now
-    private let undatedExpanded = AppSettings.defaults.bool(forKey: SettingsKey.undatedExpanded)
+    private let isFiltered: Bool
 
     init() {
         // Privat und Arbeit unterscheiden sich nur in den Farben.
@@ -21,9 +21,12 @@ struct LaunchPreview: View {
         // Nur die Standardansicht vorwegnehmen; für die anderen Aufbauten fehlen im Schnappschuss Angaben.
         let showsList = mode == .time && !AppSettings.workspacesEnabled && !AppSettings.hannahActive
         let snapshot = showsList ? SharedStore.loadSnapshot() : .empty
-        items = Dictionary(snapshot.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let kind = AppSettings.kindFilter
+        let visible = snapshot.visibleItems.filter { kind.matches($0.schedule.kind) }
+        isFiltered = kind != .all || !AppSettings.hiddenLists.isEmpty
+        items = Dictionary(visible.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         lists = Dictionary(snapshot.categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        entries = snapshot.items.map(\.overviewEntry)
+        entries = visible.map(\.overviewEntry)
         groups = OverviewPlanner.groups(entries, now: now, calendar: AppFormat.calendar, showCompleted: false)
     }
 
@@ -64,8 +67,8 @@ struct LaunchPreview: View {
                     }
                     ForEach(groups.prefix(4)) { group in
                         Section {
-                            ForEach(group.visibleIDs(isExpanded: undatedExpanded).prefix(8).compactMap { items[$0] }) { row($0) }
-                            if group.isCollapsible && !undatedExpanded { MoreRow(hidden: group.hiddenCount, isExpanded: .constant(false)) }
+                            ForEach(group.visibleIDs(isExpanded: false).prefix(8).compactMap { items[$0] }) { row($0) }
+                            if group.isCollapsible { MoreRow(hidden: group.hiddenCount, isExpanded: .constant(false)) }
                         } header: {
                             SectionTitle(title: group.kind.title, detail: "\(group.ids.count)", tint: group.kind == .overdue ? theme.over : nil)
                         }
@@ -87,6 +90,7 @@ struct LaunchPreview: View {
                 if !AppSettings.workspacesEnabled {
                     ToolbarItem(placement: .topBarLeading) { TodayLabel() }.withoutGlass()
                 }
+                ToolbarItem(placement: .topBarTrailing) { FilterButton(isActive: isFiltered) {} }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {} label: {
                         Label(L("Mehr", "More"), systemImage: "ellipsis.circle")

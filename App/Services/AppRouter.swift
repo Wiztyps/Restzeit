@@ -25,7 +25,7 @@ enum ListScope: Hashable {
 
 /// Seiten der Einstellungen.
 enum SettingsRoute: Hashable {
-    case appearance, sync, lists, notifications, backup, widgets, about, statistics, rewardRules
+    case appearance, sync, lists, notifications, backup, widgets, about, statistics, rewardRules, listFilter
 }
 
 /// Eine von außen geöffnete Kalenderdatei (.ics), z. B. aus Mail oder Dateien.

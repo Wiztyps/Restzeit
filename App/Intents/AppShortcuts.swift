@@ -83,8 +83,9 @@ struct ShowUpcomingIntent: AppIntent {
         let items = (try? context.fetch(FetchDescriptor<CountdownItem>())) ?? []
         let now = Date.now
         let calendar = AppFormat.calendar
+        let hidden = AppSettings.hiddenLists
         let upcoming = items
-            .filter { $0.hasDueDate && $0.schedule.isActive(now: now, calendar: calendar) }
+            .filter { $0.hasDueDate && !hidden.hides($0) && $0.schedule.isActive(now: now, calendar: calendar) }
             .sorted { $0.effectiveDueDate(now: now) < $1.effectiveDueDate(now: now) }
             .prefix(3)
 

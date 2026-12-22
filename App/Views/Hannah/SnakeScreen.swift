@@ -10,6 +10,9 @@ struct SnakeScreen: View {
     @Query(sort: \CountdownItem.dueDate) private var items: [CountdownItem]
     @Query private var points: [PointEntry]
     @Query(sort: \RewardItem.cost) private var rewards: [RewardItem]
+    @AppStorage(SettingsKey.hiddenLists, store: AppGroup.defaults) private var hiddenRaw = ""
+    @AppStorage(SettingsKey.kindFilter, store: AppGroup.defaults) private var kindFilter = KindFilter.all
+    @State private var showFilter = false
 
     private var balance: Int { points.reduce(0) { $0 + $1.amount } }
 
@@ -28,11 +31,33 @@ struct SnakeScreen: View {
             .navigationTitle(AppInfo.name)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { TodayLabel() }.withoutGlass()
+                ToolbarItem(placement: .topBarTrailing) { filterButton }.withoutGlass()
                 ToolbarItem(placement: .topBarTrailing) { PointsBadge(points: balance) }.withoutGlass()
             }
             .navigationDestination(for: Route.self) { RouteDestination(route: $0) }
             .safeAreaInset(edge: .bottom, spacing: 0) { feedBar }
         }
+        .sheet(isPresented: $showFilter) { ListFilterSheet() }
+    }
+
+    /// Kurze Schlange statt hundert Kalendertermine: einzelne Listen und Kalender ausblenden.
+    private var filterButton: some View {
+        let isActive = kindFilter != .all || !HiddenLists(raw: hiddenRaw).isEmpty
+        return Button {
+            showFilter = true
+        } label: {
+            Image(systemName: "line.3.horizontal.decrease")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(isActive ? theme.onAccent : theme.accent)
+                .frame(width: 34, height: 34)
+                .background(isActive ? theme.accent : theme.card, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L("Ein- und ausblenden", "Show and hide"))
+    }
+
+    private func isVisible(_ item: CountdownItem, hidden: HiddenLists) -> Bool {
+        (kindFilter.matches(item.kind) && !hidden.hides(item)) || fresh.ids.contains(item.id)
     }
 
     private func content(now: Date) -> some View {
@@ -117,7 +142,8 @@ struct SnakeScreen: View {
 
     private func activeItems(now: Date) -> [CountdownItem] {
         let calendar = AppFormat.calendar
-        let open = items.filter { $0.schedule.isActive(now: now, calendar: calendar) }
+        let hidden = HiddenLists(raw: hiddenRaw)
+        let open = items.filter { isVisible($0, hidden: hidden) && $0.schedule.isActive(now: now, calendar: calendar) }
         let byID = Dictionary(open.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return OverviewPlanner.flat(open.map(\.overviewEntry), fresh: fresh.ids, now: now, calendar: calendar, showCompleted: false)
             .compactMap { byID[$0] }
@@ -126,8 +152,9 @@ struct SnakeScreen: View {
     /// Heute Erledigtes hängt als heller Schwanz an der Schlange.
     private func doneToday(now: Date) -> [CountdownItem] {
         let calendar = AppFormat.calendar
+        let hidden = HiddenLists(raw: hiddenRaw)
         return Array(items.filter { item in
-            guard item.isCompleted, let date = item.completedAt else { return false }
+            guard item.isCompleted, isVisible(item, hidden: hidden), let date = item.completedAt else { return false }
             return calendar.isDate(date, inSameDayAs: now)
         }.prefix(5))
     }
