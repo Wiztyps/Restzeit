@@ -9,29 +9,13 @@ struct HannahReveal: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: 34) {
-                    VStack(spacing: 0) {
-                        SnakeHead()
-                        SnakeTail(index: 0)
-                    }
-                    VStack(spacing: 8) {
-                        Text(L("Gefunden!", "You found it!"))
-                            .font(.headline)
-                            .foregroundStyle(theme.accent)
-                        name
-                        Text(L("Deine Liste ist jetzt eine Schlange. Füttere sie mit Aufgaben, sammle Punkte und löse sie gegen eigene Belohnungen ein.",
-                               "Your list is now a snake. Feed it tasks, collect points and trade them for rewards of your own."))
-                            .foregroundStyle(theme.ink2)
-                            .padding(.top, 4)
-                    }
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 28)
+            // Mittig, solange Platz ist; bei großer Schrift lässt sich der Text scrollen.
+            GeometryReader { proxy in
+                ScrollView {
+                    message.frame(maxWidth: .infinity, minHeight: proxy.size.height)
                 }
-                .padding(.top, 64)
-                .padding(.bottom, 20)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
             VStack(spacing: 14) {
                 Button(L("Los geht’s", "Let’s go")) { dismiss() }
                     .buttonStyle(MainButtonStyle())
@@ -44,6 +28,28 @@ struct HannahReveal: View {
             .padding(.bottom, 16)
         }
         .background(theme.page.ignoresSafeArea())
+    }
+
+    private var message: some View {
+        VStack(spacing: 34) {
+            VStack(spacing: 0) {
+                SnakeHead()
+                SnakeTail(index: 0)
+            }
+            VStack(spacing: 8) {
+                Text(L("Gefunden!", "You found it!"))
+                    .font(.headline)
+                    .foregroundStyle(theme.accent)
+                name
+                Text(L("Deine Liste ist jetzt eine Schlange. Füttere sie mit Aufgaben, sammle Punkte und löse sie gegen eigene Belohnungen ein.",
+                       "Your list is now a snake. Feed it tasks, collect points and trade them for rewards of your own."))
+                    .foregroundStyle(theme.ink2)
+                    .padding(.top, 4)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 28)
+        }
+        .padding(.vertical, 20)
     }
 
     private var name: some View {
