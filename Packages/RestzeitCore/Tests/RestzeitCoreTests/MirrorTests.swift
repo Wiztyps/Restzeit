@@ -199,13 +199,24 @@ final class MirrorTests: XCTestCase {
         linked.bases["ekr:b"] = MirrorBase(itemID: id, containerID: "privat", local: fields(), remote: fields(), syncedAt: old)
         XCTAssertEqual(plan([MirrorLocal(itemID: id, key: "ekr:b", containerID: "privat", kind: .reminder, fields: fields(), modifiedAt: old)],
                             [foreign("ekr:b"), foreign("ekr:a")], linked), [.createLocal(key: "ekr:a")])
-        // Notizen gehen nicht verloren, egal welche Seite jünger ist.
+        // Notizen gehen nicht verloren, egal welche Seite jünger ist. In fremde Kalender kommen sie aber nicht von selbst.
         let mine = fields { $0.notes = "Karte mitnehmen" }
-        XCTAssertEqual(plan([local(mine, key: nil)], [foreign()]), [.updateRemote(itemID: id, key: "ekr:a", fields: [.notes])])
+        for date in [old, newest] {
+            XCTAssertEqual(plan([local(mine, key: nil, at: date)], [foreign()]), [.adopt(itemID: id, key: "ekr:a")])
+            XCTAssertEqual(plan([local(mine, key: nil, at: date)], [foreign("ekr:a", fields { $0.notes = "2. Stock" })]), [.adopt(itemID: id, key: "ekr:a")])
+        }
         XCTAssertEqual(plan([local(mine, key: nil)], [foreign(writable: false)]), [.adopt(itemID: id, key: "ekr:a")])
         let theirs = fields { $0.notes = "2. Stock"; $0.priority = .high }
         XCTAssertEqual(plan([local(fields { $0.link = "https://praxis.example" }, key: nil, at: newest)], [foreign("ekr:a", theirs)]),
-                       [.updateLocal(itemID: id, key: "ekr:a", fields: [.notes, .priority]), .updateRemote(itemID: id, key: "ekr:a", fields: [.link])])
+                       [.updateLocal(itemID: id, key: "ekr:a", fields: [.notes, .priority])])
+        // Wer die Notiz danach ändert, meint beide Seiten.
+        var joined = MirrorState()
+        joined.bases["ekr:a"] = MirrorBase(itemID: id, containerID: "privat", local: mine, remote: fields(), syncedAt: old)
+        let own = { (value: MirrorFields) in MirrorLocal(itemID: self.id, key: "ekr:a", containerID: "privat", kind: .reminder, fields: value, modifiedAt: self.newest) }
+        XCTAssertTrue(plan([own(mine)], [foreign()], joined).isEmpty)
+        XCTAssertEqual(plan([own(fields { $0.notes = "Karte und Befund" })], [foreign()], joined), [.updateRemote(itemID: id, key: "ekr:a", fields: [.notes])])
+        // In der eigenen Liste ergänzen sich beide Seiten.
+        XCTAssertEqual(plan([local(mine, key: nil)], [foreign("ekr:0", in: "list")]), [.updateRemote(itemID: id, key: "ekr:0", fields: [.notes])])
     }
 
     func testManyMissingEntriesAreHeldBack() {
@@ -245,8 +256,11 @@ final class MirrorTests: XCTestCase {
         state.bases["ek:1"] = MirrorBase(itemID: id, containerID: "cal", local: fields(), remote: fields(), syncedAt: old, listID: id)
         let data = try state.encoded()
         XCTAssertEqual(MirrorState.decode(data).bases["ek:1"]?.listID, id)
-        let text = try XCTUnwrap(String(data: data, encoding: .utf8)).replacingOccurrences(of: "\"listID\":\"\(id.uuidString)\",", with: "")
-        let older = MirrorState.decode(Data(text.utf8))
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var bases = try XCTUnwrap(json["bases"] as? [String: [String: Any]])
+        XCTAssertNotNil(bases["ek:1"]?.removeValue(forKey: "listID"))
+        json["bases"] = bases
+        let older = MirrorState.decode(try JSONSerialization.data(withJSONObject: json))
         XCTAssertNotNil(older.bases["ek:1"])
         XCTAssertNil(older.bases["ek:1"]?.listID)
     }

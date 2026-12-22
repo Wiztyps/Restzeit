@@ -167,7 +167,8 @@ Ein Tipp auf **Verbinden** und die Erlaubnis von iOS genügen. Die App bietet da
 - **Aktualisiert** wird beim Öffnen, bei jeder Änderung, alle fünf Minuten, solange die App offen ist, durch Herunterziehen
   und von Zeit zu Zeit im Hintergrund. Den Zeitpunkt im Hintergrund bestimmt iOS.
 - **Nichts doppelt:** Steht derselbe Termin schon in beiden Apps, werden die Einträge verbunden.
-- **Abhaken:** Kalender kennen kein „erledigt“, deshalb bekommen abgehakte Termine dort ein „✓“ vor den Titel.
+- **Abhaken:** Kalender kennen kein „erledigt“, deshalb bekommen abgehakte Termine dort ein „✓“ vor den
+  Titel. Bei Terminen mit Teilnehmern bleibt das Häkchen in Takt, sonst bekämen alle eine Änderung zugeschickt.
 - **Löschen:** Eigene Einträge verschwinden zusammen mit ihrer Kopie unter „Takt“. Kommt ein Eintrag aus einem anderen
   Kalender, fragt die App, ob er auch dort weg soll. Fehlen auf einmal sehr viele Termine (z. B. weil ein Account abgemeldet
   wurde), fragt sie ebenfalls nach.

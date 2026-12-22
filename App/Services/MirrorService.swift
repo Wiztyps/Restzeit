@@ -940,20 +940,25 @@ final class MirrorService {
         let store = access.store
         guard let kind = MirrorKey.kind(of: key), let base = state.bases[key] else { return }
         let values = fields(of: item, now: now, calendar: calendar)
+        var written = changed
         do {
             switch kind {
             case .reminder:
                 guard let reminder = reminder(for: key, base: base) else { return }
-                fill(reminder, with: values, fields: changed, calendar: calendar)
+                fill(reminder, with: values, fields: written, calendar: calendar)
                 try store.save(reminder, commit: true)
             case .event:
                 guard let event = event(for: key, base: base, calendar: calendar) else { return }
-                fill(event, with: values, fields: changed, calendar: calendar)
-                try store.save(event, span: event.hasRecurrenceRules ? .futureEvents : .thisEvent, commit: true)
+                // Bei Terminen mit Teilnehmern bekämen alle eine Änderung zugeschickt. Das Häkchen bleibt dann nur hier.
+                if event.hasAttendees { written.remove(.completion) }
+                if !written.isEmpty {
+                    fill(event, with: values, fields: written, calendar: calendar)
+                    try store.save(event, span: event.hasRecurrenceRules ? .futureEvents : .thisEvent, commit: true)
+                }
             }
             var remote = base.remote
             let target = expected(values, kind: kind)
-            for field in changed { remote.copy(field, from: target) }
+            for field in written { remote.copy(field, from: target) }
             state.bases[key] = MirrorBase(
                 itemID: item.id, containerID: base.containerID, local: values, remote: remote, syncedAt: now, deviceID: base.deviceID,
                 isImported: base.isImported, listID: base.listID
@@ -1019,7 +1024,7 @@ final class MirrorService {
 
     private func fill(_ event: EKEvent, with values: MirrorFields, fields: Set<MirrorField>, calendar: Calendar) {
         if fields.contains(.title) || fields.contains(.completion) {
-            event.title = CalendarCheckmark.title(values.title, isCompleted: values.isCompleted)
+            event.title = CalendarCheckmark.title(values.title, isCompleted: values.isCompleted && !event.hasAttendees)
         }
         if fields.contains(.notes) { event.notes = values.notes.isEmpty ? nil : values.notes }
         if fields.contains(.location) { event.location = values.location.isEmpty ? nil : values.location }

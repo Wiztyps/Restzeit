@@ -213,8 +213,8 @@ struct SyncView: View {
                     SectionTitle(title: L("Kalender", "Calendars") + " · " + group.key)
                 } footer: {
                     if group.key == groups.last?.key {
-                        Text(L("„Nur anzeigen“ blendet Termine im Monatskalender ein, ohne Einträge anzulegen. „Abgleichen“ macht aus ihnen Einträge mit Countdown. Abgehakte Termine bekommen im Kalender ein ✓ vor den Titel, weil iOS dort kein Abhaken kennt.",
-                               "“Show only” displays events in the month calendar without creating entries. “Sync” turns them into entries with a countdown. Events you check off get a ✓ before their title, because iOS has no checkmark for events."))
+                        Text(L("„Nur anzeigen“ blendet Termine im Monatskalender ein, ohne Einträge anzulegen. „Abgleichen“ macht aus ihnen Einträge mit Countdown. Abgehakte Termine bekommen im Kalender ein ✓ vor den Titel, weil iOS dort kein Abhaken kennt. Bei Terminen mit Teilnehmern bleibt das Häkchen nur hier.",
+                               "“Show only” displays events in the month calendar without creating entries. “Sync” turns them into entries with a countdown. Events you check off get a ✓ before their title, because iOS has no checkmark for events. For events with invitees, the checkmark stays here only."))
                     }
                 }
             }

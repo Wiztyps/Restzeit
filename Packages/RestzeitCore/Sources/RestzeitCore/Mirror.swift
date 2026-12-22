@@ -19,6 +19,11 @@ public enum MirrorField: String, Codable, Sendable, CaseIterable {
     case title, notes, location, link, date, duration, rule, priority, completion
 }
 
+extension MirrorField {
+    /// Beiwerk, das nicht ausmacht, um welchen Termin es geht.
+    static let details: Set<MirrorField> = [.notes, .location, .link, .duration, .priority]
+}
+
 /// Inhalt eines Eintrags aus Sicht des Abgleichs.
 public struct MirrorFields: Codable, Equatable, Sendable {
     public var title: String
@@ -260,7 +265,9 @@ public enum MirrorPlanner {
                 continue
             }
             if let local = twins.partner[remote.key] {
-                actions.append(contentsOf: link(local: local, remote: remote, supported: remote.kind.supportedFields))
+                actions.append(contentsOf: link(
+                    local: local, remote: remote, supported: remote.kind.supportedFields, isHome: homes.contains(remote.containerID)
+                ))
                 continue
             }
             if state.deletionRequests.contains(remote.key) {
@@ -277,7 +284,9 @@ public enum MirrorPlanner {
                 }
                 continue
             }
-            actions.append(contentsOf: compare(local: local, remote: remote, base: state.bases[remote.key], calendar: calendar))
+            actions.append(contentsOf: compare(
+                local: local, remote: remote, base: state.bases[remote.key], isHome: homes.contains(remote.containerID), calendar: calendar
+            ))
         }
 
         // War verknüpft und fehlt jetzt: auf einem anderen Gerät gelöscht. Fehlt auf einmal sehr viel, hat es einen
@@ -350,9 +359,9 @@ public enum MirrorPlanner {
         return (partner, surplus)
     }
 
-    static func compare(local: MirrorLocal, remote: MirrorRemote, base: MirrorBase?, calendar: Calendar) -> [MirrorAction] {
+    static func compare(local: MirrorLocal, remote: MirrorRemote, base: MirrorBase?, isHome: Bool, calendar: Calendar) -> [MirrorAction] {
         let supported = remote.kind.supportedFields
-        guard let base else { return link(local: local, remote: remote, supported: supported) }
+        guard let base else { return link(local: local, remote: remote, supported: supported, isHome: isHome) }
 
         let remoteChanges = base.remote.differences(to: remote.fields).intersection(supported)
         var localChanges = base.local.differences(to: local.fields).intersection(supported)
@@ -403,9 +412,12 @@ public enum MirrorPlanner {
         return actions
     }
 
-    /// Erste Verknüpfung (z. B. ein früher importierter Termin): die jüngere Fassung gilt. Notizen, Ort und
-    /// Ähnliches gehen dabei nicht verloren: Steht etwas nur auf einer Seite, bekommt es die andere dazu.
-    private static func link(local: MirrorLocal, remote: MirrorRemote, supported: Set<MirrorField>) -> [MirrorAction] {
+    /// Erste Verknüpfung (z. B. ein früher importierter Termin): die jüngere Fassung gilt.
+    ///
+    /// Notizen, Ort und Ähnliches gehen dabei nicht verloren. Was nur im Kalender steht, kommt nach Restzeit. Umgekehrt
+    /// nur bei eigenen Kopien: Eine Notiz in Restzeit kann privat sein, der fremde Kalender geteilt. Dorthin kommt sie
+    /// erst, wenn sie nach dem Verbinden geändert wird.
+    private static func link(local: MirrorLocal, remote: MirrorRemote, supported: Set<MirrorField>, isHome: Bool) -> [MirrorAction] {
         let different = local.fields.differences(to: remote.fields).intersection(supported)
         if different.contains(.completion), remote.fields.isCompleted {
             return [.completeLocal(itemID: local.itemID, key: remote.key, nextDue: nil)]
@@ -416,7 +428,8 @@ public enum MirrorPlanner {
         for field in different {
             switch (local.fields.isBlank(field), remote.fields.isBlank(field)) {
             case (true, false): pull.insert(field)
-            case (false, true): push.insert(field)
+            case (false, true) where isHome: push.insert(field)
+            case (false, _) where !isHome && MirrorField.details.contains(field): break
             default: if remoteIsNewer || !remote.isWritable { pull.insert(field) } else { push.insert(field) }
             }
         }
