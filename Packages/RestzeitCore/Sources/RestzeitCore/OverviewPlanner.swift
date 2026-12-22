@@ -18,7 +18,7 @@ public struct OverviewEntry: Identifiable, Sendable, Equatable {
     }
 }
 
-/// Abschnitte der Übersicht „Zeit“, in dieser Reihenfolge.
+/// Abschnitte der Übersicht „Alles“, in dieser Reihenfolge.
 ///
 /// „Ohne Termin“ steht gleich nach „Heute“: Diese Aufgaben gehen jederzeit und gingen am Ende unter,
 /// sobald viele Kalendertermine davor stehen.
