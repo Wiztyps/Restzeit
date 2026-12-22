@@ -117,7 +117,7 @@ private struct IntroPageView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let width = min(proxy.size.width - 32, 440)
+            let width = max(0, min(proxy.size.width - 32, 440))
             // Quadratisch, solange darunter genug Platz für den Text bleibt.
             let stage = CGSize(width: width, height: min(width, max(230, proxy.size.height * 0.62)))
             ScrollView {

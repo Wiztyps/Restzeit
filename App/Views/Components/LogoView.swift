@@ -160,6 +160,7 @@ private enum StairMetrics {
 
 private struct StairShape: Shape {
     func path(in rect: CGRect) -> Path {
+        guard rect.height > 0 else { return Path() }
         let scale = rect.height / 1024, right = rect.width / scale
         let corner: CGFloat = 24
         var path = Path()
