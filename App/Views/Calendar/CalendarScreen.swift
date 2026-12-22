@@ -122,7 +122,7 @@ struct CalendarScreen: View {
             markers: agenda.markers,
             overdueToday: !agenda.overdue.isEmpty,
             now: now,
-            onMove: changeMonth
+            onMove: { changeMonth(by: $0) }
         )
         .id(Self.gridID)
         .listRowInsets(EdgeInsets(top: 6, leading: 8, bottom: 8, trailing: 8))
