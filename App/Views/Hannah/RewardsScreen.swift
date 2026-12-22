@@ -2,14 +2,13 @@ import RestzeitCore
 import SwiftData
 import SwiftUI
 
-/// Punktekonto, eigene Belohnungen und Regeln.
+/// Punktekonto, eigene Belohnungen und was zuletzt dazukam. Die Regeln stehen unter „Mehr“, siehe `RewardRulesView`.
 struct RewardsScreen: View {
     @Environment(\.modelContext) private var context
     @Environment(\.theme) private var theme
     @Environment(ToastCenter.self) private var toasts
     @Query(sort: \RewardItem.cost) private var rewards: [RewardItem]
     @Query(sort: \PointEntry.date, order: .reverse) private var points: [PointEntry]
-    @AppStorage(SettingsKey.rewardRules, store: AppGroup.defaults) private var rulesRaw = ""
 
     @State private var editing: RewardItem?
     @State private var showNew = false
@@ -34,7 +33,6 @@ struct RewardsScreen: View {
                     }
                     if rewards.isEmpty { suggestions }
                     addButton
-                    rulesSection
                     historySection
                 }
                 .padding(.horizontal, 16)
@@ -101,58 +99,6 @@ struct RewardsScreen: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-    }
-
-    private var rulesSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L("Deine Regeln", "Your rules"))
-                .font(.title3.weight(.bold))
-                .foregroundStyle(theme.ink)
-                .padding(.top, 8)
-            VStack(spacing: 0) {
-                rule(L("Aufgabe erledigt", "Task done"), \.basePoints, 0...200, step: 5)
-                separator
-                rule(L("Pünktlich", "On time"), \.onTimeBonus, 0...100, step: 5, prefix: "+")
-                separator
-                rule(L("\(rules.streakLength) Tage in Folge", "\(rules.streakLength) days in a row"), \.streakBonus, 0...500, step: 10, prefix: "+")
-                separator
-                rule(L("Tage für die Serie", "Days for the streak"), \.streakLength, 2...30, step: 1)
-            }
-            .padding(.horizontal, 16)
-            .background(theme.card, in: RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous))
-            Text(L("Im Editor kannst du einzelnen Aufgaben eine eigene Punktzahl geben.", "In the editor you can give individual tasks their own points."))
-                .font(.footnote)
-                .foregroundStyle(theme.ink2)
-        }
-    }
-
-    private var rules: RewardRules { RewardRules.decode(rulesRaw) }
-
-    private func rule(_ title: String, _ path: WritableKeyPath<RewardRules, Int>, _ range: ClosedRange<Int>, step: Int, prefix: String = "") -> some View {
-        let raw = $rulesRaw
-        let binding = Binding(
-            get: { RewardRules.decode(raw.wrappedValue)[keyPath: path] },
-            set: { value in
-                var changed = RewardRules.decode(raw.wrappedValue)
-                changed[keyPath: path] = value
-                raw.wrappedValue = changed.encoded
-            }
-        )
-        return Stepper(value: binding, in: range, step: step) {
-            HStack {
-                Text(title).foregroundStyle(theme.ink)
-                Spacer()
-                Text("\(prefix)\(binding.wrappedValue)")
-                    .font(.headline)
-                    .monospacedDigit()
-                    .foregroundStyle(theme.accent)
-            }
-        }
-        .padding(.vertical, 8)
-    }
-
-    private var separator: some View {
-        Rectangle().fill(theme.line).frame(height: 1)
     }
 
     @ViewBuilder

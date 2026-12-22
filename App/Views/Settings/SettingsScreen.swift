@@ -30,6 +30,9 @@ struct SettingsScreen: View {
                             Toggle(isOn: $hannahActive.animation()) {
                                 SettingsLabel(HannahInfo.name, symbol: "sparkles", detail: L("Spielmodus mit Punkten und Belohnungen", "Playful mode with points and rewards"))
                             }
+                            if hannahActive {
+                                link(.rewardRules, L("Punkteregeln", "Point rules"), "star.circle", L("Punkte pro Aufgabe und für Serien", "Points per task and for streaks"))
+                            }
                         }
                     }
                     Section {
@@ -100,6 +103,7 @@ struct SettingsScreen: View {
         case .widgets: WidgetHelpView()
         case .about: AboutView()
         case .statistics: StatisticsContent()
+        case .rewardRules: RewardRulesView()
         }
     }
 }

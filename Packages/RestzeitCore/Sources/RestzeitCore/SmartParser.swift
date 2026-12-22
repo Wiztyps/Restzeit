@@ -80,8 +80,10 @@ public enum SmartParser {
             entry.location = tidy(place.groups[1] ?? "")
         } else if let labeled = rest.take(Patterns.labeledPlace) {
             entry.location = tidy(labeled.groups[1] ?? "")
-        } else if let address = rest.take(Patterns.address) {
+        } else if let address = rest.take(Patterns.address) ?? rest.take(Patterns.englishAddress) {
             entry.location = tidy(address.groups[1] ?? address.text)
+        } else if let street = rest.take(Patterns.street) {
+            entry.location = tidy(street.groups[1] ?? street.groups[2] ?? "")
         }
 
         let repeating = takeRule(&rest, now: now, calendar: calendar)
@@ -577,6 +579,9 @@ enum Patterns {
     static let labeledPlace = make("\\b(?:ort|treffpunkt|adresse|wo|location|venue|where|address)\\s*:\\s*([^;]+)$")
     static let labeledPlaceLine = make("^\\s*(?:ort|treffpunkt|veranstaltungsort|adresse|wo|location|venue|where|address)\\s*:\\s*(.+)$")
     static let address = make("(?:\\b(?:in\\s+der|in\\s+die|in|an\\s+der|at)\\s+)?((?:\\b\\p{Lu}[\\p{L}.-]*[ -]){0,3}\\b\\p{Lu}[\\p{L}-]*(?:straße|strasse|str\\.|allee|platz|weg|damm|ufer|gasse|ring|chaussee|\\sStraße|\\sStr\\.|\\sAllee|\\sPlatz|\\sWeg|\\sDamm|\\sUfer|\\sStreet|\\sAvenue|\\sRoad)\\s*\\d{1,4}\\s?[a-z]?\\b(?:,?\\s*\\d{5}\\s+\\p{Lu}[\\p{L}-]+)?)", caseSensitive: true)
+    static let englishAddress = make("(?:\\b(?:at|in|on)\\s+)?(?<![\\d.:/-])(\\d{1,5}\\s+(?!(?i:\(monthNames))\\b)(?:\\p{Lu}[\\p{L}.'-]*\\s){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Square|Lane|Boulevard|Blvd)\\b\\.?)", caseSensitive: true)
+    /// Straße oder Platz ohne Hausnummer, nur mit Vorwort: „in der Kantstraße“, „am Potsdamer Platz“, „on Main Street“.
+    static let street = make("(?:\\b(?:in|an|auf)\\s+(?:der|die|dem|den)|\\b(?:am|im|in))\\s+(?!(?:(?:Heim|Rück|Hin|Um|Schul|Arbeits)weg|Arbeitsplatz)\\b)((?:\\p{Lu}[\\p{L}.-]*[ -]){0,2}\\p{Lu}[\\p{L}-]*(?:straße|strasse|allee|platz|weg|damm|ufer|gasse|chaussee|\\sStraße|\\sAllee|\\sPlatz|\\sWeg|\\sDamm|\\sUfer|\\sRing))\\b|\\b(?:on|at|in)\\s+((?:\\p{Lu}[\\p{L}.'-]*\\s){1,3}(?:Street|Avenue|Road|Square|Lane|Boulevard))\\b", caseSensitive: true)
 
     // Wiederholung
     static let afterCompletion = make("\\b(?:nach|ab)\\s+(?:der\\s+)?erledigung\\b|\\bafter\\s+completion\\b|\\bnach\\s+dem\\s+letzten\\s+mal\\b")

@@ -175,6 +175,11 @@ public enum AppText {
     }
 
     public static var noDate: String { L("Ohne Termin", "No date") }
+
+    /// Beispiel in der Einführung. Die App liest es dort wirklich aus, ein Test prüft beide Sprachen.
+    public static var introSentence: String {
+        L("Zahnarzt am Dienstag um 10 Uhr in der Kantstraße", "Dentist on Tuesday at 10 am on Main Street")
+    }
 }
 
 /// Dringlichkeit eines Eintrags. Die Zahlen entsprechen der Reihenfolge, nicht den Werten aus EventKit.

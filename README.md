@@ -10,7 +10,7 @@ Abschnitt [Den Namen ändern](#den-namen-ändern).
 
 **Stand:** Version 1.0 ist seit dem 21. Dezember 2026 [im App Store](https://apps.apple.com/de/app/restzeit-t/id6848832170)
 (dort als „Restzeit T-“). Version 1.1 entsteht im Zweig `version-1.1`. Ihre Kernlogik
-(Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 118 Unit-Tests abgesichert. App,
+(Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 120 Unit-Tests abgesichert. App,
 Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 
 ---
@@ -60,6 +60,7 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 - Privat und Arbeit lassen sich trennen und oben in der Übersicht umschalten. „Arbeit“ hat eigene Farben, der Aufbau ist
   derselbe.
 - Deutsch und Englisch, umschaltbar in den Einstellungen.
+- Einführung auf vier Seiten vor dem ersten Start, später unter *Einstellungen → Über Takt → Einführung ansehen*.
 - „Hannahconda Beta“: Spielmodus in Pink oder Marine, mit Punkten und eigenen Belohnungen (*Einstellungen → Über Takt*, dort
   steht ein kleiner Tipp). Der Name erscheint nur beim Freischalten und am Schalter in den Einstellungen.
 

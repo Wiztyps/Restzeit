@@ -104,6 +104,48 @@ final class SmartParserTests: XCTestCase {
         XCTAssertEqual(quick("Mail an info@example.com schreiben").contact, "info@example.com")
     }
 
+    /// Straßen und Plätze auch ohne Hausnummer, aber nur mit Vorwort davor.
+    func testPlacesWithoutNumber() {
+        func place(_ text: String, _ title: String, _ location: String, line: UInt = #line) {
+            let entry = quick(text)
+            XCTAssertEqual(entry.title, title, line: line)
+            XCTAssertEqual(entry.location, location, line: line)
+        }
+        place("Zahnarzt am 5. Januar 10 Uhr in der Kantstraße", "Zahnarzt", "Kantstraße")
+        XCTAssertEqual(stamp(quick("Zahnarzt am 5. Januar 10 Uhr in der Kantstraße")), "2027-01-05 10:00")
+        place("Treffen morgen 18 Uhr am Potsdamer Platz", "Treffen", "Potsdamer Platz")
+        place("Paket auf dem Kurfürstendamm abholen", "Paket abholen", "Kurfürstendamm")
+        place("Dinner on Friday at 7 pm in Baker Street", "Dinner", "Baker Street")
+        place("Dentist tomorrow at 3pm at 5 Main Street", "Dentist", "5 Main Street")
+        // Kein Ort
+        place("Brot auf dem Heimweg kaufen", "Brot auf dem Heimweg kaufen", "")
+        place("Straße fegen", "Straße fegen", "")
+        place("Kantstraße fotografieren", "Kantstraße fotografieren", "")
+        place("Road trip planen", "Road trip planen", "")
+        XCTAssertEqual(quick("Dinner 12 February 2027 7:30 pm").location, "")
+        XCTAssertEqual(quick("Pack for 12 February Road trip").location, "")
+    }
+
+    /// Der Satz aus der Einführung muss an jedem Tag vollständig erkannt werden.
+    func testIntroSentence() {
+        let language = L10n.language
+        defer { L10n.language = language }
+        for (code, title, location) in [(AppLanguage.de, "Zahnarzt", "Kantstraße"), (.en, "Dentist", "Main Street")] {
+            L10n.language = code
+            for day in 0..<14 {
+                let now = T.calendar.date(byAdding: .day, value: day, to: T.date(2026, 12, 22, 12))!
+                let entry = SmartParser.quick(AppText.introSentence, now: now, calendar: T.calendar)
+                XCTAssertEqual(entry.title, title)
+                XCTAssertEqual(entry.location, location)
+                XCTAssertFalse(entry.isAllDay)
+                let parts = entry.date.map { T.calendar.dateComponents([.weekday, .hour, .minute], from: $0) }
+                XCTAssertEqual(parts?.weekday, 3, "Dienstag")
+                XCTAssertEqual(parts?.hour, 10)
+                XCTAssertTrue(entry.date.map { $0 > now } ?? false)
+            }
+        }
+    }
+
     func testDictation() {
         check("Erinnere mich morgen um 15 Uhr daran, den Filter zu wechseln", "Filter wechseln", "2026-12-23 15:00")
         check("Erinnere mich an die Steuererklärung am 31. Juli", "Steuererklärung", "2027-07-31")

@@ -168,7 +168,7 @@ Alle eigenen Einstellungen stehen in einer einzigen Datei.
 5. **Fehler beim Bauen?** Links die Fehlerliste öffnen (⌘5), die roten Einträge markieren, ⌘C, und in den Chat mit
    Claude einfügen. Gern alle auf einmal.
 6. **Durchtesten** (ca. 15 Minuten):
-   - Beim Start „Mit Beispielen starten“ wählen und Mitteilungen erlauben.
+   - Einführung durchblättern, dann „Mit Beispielen starten“ wählen und Mitteilungen erlauben.
    - Neue Einträge anlegen: einmalig, fester Rhythmus, „ab Erledigung“ und ohne Termin.
    - Eine Aufgabe erledigen: Stimmt der nächste Termin?
    - Kalender-Import: *Übersicht → Mehr (…) → Importieren*.
@@ -266,7 +266,7 @@ Alle Texte zum Kopieren stehen in [`AppStore-Texte.md`](AppStore-Texte.md).
 
 **Screenshots aufnehmen**
 1. In Xcode als Ziel einen **Simulator** wählen: das größte „Pro Max“-iPhone in der Liste.
-2. **⌘R** → in der App **Mit Beispielen starten**.
+2. **⌘R** → in der App **Überspringen**, dann **Mit Beispielen starten**.
 3. Im Simulator-Fenster **File → Save Screen** (⌘S). Die Bilder landen auf dem Schreibtisch.
 4. Die gewünschten Ansichten nacheinander aufnehmen (Vorschlag in `AppStore-Texte.md`), auch den Home-Bildschirm
    mit Widgets.

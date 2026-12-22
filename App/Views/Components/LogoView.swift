@@ -42,19 +42,39 @@ private struct IconBackground: View {
 ///
 /// Zeichnet dieselbe Form wie das App-Symbol, in den Farben des gewählten Themas.
 struct LogoView: View {
+    /// Siehe `StairScene`.
+    var position: Double = 1
+    var size: CGFloat = 112
+
+    var body: some View {
+        ZStack {
+            IconBackground()
+            StairScene(position: position)
+        }
+        .frame(width: size, height: size)
+        .clipShape(iconShape(size))
+        .accessibilityHidden(true)
+    }
+}
+
+/// Treppe und Kugel ohne Hintergrund. Ist die Fläche breiter als hoch, läuft die unterste Stufe nach rechts weiter.
+struct StairScene: View {
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var colorScheme
 
     /// Lage der Kugel: 0 = oberste Stufe, 1 = wie im App-Symbol, 4 = aus dem Bild gehüpft.
     /// Zwischenwerte liegen auf dem Bogen von einer Stufe zur nächsten.
-    var position: Double = 1
-    var size: CGFloat = 112
+    var position: Double
 
     var body: some View {
+        GeometryReader { proxy in
+            scene(scale: proxy.size.height / 1024)
+        }
+    }
+
+    private func scene(scale: CGFloat) -> some View {
         let isDark = colorScheme == .dark
-        let scale = size / 1024
-        ZStack(alignment: .topLeading) {
-            IconBackground()
+        return ZStack(alignment: .topLeading) {
             StairShape()
                 .fill(isDark ? theme.accent : .white)
             StairShape()
@@ -74,9 +94,6 @@ struct LogoView: View {
                 .frame(width: StairMetrics.radius * 2 * scale, height: StairMetrics.radius * 2 * scale)
                 .modifier(HopEffect(position: position, scale: scale))
         }
-        .frame(width: size, height: size)
-        .clipShape(iconShape(size))
-        .accessibilityHidden(true)
     }
 }
 
@@ -143,7 +160,7 @@ private enum StairMetrics {
 
 private struct StairShape: Shape {
     func path(in rect: CGRect) -> Path {
-        let scale = rect.width / 1024
+        let scale = rect.height / 1024, right = rect.width / scale
         let corner: CGFloat = 24
         var path = Path()
         path.move(to: CGPoint(x: 0, y: 1024))
@@ -154,8 +171,8 @@ private struct StairShape: Shape {
             path.addQuadCurve(to: CGPoint(x: x, y: top + corner), control: CGPoint(x: x, y: top))
             path.addLine(to: CGPoint(x: x, y: StairMetrics.tops[index]))
         }
-        path.addLine(to: CGPoint(x: 1024, y: StairMetrics.tops[3]))
-        path.addLine(to: CGPoint(x: 1024, y: 1024))
+        path.addLine(to: CGPoint(x: right, y: StairMetrics.tops[3]))
+        path.addLine(to: CGPoint(x: right, y: 1024))
         path.closeSubpath()
         return path.applying(CGAffineTransform(scaleX: scale, y: scale))
     }

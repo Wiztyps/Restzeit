@@ -47,6 +47,7 @@
 		649763B5D249B30C82A431CA /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C865CDFA18FB894FA7BAAF2B /* ShareViewController.swift */; };
 		649F82F9580787F165EC20CF /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74193993B8E68BF6884EA1BE /* RootView.swift */; };
 		654C1A6EEADE8A53B8DE40D4 /* ItemEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5DA578E9B549BC518A3FB9F /* ItemEditorView.swift */; };
+		68F6E28B92CDB68568B7CC70 /* IntroPager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE9C3BC8578A54CF2ECFA91C /* IntroPager.swift */; };
 		74909F9C2E4151E83C651333 /* RestzeitCore in Frameworks */ = {isa = PBXBuildFile; productRef = D8E5E31F6CE5396B4200DEE0 /* RestzeitCore */; };
 		75C944ADAD0861FB351717CF /* ShareView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4B463DE219A275AE7742569 /* ShareView.swift */; };
 		766D4CC4E632047290B2F8D0 /* ReminderSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACE82D635D6D00A07F31B3FA /* ReminderSetup.swift */; };
@@ -101,6 +102,7 @@
 		F4E16BE31A77C3D47FB1CD89 /* HannahReveal.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9D49B8E7168C123F100FB6F /* HannahReveal.swift */; };
 		F9BD100F1E1CF0C991EC28D2 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 839720C1DB4F3B229AE02176 /* Theme.swift */; };
 		FA231B93AC8E8C7F5E478C2E /* Entities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E5003C28C6CEB634C9966AD /* Entities.swift */; };
+		FB58D68264722020A91F5F45 /* RewardRulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 526995C292D00E8A406AF77C /* RewardRulesView.swift */; };
 		FD1F695B6455C1F07AFB8F46 /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F95C68FC975252654D23C16 /* SettingsScreen.swift */; };
 		FE708AC1A87C6587A1B39DCE /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 972AC1AD729FF4947F92DF1A /* AppGroup.swift */; };
 /* End PBXBuildFile section */
@@ -162,6 +164,7 @@
 		49B5067826B468F6BAE17992 /* LogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoView.swift; sourceTree = "<group>"; };
 		4E72338B292A0E41BF3A9B92 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		4F95C68FC975252654D23C16 /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
+		526995C292D00E8A406AF77C /* RewardRulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RewardRulesView.swift; sourceTree = "<group>"; };
 		54907416C110540A210F48F2 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		54E0D63F2759C05BFEDB32CE /* PDFExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFExportSheet.swift; sourceTree = "<group>"; };
 		57288A368105CB21A1E965DB /* DerivedData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DerivedData.swift; sourceTree = "<group>"; };
@@ -213,6 +216,7 @@
 		D9D49B8E7168C123F100FB6F /* HannahReveal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HannahReveal.swift; sourceTree = "<group>"; };
 		DB64429899321F6C6B9EFB85 /* RestzeitWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = RestzeitWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		DCF33C714FB5A23C08317004 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		DE9C3BC8578A54CF2ECFA91C /* IntroPager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntroPager.swift; sourceTree = "<group>"; };
 		DEE3BCD429109B1901DDC954 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		E7B99E6434346D2293BBD7D8 /* WidgetIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetIntents.swift; sourceTree = "<group>"; };
 		E7C66C1DBEF3863E88BD4C65 /* SummaryWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryWidget.swift; sourceTree = "<group>"; };
@@ -405,6 +409,7 @@
 			isa = PBXGroup;
 			children = (
 				1DB856B2C0A44D7A00606C73 /* ConnectOffer.swift */,
+				DE9C3BC8578A54CF2ECFA91C /* IntroPager.swift */,
 				00EB8432E8B8D244DCE2E8D5 /* OnboardingView.swift */,
 			);
 			path = Onboarding;
@@ -543,6 +548,7 @@
 			children = (
 				D9D49B8E7168C123F100FB6F /* HannahReveal.swift */,
 				3277358445D481A0807BD95D /* HannahTabs.swift */,
+				526995C292D00E8A406AF77C /* RewardRulesView.swift */,
 				B325F21CE3BD6504038D879D /* RewardsScreen.swift */,
 				7A5421FDA43EDEAAC341C7DA /* SnakeBody.swift */,
 				04B13406824B2D9D414666F8 /* SnakeScreen.swift */,
@@ -776,6 +782,7 @@
 				93A773B36DEAF030423FFC58 /* HannahTabs.swift in Sources */,
 				804FD20CCA770693173DACA8 /* ImportService.swift in Sources */,
 				C5BEC6E5A0AECD2DDD3947A9 /* ImportViews.swift in Sources */,
+				68F6E28B92CDB68568B7CC70 /* IntroPager.swift in Sources */,
 				5305FB1A67C48419DB62C36A /* ItemActions.swift in Sources */,
 				28D517781A69F27D852CE1E5 /* ItemDetailView.swift in Sources */,
 				654C1A6EEADE8A53B8DE40D4 /* ItemEditorView.swift in Sources */,
@@ -796,6 +803,7 @@
 				9C328475093B30D1525A34DB /* ReminderSettingsView.swift in Sources */,
 				7D09F3B0C558261B203E612C /* ReminderSetup.swift in Sources */,
 				9936E8738B28E3A5960BDD06 /* RestzeitApp.swift in Sources */,
+				FB58D68264722020A91F5F45 /* RewardRulesView.swift in Sources */,
 				BD46D16BA8F617E634FBD898 /* RewardsScreen.swift in Sources */,
 				649F82F9580787F165EC20CF /* RootView.swift in Sources */,
 				0FEDA7D05D6183A5799BF3F8 /* SampleData.swift in Sources */,

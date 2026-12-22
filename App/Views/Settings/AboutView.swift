@@ -7,8 +7,10 @@ struct AboutView: View {
     @Environment(AppRouter.self) private var router
     @AppStorage(SettingsKey.hannahUnlocked, store: AppGroup.defaults) private var hannahUnlocked = false
     @AppStorage(SharedKey.hannahActive, store: AppGroup.defaults) private var hannahActive = false
-    /// Lage der Kugel im Logo, siehe `LogoView`.
+    /// Lage der Kugel im Logo, siehe `StairScene`.
     @State private var position = 1.0
+    @State private var showsIntro = false
+    @State private var introPage = IntroPage.welcome
 
     var body: some View {
         List {
@@ -37,6 +39,13 @@ struct AboutView: View {
                     row("checklist", L("Aufgaben", "Tasks"), L("Werden abgehakt. Was nicht erledigt ist, bleibt überfällig stehen.", "Get checked off. Whatever isn't done stays overdue."))
                     row("star", L("Ereignisse", "Events"), L("Zählen bis zum Termin herunter und danach wieder hoch.", "Count down to their date and up again afterwards."))
                     row("arrow.triangle.2.circlepath", L("Ab Erledigung", "After completion"), L("Das Intervall beginnt am Tag der Erledigung neu. Gut für Ölwechsel, Filter und Vorsorge.", "The interval restarts on the day you finish. Good for oil changes, filters and check-ups."))
+                    Button {
+                        introPage = .welcome
+                        showsIntro = true
+                    } label: {
+                        SettingsLabel(L("Einführung ansehen", "Watch the introduction"), symbol: "play.circle")
+                            .padding(.vertical, 2)
+                    }
                     row("sparkles", L("Kleiner Tipp", "Little tip"), L("Tippe oben auf das Symbol, bis die Kugel unten ist. Was wartet da wohl?", "Tap the icon above until the ball is at the bottom. I wonder what's waiting there."))
                 } header: {
                     SectionTitle(title: L("So funktioniert es", "How it works"))
@@ -59,6 +68,9 @@ struct AboutView: View {
             .themedRows()
         }
         .themedList()
+        .fullScreenCover(isPresented: $showsIntro) {
+            IntroPager(page: $introPage, finishTitle: L("Fertig", "Done")) { showsIntro = false }
+        }
         .navigationTitle(L("Über \(AppInfo.name)", "About \(AppInfo.name)"))
         .navigationBarTitleDisplayMode(.inline)
     }

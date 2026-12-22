@@ -194,7 +194,7 @@ Takt is a personal planner. It shows how much time remains until tasks, deadline
 
 ACCESS
 No account or login. All features are free, there are no purchases, no ads and no third-party services or SDKs. The app has no server: data stays on the device and, if the user is signed in, in the user's private iCloud (CloudKit). The app works the same in all regions. The language follows the device (English or German) and can be changed in Settings > Language.
-On first launch, tap "Start with examples" to load sample entries.
+On first launch, four pages introduce the app ("Skip" at the top right). Then tap "Start with examples" to load sample entries.
 
 NEW IN 1.1
 1. Two-way sync with Calendar and Reminders. Off until the user taps "Connect" (offered once after launch, and any time in Settings > Calendar and Reminders) and allows access in iOS. The app then creates one calendar and one reminder list named "Takt" and keeps copies of the user's own entries there: tasks in Reminders, events in Calendar. Other reminder lists and calendars appear in the app as lists, and changes go both ways. Full access is needed because the app reads events and reminders and writes back new entries, edits and completed tasks. Completed calendar events get a "✓" in front of their title. Each list and calendar can be turned off individually. Before anything is deleted from other calendars, the app asks.
