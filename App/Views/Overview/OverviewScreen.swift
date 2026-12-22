@@ -20,7 +20,7 @@ struct OverviewScreen: View {
     @AppStorage(SettingsKey.workspace, store: AppGroup.defaults) private var workspaceRaw = Workspace.personal.rawValue
 
     /// Beginnt immer mit der Startansicht aus den Einstellungen.
-    @State private var mode = OverviewMode(rawValue: AppSettings.defaults.string(forKey: SettingsKey.startMode) ?? "") ?? .time
+    @State private var mode = OverviewMode(rawValue: AppSettings.defaults.string(forKey: SettingsKey.startMode) ?? "") ?? .all
     @State private var expanded: Set<OverviewSectionKind> = []
     @State private var searchText = ""
     @State private var editingItem: CountdownItem?
@@ -72,7 +72,7 @@ struct OverviewScreen: View {
                 Group {
                     if searchText.isEmpty {
                         Section {
-                            if mode == .time {
+                            if mode == .all {
                                 SummaryBar(entries: visible.map(\.overviewEntry), now: now)
                                     .mainRow(theme, insets: SummaryBar.insets)
                             }
@@ -82,12 +82,11 @@ struct OverviewScreen: View {
                         }
                     }
                     if !searchText.isEmpty {
-                        flatSection(visible, now: now, includesCompleted: true)
+                        searchResults(visible, now: now)
                     } else {
                         switch mode {
-                        case .time: timeSections(visible, now: now)
+                        case .all: timeSections(visible, now: now)
                         case .lists: ListsSections(items: visible, categories: visibleCategories, now: now) { showNewList = true }
-                        case .all: flatSection(visible, now: now, includesCompleted: showCompleted)
                         }
                         if isFiltered { FilterHint(hiddenLists: hiddenListCount, kind: kindFilter) { showFilter = true } }
                     }
@@ -134,11 +133,11 @@ struct OverviewScreen: View {
         )
     }
 
-    /// Aufgaben und Ereignisse gemeinsam in einer einzigen Liste.
+    /// Treffer ohne Abschnitte in einer einzigen Liste, auch schon Erledigtes.
     @ViewBuilder
-    private func flatSection(_ visible: [CountdownItem], now: Date, includesCompleted: Bool) -> some View {
+    private func searchResults(_ visible: [CountdownItem], now: Date) -> some View {
         let ids = OverviewPlanner.flat(
-            visible.map(\.overviewEntry), fresh: fresh.ids, now: now, calendar: AppFormat.calendar, showCompleted: includesCompleted
+            visible.map(\.overviewEntry), fresh: fresh.ids, now: now, calendar: AppFormat.calendar, showCompleted: true
         )
         let byID = Dictionary(visible.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         if ids.isEmpty {

@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Was die Übersicht zeigt: Aufgaben, Ereignisse und jede Liste einzeln. Verbundene Kalender sind hier auch Listen.
 ///
-/// Die Auswahl gilt für „Alles“, „Listen“ und „Zeit“ gemeinsam und bleibt gespeichert. Ausgeblendetes verschwindet
+/// Die Auswahl gilt für „Alles“ und „Listen“ gemeinsam und bleibt gespeichert. Ausgeblendetes verschwindet
 /// nur aus dem Blick: Es wird weiter abgeglichen, steht im Kalender und lässt sich suchen.
 struct ListFilterView: View {
     /// Führt zu „Kalender und Erinnerungen“, wo sich ein Kalender ganz abschalten lässt.
@@ -37,8 +37,8 @@ struct ListFilterView: View {
                         header(group)
                     } footer: {
                         if group.id == groups.last?.id {
-                            Text(L("Gilt für Alles, Listen und Zeit, dazu für Widgets und die Zahl am App-Symbol. Im Kalender und in der Suche findest du weiterhin alles.",
-                                   "Applies to All, Lists and Time as well as widgets and the badge on the app icon. The calendar and search still show everything."))
+                            Text(L("Gilt für Alles und Listen, dazu für Widgets und die Zahl am App-Symbol. Im Kalender und in der Suche findest du weiterhin alles.",
+                                   "Applies to All and Lists as well as widgets and the badge on the app icon. The calendar and search still show everything."))
                         }
                     }
                 }

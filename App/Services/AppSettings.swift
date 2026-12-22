@@ -73,7 +73,7 @@ enum AppSettings {
             SettingsKey.appearance: AppearanceChoice.system.rawValue,
             SettingsKey.iconDesign: AppIconDesign.treppe.rawValue,
             SettingsKey.matchIcon: true,
-            SettingsKey.startMode: OverviewMode.time.rawValue,
+            SettingsKey.startMode: OverviewMode.all.rawValue,
             SettingsKey.mirrorReminders: false,
             SettingsKey.mirrorDays: 180
         ])
@@ -146,20 +146,17 @@ enum AppearanceChoice: String, CaseIterable, Identifiable {
 
 /// Ansichten der Übersicht.
 enum OverviewMode: String, CaseIterable, Identifiable {
-    /// Alle Aufgaben und Ereignisse in einer einzigen Liste.
+    /// Alle Aufgaben und Ereignisse, nach Dringlichkeit in Abschnitte geteilt.
     case all
     /// Kacheln und eigene Listen, wie in der Erinnerungen-App.
     case lists
-    /// Nach Dringlichkeit gruppiert.
-    case time
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .time: return L("Zeit", "Time")
-        case .lists: return L("Listen", "Lists")
         case .all: return L("Alles", "All")
+        case .lists: return L("Listen", "Lists")
         }
     }
 }

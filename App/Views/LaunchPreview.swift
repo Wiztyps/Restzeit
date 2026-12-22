@@ -17,9 +17,9 @@ struct LaunchPreview: View {
     init() {
         // Privat und Arbeit unterscheiden sich nur in den Farben.
         theme = AppSettings.workspace == .work ? .theme(.arbeit) : .selected
-        let mode = OverviewMode(rawValue: AppSettings.defaults.string(forKey: SettingsKey.startMode) ?? "") ?? .time
+        let mode = OverviewMode(rawValue: AppSettings.defaults.string(forKey: SettingsKey.startMode) ?? "") ?? .all
         // Nur die Standardansicht vorwegnehmen; für die anderen Aufbauten fehlen im Schnappschuss Angaben.
-        let showsList = mode == .time && !AppSettings.workspacesEnabled && !AppSettings.hannahActive
+        let showsList = mode == .all && !AppSettings.workspacesEnabled && !AppSettings.hannahActive
         let snapshot = showsList ? SharedStore.loadSnapshot() : .empty
         let kind = AppSettings.kindFilter
         let visible = snapshot.visibleItems.filter { kind.matches($0.schedule.kind) }
@@ -62,7 +62,7 @@ struct LaunchPreview: View {
                             SummaryBar(entries: entries, now: now)
                                 .mainRow(theme, insets: SummaryBar.insets)
                         } header: {
-                            SegmentBar(OverviewMode.allCases.map { ($0, $0.title) }, selection: .constant(.time))
+                            SegmentBar(OverviewMode.allCases.map { ($0, $0.title) }, selection: .constant(.all))
                                 .bareHeader(top: 2, bottom: 12)
                         }
                     }

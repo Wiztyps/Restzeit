@@ -68,7 +68,7 @@ MIT KALENDER UND ERINNERUNGEN VERBUNDEN
 Ein Tipp auf „Verbinden“, danach läuft alles von selbst: Deine Einträge stehen auch im Apple Kalender und in Erinnerungen, neue Termine von dort erscheinen in Takt, und abgehakt ist überall abgehakt. Das klappt auch mit Google, Outlook und anderen Konten, die du in iOS eingerichtet hast. Was verbunden ist, bestimmst du.
 
 ALLES IM BLICK
-• Drei Ansichten: alles in einer Liste, nach Listen oder nach Zeit
+• Zwei Ansichten: alles nach Dringlichkeit oder nach Listen
 • Einzelne Kalender und Listen ein- und ausblenden
 • Monatskalender mit deinen Terminen
 • Statistik, die eine Frage beantwortet: Schaffe ich meine Termine?
@@ -108,7 +108,7 @@ CONNECTED TO CALENDAR AND REMINDERS
 One tap on “Connect” and everything happens by itself: your entries also appear in Apple's Calendar and in Reminders, new events from there show up in Takt, and done is done everywhere. This also works with Google, Outlook and other accounts you have set up in iOS. You decide what is connected.
 
 EVERYTHING IN VIEW
-• Three views: everything in one list, by list or by time
+• Two views: everything by urgency, or by list
 • Show and hide individual calendars and lists
 • Month calendar with your events
 • Statistics that answer one question: do I meet my deadlines?
@@ -251,7 +251,7 @@ App nur auf dem Gerät bzw. in der privaten iCloud des Nutzers. Beim Entwickler 
 Das Aussehen ist in 1.1 neu, deshalb neue Bilder aufnehmen. Mit Beispieldaten im Simulator (Anleitung, Phase 9), für den
 englischen Eintrag noch einmal mit *Einstellungen → Sprache → English*.
 
-1. Übersicht, Ansicht „Zeit“, hell
+1. Übersicht, Ansicht „Alles“, hell
 2. Home-Bildschirm mit den Widgets „Ablaufende Zeit“ und „Anstehend“
 3. Schreibfeld mit erkanntem Datum
 4. Listen mit Kacheln

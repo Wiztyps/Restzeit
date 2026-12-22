@@ -12,7 +12,7 @@ struct AppearanceView: View {
     @AppStorage(SettingsKey.iconDesign, store: AppGroup.defaults) private var iconDesign = AppIconDesign.treppe.rawValue
     @AppStorage(SettingsKey.matchIcon, store: AppGroup.defaults) private var matchIcon = true
     @AppStorage(SettingsKey.appearance, store: AppGroup.defaults) private var appearance = AppearanceChoice.system.rawValue
-    @AppStorage(SettingsKey.startMode, store: AppGroup.defaults) private var startMode = OverviewMode.time.rawValue
+    @AppStorage(SettingsKey.startMode, store: AppGroup.defaults) private var startMode = OverviewMode.all
     @AppStorage(SettingsKey.quickEntryOnLaunch, store: AppGroup.defaults) private var quickEntryOnLaunch = false
     @AppStorage(SettingsKey.workspacesEnabled, store: AppGroup.defaults) private var workspacesEnabled = false
 
@@ -39,7 +39,7 @@ struct AppearanceView: View {
                                      detail: L("Beim Öffnen lostippen oder das Feld wegwischen", "Start typing when you open the app, or swipe it away"))
                     }
                     Picker(L("Startansicht", "Start view"), selection: $startMode) {
-                        ForEach(OverviewMode.allCases) { Text($0.title).tag($0.rawValue) }
+                        ForEach(OverviewMode.allCases) { Text($0.title).tag($0) }
                     }
                 } header: {
                     SectionTitle(title: L("Beim Öffnen", "On opening"))

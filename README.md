@@ -42,11 +42,11 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 - Frisch Angelegtes steht zuerst oben und reiht sich beim Wechsel der Ansicht ein.
 
 **Überblick und Auswertung**
-- Übersicht in drei Ansichten: *Alles* (Aufgaben und Ereignisse in einer einzigen Liste), *Listen* (Kacheln und eigene
-  Listen wie in der App Erinnerungen, auf Wunsch alle zusammen auf einer Seite) und *Zeit* (nach Dringlichkeit). Womit die
-  App beginnt, steht unter *Einstellungen → Darstellung → Startansicht*.
+- Übersicht in zwei Ansichten: *Alles* (Aufgaben und Ereignisse nach Dringlichkeit: Überfällig, Heute, Ohne Termin, Morgen
+  und so weiter) und *Listen* (Kacheln und eigene Listen wie in der App Erinnerungen, auf Wunsch alle zusammen auf einer
+  Seite). Womit die App beginnt, steht unter *Einstellungen → Darstellung → Startansicht*.
 - **Ein- und ausblenden** (Filter-Symbol oben): einzelne Kalender und Listen, nur Aufgaben oder nur Ereignisse. Gilt für
-  alle drei Ansichten, für Widgets und die Zahl am App-Symbol. Im Monatskalender und in der Suche bleibt alles zu finden.
+  beide Ansichten, für Widgets und die Zahl am App-Symbol. Im Monatskalender und in der Suche bleibt alles zu finden.
 - Lange Abschnitte („Nächste 30 Tage“, „Später“) zeigen erst fünf Einträge und klappen auf Wunsch auf.
 - Aufgaben ohne Termin stehen gleich nach „Heute“, Wichtiges und Neues zuerst. Ab sechs sind vier zu sehen, der Rest
   klappt auf Wunsch auf. So gehen sie auch unter vielen Kalenderterminen nicht verloren.
