@@ -96,9 +96,20 @@ enum AppFormat {
         date.formatted(Date.FormatStyle(locale: locale, calendar: calendar).weekday(.abbreviated).day())
     }
 
-    /// „Dienstag, 22. Dezember“
-    static func fullDay(_ date: Date) -> String {
-        date.formatted(Date.FormatStyle(locale: locale, calendar: calendar).weekday(.wide).day().month(.wide))
+    /// „Do. 14:00“ – wo für Datum und Uhrzeit kein Platz ist, in den nächsten Tagen aber beides gemeint sein muss.
+    static func weekdayAndTime(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(locale: locale, calendar: calendar).weekday(.abbreviated).hour().minute())
+    }
+
+    /// „Dienstag, 22. Dezember“, in einem anderen Jahr mit Jahreszahl.
+    static func fullDay(_ date: Date, now: Date = .now) -> String {
+        let style = Date.FormatStyle(locale: locale, calendar: calendar).weekday(.wide).day().month(.wide)
+        return date.formatted(calendar.isDate(date, equalTo: now, toGranularity: .year) ? style : style.year())
+    }
+
+    /// „21. Juni 2027“
+    static func longDate(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(locale: locale, calendar: calendar).day().month(.wide).year())
     }
 
     /// „Dezember 2026“

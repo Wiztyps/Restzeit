@@ -64,6 +64,7 @@
 		8B9814660B16A311BA248961 /* ReminderSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACE82D635D6D00A07F31B3FA /* ReminderSetup.swift */; };
 		8D38639EE1ACD168463FB6C1 /* WidgetIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7B99E6434346D2293BBD7D8 /* WidgetIntents.swift */; };
 		93A773B36DEAF030423FFC58 /* HannahTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3277358445D481A0807BD95D /* HannahTabs.swift */; };
+		9525FB83FDC60B96F77CAE91 /* AgendaRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3819BF2206E681335831D6E /* AgendaRow.swift */; };
 		9936E8738B28E3A5960BDD06 /* RestzeitApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13EA63B3279F6AD10F21BD2F /* RestzeitApp.swift */; };
 		996CA8DB7C66819BA8D4B167 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 839720C1DB4F3B229AE02176 /* Theme.swift */; };
 		9C328475093B30D1525A34DB /* ReminderSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB4D20F5661E7E652FCE35AE /* ReminderSettingsView.swift */; };
@@ -195,6 +196,7 @@
 		972AC1AD729FF4947F92DF1A /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
 		9C89BC5EA435A02EE563E2E4 /* ImportViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportViews.swift; sourceTree = "<group>"; };
 		9D8A39B5036B2A200763CC12 /* Restzeit.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Restzeit.xcconfig; sourceTree = "<group>"; };
+		A3819BF2206E681335831D6E /* AgendaRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgendaRow.swift; sourceTree = "<group>"; };
 		A443D6B36E3FC65761C48691 /* DictationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationService.swift; sourceTree = "<group>"; };
 		A4B463DE219A275AE7742569 /* ShareView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareView.swift; sourceTree = "<group>"; };
 		AA2488A62B0CC086E4E6CD51 /* ItemDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemDetailView.swift; sourceTree = "<group>"; };
@@ -336,6 +338,7 @@
 		5760F26CDFD49CED049C152D /* Calendar */ = {
 			isa = PBXGroup;
 			children = (
+				A3819BF2206E681335831D6E /* AgendaRow.swift */,
 				C30C5634C53E3601EE274586 /* CalendarScreen.swift */,
 			);
 			path = Calendar;
@@ -764,6 +767,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				EB72B18775768C7EFFB4CDE0 /* AboutView.swift in Sources */,
+				9525FB83FDC60B96F77CAE91 /* AgendaRow.swift in Sources */,
 				DC190D991C59AFE7D63CED36 /* AppearanceView.swift in Sources */,
 				9EFFD39D01EA1FDF88E74B03 /* AppFormat.swift in Sources */,
 				FE708AC1A87C6587A1B39DCE /* AppGroup.swift in Sources */,

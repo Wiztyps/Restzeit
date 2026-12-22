@@ -20,7 +20,7 @@ struct CategoriesView: View {
                     Section {
                         NavigationLink(value: SettingsRoute.listFilter) {
                             SettingsLabel(L("Ein- und ausblenden", "Show and hide"), symbol: "eye",
-                                          detail: L("Was die Übersicht und die Widgets zeigen", "What the overview and widgets show"))
+                                          detail: L("Was Übersicht, Kalender und Widgets zeigen", "What the overview, calendar and widgets show"))
                         }
                     }
                 }

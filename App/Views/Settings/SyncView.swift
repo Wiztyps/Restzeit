@@ -213,8 +213,8 @@ struct SyncView: View {
                     SectionTitle(title: L("Kalender", "Calendars") + " · " + group.key)
                 } footer: {
                     if group.key == groups.last?.key {
-                        Text(L("„Nur anzeigen“ blendet Termine im Monatskalender ein, ohne Einträge anzulegen. „Abgleichen“ macht aus ihnen Einträge mit Countdown. Abgehakte Termine bekommen im Kalender ein ✓ vor den Titel, weil iOS dort kein Abhaken kennt. Bei Terminen mit Teilnehmern bleibt das Häkchen nur hier.",
-                               "“Show only” displays events in the month calendar without creating entries. “Sync” turns them into entries with a countdown. Events you check off get a ✓ before their title, because iOS has no checkmark for events. For events with invitees, the checkmark stays here only."))
+                        Text(L("„Nur anzeigen“ blendet Termine im Kalender ein, ohne Einträge anzulegen. „Abgleichen“ macht aus ihnen Einträge mit Countdown. Abgehakte Termine bekommen im Kalender ein ✓ vor den Titel, weil iOS dort kein Abhaken kennt. Bei Terminen mit Teilnehmern bleibt das Häkchen nur hier.",
+                               "“Show only” displays events in the calendar without creating entries. “Sync” turns them into entries with a countdown. Events you check off get a ✓ before their title, because iOS has no checkmark for events. For events with invitees, the checkmark stays here only."))
                     }
                 }
             }
@@ -268,7 +268,7 @@ struct SyncView: View {
 
     private var optionsSection: some View {
         Section {
-            Picker(L("Termine übernehmen", "Include events"), selection: $days) {
+            Picker(L("Zeitraum", "Time span"), selection: $days) {
                 Text(L("30 Tage voraus", "30 days ahead")).tag(30)
                 Text(L("3 Monate voraus", "3 months ahead")).tag(90)
                 Text(L("6 Monate voraus", "6 months ahead")).tag(180)
@@ -279,8 +279,8 @@ struct SyncView: View {
                              detail: L("Aus heißt: Das übernehmen Kalender und Erinnerungen.", "Off means: Calendar and Reminders take care of that."))
             }
         } footer: {
-            Text(L("Gilt für neu übernommene Einträge. An deine eigenen Einträge erinnert immer \(AppInfo.name). Abgelaufene Termine aus anderen Kalendern verschwinden am nächsten Tag aus \(AppInfo.name), im Kalender bleiben sie stehen.",
-                   "Applies to newly added entries. \(AppInfo.name) always notifies you about your own entries. Past events from other calendars disappear from \(AppInfo.name) the next day; they stay in your calendar."))
+            Text(L("Der Zeitraum gilt für übernommene Termine und für die Tage im Kalender. Erinnert wird an neu übernommene Einträge, an deine eigenen erinnert \(AppInfo.name) immer. Abgelaufene Termine aus anderen Kalendern verschwinden am nächsten Tag aus \(AppInfo.name), im Kalender bleiben sie stehen.",
+                   "The time span applies to included events and to the days in the calendar. Notifications apply to newly added entries; \(AppInfo.name) always notifies you about your own. Past events from other calendars disappear from \(AppInfo.name) the next day; they stay in your calendar."))
         }
     }
 }

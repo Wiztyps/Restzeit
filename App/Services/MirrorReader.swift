@@ -191,7 +191,7 @@ enum MirrorReader {
     }
 }
 
-/// Termine, die nur im Monatskalender der App erscheinen: aus Kalendern mit „Nur anzeigen“ und solche, die in den
+/// Termine, die nur im Kalender der App erscheinen: aus Kalendern mit „Nur anzeigen“ und solche, die in den
 /// verbundenen Kalendern vergangen oder noch weit weg sind.
 struct OverlayEvent: Identifiable, Sendable, Hashable {
     let id: String

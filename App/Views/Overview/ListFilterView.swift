@@ -2,19 +2,23 @@ import RestzeitCore
 import SwiftData
 import SwiftUI
 
-/// Was die Übersicht zeigt: Aufgaben, Ereignisse und jede Liste einzeln. Verbundene Kalender sind hier auch Listen.
+/// Was in der App zu sehen ist: Aufgaben, Ereignisse und jede Liste einzeln. Verbundene Kalender sind hier auch Listen.
 ///
-/// Die Auswahl gilt für „Alles“ und „Listen“ gemeinsam und bleibt gespeichert. Ausgeblendetes verschwindet
-/// nur aus dem Blick: Es wird weiter abgeglichen, steht im Kalender und lässt sich suchen.
+/// Die Auswahl gilt für Übersicht und Kalender gemeinsam und bleibt gespeichert. Ausgeblendetes verschwindet
+/// nur aus dem Blick: Es wird weiter abgeglichen, erinnert wie bisher und lässt sich suchen.
 struct ListFilterView: View {
+    /// Aufgaben oder Ereignisse: betrifft nur die Übersicht. Der Kalender hat dafür seine eigenen Ansichten.
+    var showsKinds = true
     /// Führt zu „Kalender und Erinnerungen“, wo sich ein Kalender ganz abschalten lässt.
     var onManage: (() -> Void)?
 
     @Environment(\.theme) private var theme
     @Environment(MirrorService.self) private var mirror
+    @Environment(CalendarImportService.self) private var access
     @Query(sort: \ItemCategory.sortOrder) private var categories: [ItemCategory]
     @Query private var items: [CountdownItem]
     @AppStorage(SettingsKey.hiddenLists, store: AppGroup.defaults) private var hiddenRaw = ""
+    @AppStorage(SettingsKey.hiddenCalendars, store: AppGroup.defaults) private var hiddenCalendarsRaw = ""
     @AppStorage(SettingsKey.kindFilter, store: AppGroup.defaults) private var kind = KindFilter.all
 
     var body: some View {
@@ -22,23 +26,25 @@ struct ListFilterView: View {
         let groups = groups(counts)
         return Form {
             Group {
-                Section {
-                    SegmentBar(KindFilter.allCases.map { ($0, $0.shortTitle) }, selection: $kind)
-                        .listRowInsets(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10))
-                } header: {
-                    SectionTitle(title: L("Anzeigen", "Show"))
+                if showsKinds {
+                    Section {
+                        SegmentBar(KindFilter.allCases.map { ($0, $0.shortTitle) }, selection: $kind)
+                            .listRowInsets(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10))
+                    } header: {
+                        SectionTitle(title: L("In der Übersicht", "In the overview"))
+                    }
                 }
                 ForEach(groups) { group in
                     Section {
                         ForEach(group.lists) { list in
-                            Toggle(isOn: visibility(of: list.categoryID)) { row(list) }
+                            Toggle(isOn: visibility(of: list)) { row(list) }
                         }
                     } header: {
                         header(group)
                     } footer: {
                         if group.id == groups.last?.id {
-                            Text(L("Gilt für Alles und Listen, dazu für Widgets und die Zahl am App-Symbol. Im Kalender und in der Suche findest du weiterhin alles.",
-                                   "Applies to All and Lists as well as widgets and the badge on the app icon. The calendar and search still show everything."))
+                            Text(L("Gilt für Übersicht und Kalender, dazu für Widgets und die Zahl am App-Symbol. Die Suche findet weiterhin alles.",
+                                   "Applies to the overview and the calendar as well as widgets and the badge on the app icon. Search still finds everything."))
                         }
                     }
                 }
@@ -63,12 +69,14 @@ struct ListFilterView: View {
 
     private struct ListRow: Identifiable {
         /// `nil` = „Ohne Liste“.
-        let categoryID: UUID?
+        var categoryID: UUID?
+        /// Nur bei Kalendern, die ohne eigene Liste angezeigt werden.
+        var calendarID: String?
         let title: String
         let symbol: String
         let colorHex: String
-        let count: Int
-        var id: String { categoryID?.uuidString ?? "ohne" }
+        var count = 0
+        var id: String { calendarID ?? categoryID?.uuidString ?? "ohne" }
     }
 
     private struct ListGroup: Identifiable {
@@ -86,6 +94,7 @@ struct ListFilterView: View {
             case nil: own.append(row)
             }
         }
+        calendars += shownOnly
         if let loose = counts[UUID?.none] {
             own.append(ListRow(categoryID: nil, title: L("Ohne Liste", "No list"), symbol: "tray", colorHex: ColorPalette.brandHex, count: loose))
         }
@@ -94,6 +103,18 @@ struct ListFilterView: View {
             ListGroup(id: L("Erinnerungen", "Reminders"), lists: reminders),
             ListGroup(id: L("Eigene Listen", "My lists"), lists: own)
         ].filter { !$0.lists.isEmpty }
+    }
+
+    /// Feiertage, Geburtstage und andere Kalender, aus denen keine Einträge entstehen.
+    private var shownOnly: [ListRow] {
+        let links = mirror.links.filter(\.isShownOnly)
+        guard !links.isEmpty, access.hasEventAccess else { return [] }
+        let known = Dictionary(access.calendars(for: .event).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return links.compactMap { link in
+            known[link.containerID].map {
+                ListRow(calendarID: $0.id, title: $0.title, symbol: "calendar", colorHex: $0.colorHex ?? ColorPalette.brandHex)
+            }
+        }
     }
 
     private var activeCounts: [UUID?: Int] {
@@ -112,17 +133,22 @@ struct ListFilterView: View {
                 .foregroundStyle(theme.ink)
                 .lineLimit(1)
             Spacer(minLength: 8)
-            Text("\(list.count)")
-                .monospacedDigit()
-                .foregroundStyle(theme.ink2)
+            if list.calendarID == nil {
+                Text("\(list.count)")
+                    .monospacedDigit()
+                    .foregroundStyle(theme.ink2)
+            } else {
+                Text(L("nur im Kalender", "calendar only"))
+                    .font(.footnote)
+                    .foregroundStyle(theme.ink2)
+            }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(list.title), \(AppText.entries(list.count))")
+        .accessibilityLabel("\(list.title), \(list.calendarID == nil ? AppText.entries(list.count) : L("nur im Kalender", "calendar only"))")
     }
 
     private func header(_ group: ListGroup) -> some View {
-        let hidden = HiddenLists(raw: hiddenRaw)
-        let isAllHidden = group.lists.allSatisfy { hidden.contains($0.categoryID) }
+        let isAllHidden = group.lists.allSatisfy(isHidden)
         return HStack {
             SectionTitle(title: group.id)
             if group.lists.count > 1 {
@@ -137,33 +163,45 @@ struct ListFilterView: View {
         }
     }
 
-    private func visibility(of categoryID: UUID?) -> Binding<Bool> {
-        let raw = $hiddenRaw
+    private func isHidden(_ list: ListRow) -> Bool {
+        if let id = list.calendarID { return HiddenLists(raw: hiddenCalendarsRaw).contains(calendar: id) }
+        return HiddenLists(raw: hiddenRaw).contains(list.categoryID)
+    }
+
+    private func visibility(of list: ListRow) -> Binding<Bool> {
+        let raw = list.calendarID == nil ? $hiddenRaw : $hiddenCalendarsRaw
         return Binding(
-            get: { !HiddenLists(raw: raw.wrappedValue).contains(categoryID) },
+            get: {
+                let hidden = HiddenLists(raw: raw.wrappedValue)
+                return !(list.calendarID.map(hidden.contains(calendar:)) ?? hidden.contains(list.categoryID))
+            },
             set: { isVisible in
                 var hidden = HiddenLists(raw: raw.wrappedValue)
-                hidden.set(categoryID, hidden: !isVisible)
+                if let id = list.calendarID { hidden.set(calendar: id, hidden: !isVisible) } else { hidden.set(list.categoryID, hidden: !isVisible) }
                 raw.wrappedValue = hidden.raw
             }
         )
     }
 
     private func set(_ lists: [ListRow], hidden isHidden: Bool) {
-        var hidden = HiddenLists(raw: hiddenRaw)
-        for list in lists { hidden.set(list.categoryID, hidden: isHidden) }
+        var hidden = HiddenLists(raw: hiddenRaw), calendars = HiddenLists(raw: hiddenCalendarsRaw)
+        for list in lists {
+            if let id = list.calendarID { calendars.set(calendar: id, hidden: isHidden) } else { hidden.set(list.categoryID, hidden: isHidden) }
+        }
         hiddenRaw = hidden.raw
+        hiddenCalendarsRaw = calendars.raw
     }
 }
 
-/// Dieselbe Auswahl als Blatt, aus der Übersicht heraus geöffnet.
+/// Dieselbe Auswahl als Blatt, aus Übersicht oder Kalender heraus geöffnet.
 struct ListFilterSheet: View {
+    var showsKinds = true
     @Environment(\.dismiss) private var dismiss
     @Environment(AppRouter.self) private var router
 
     var body: some View {
         NavigationStack {
-            ListFilterView {
+            ListFilterView(showsKinds: showsKinds) {
                 dismiss()
                 router.openSettings(.sync)
             }
@@ -191,7 +229,7 @@ struct FilterButton: View {
     }
 }
 
-/// Steht am Ende der Übersicht, solange etwas ausgeblendet ist.
+/// Steht am Ende von Übersicht und Kalender, solange etwas ausgeblendet ist.
 struct FilterHint: View {
     @Environment(\.theme) private var theme
     let hiddenLists: Int

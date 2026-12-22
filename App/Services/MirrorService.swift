@@ -26,6 +26,9 @@ struct MirrorLink: Codable, Equatable, Identifiable, Sendable {
     var isHome = false
 
     var id: String { containerID }
+
+    /// Feiertage, Geburtstage und alles mit „Nur anzeigen“: steht nur im Kalender der App.
+    var isShownOnly: Bool { kind == .event && mode == .show }
 }
 
 /// Gleicht Einträge mit Kalender und Erinnerungen ab – in beide Richtungen.
@@ -88,9 +91,6 @@ final class MirrorService {
 
     /// Die Automatik läuft, oder mindestens ein Kalender wird abgeglichen.
     var isConfigured: Bool { isAutomatic || links.contains { $0.mode == .mirror } }
-
-    /// Alle verbundenen Kalender. Ihre Termine zeigt der Monatskalender, auch vergangene und weit entfernte.
-    var shownCalendarIDs: Set<String> { Set(links.filter { $0.kind == .event }.map(\.containerID)) }
 
     private var homeIDs: Set<String> { Set(links.filter(\.isHome).map(\.containerID)) }
 
@@ -226,7 +226,7 @@ final class MirrorService {
             let off = switchedOff
             for info in access.calendars(for: kind == .reminder ? .reminder : .event) {
                 guard self.link(for: info.id) == nil, !off.contains(info.id), !AppName.all.contains(info.title) else { continue }
-                // Feiertage, Geburtstage und Abos lassen sich nicht ändern. Sie stehen nur im Monatskalender.
+                // Feiertage, Geburtstage und Abos lassen sich nicht ändern. Sie stehen nur im Kalender der App.
                 let mode: MirrorMode = kind == .reminder || info.isWritable ? .mirror : .show
                 var link = MirrorLink(containerID: info.id, kind: kind, mode: mode, title: info.title)
                 if mode == .mirror { assignCategory(to: &link, info: info, preferred: nil, context: context) }

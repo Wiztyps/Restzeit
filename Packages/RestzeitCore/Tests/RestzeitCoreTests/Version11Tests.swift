@@ -204,6 +204,14 @@ final class Version11Tests: XCTestCase {
         XCTAssertTrue(hidden.isEmpty)
         XCTAssertEqual(hidden.raw, "")
 
+        // Feiertage und Geburtstage haben keine Liste in der App, nur eine Kennung in iOS.
+        var calendars = HiddenLists()
+        calendars.set(calendar: "feiertage", hidden: true)
+        XCTAssertTrue(HiddenLists(raw: calendars.raw).contains(calendar: "feiertage"))
+        XCTAssertFalse(calendars.contains(calendar: "geburtstage"))
+        calendars.set(calendar: "feiertage", hidden: false)
+        XCTAssertTrue(calendars.isEmpty)
+
         // Widgets folgen der Übersicht, außer jemand hat die Liste für das Widget gewählt.
         func item(_ title: String, _ list: UUID?) -> WidgetItem {
             WidgetItem(id: UUID(), title: title, symbolName: "star", colorHex: "#5042CE", categoryID: list, isPinned: false,

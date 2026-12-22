@@ -39,6 +39,8 @@ enum SettingsKey {
     static let startMode = "startMode"
     /// Ausgeblendete Listen und Kalender (`HiddenLists`).
     static let hiddenLists = "hiddenLists"
+    /// Dasselbe für Kalender, die nur angezeigt werden. Betrifft allein den Kalender der App.
+    static let hiddenCalendars = "hiddenCalendars"
     /// Aufgaben, Ereignisse oder beides (`KindFilter`).
     static let kindFilter = "kindFilter"
     /// Beim Öffnen sofort ein Schreibfeld zeigen.
@@ -52,7 +54,7 @@ enum SettingsKey {
     static let mirrorOff = "mirrorOff"
     /// Das Angebot zum Verbinden kam schon einmal.
     static let connectOffered = "connectOffered"
-    /// So viele Tage im Voraus werden Kalendertermine übernommen.
+    /// So viele Tage im Voraus werden Kalendertermine übernommen, und so weit reicht die Tagesliste im Kalender.
     static let mirrorDays = "mirrorDays"
     /// Verstecktes: gefunden und regelbar.
     static let hannahUnlocked = "hannahUnlocked"
