@@ -65,12 +65,14 @@ final class AppRouter {
     var showingImport = false
     /// Angebot, Kalender und Erinnerungen zu verbinden.
     var showingConnectOffer = false
+    /// Spielmodus gerade freigeschaltet.
+    var showingHannahReveal = false
     var incomingFile: IncomingFile?
 
     /// Die Übersicht steht offen da, nichts liegt darüber.
     var isIdle: Bool {
         quickEntry == nil && newItem == nil && incomingFile == nil && !showingImport && !showingConnectOffer
-            && overviewPath.isEmpty && selectedTab == .overview
+            && !showingHannahReveal && overviewPath.isEmpty && selectedTab == .overview
     }
 
     /// Öffnet die Detailansicht eines Eintrags.
@@ -125,6 +127,7 @@ final class AppRouter {
         quickEntry = nil
         showingImport = false
         showingConnectOffer = false
+        showingHannahReveal = false
     }
 }
 

@@ -82,6 +82,9 @@ struct LaunchPreview: View {
                 prompt: L("Einträge durchsuchen", "Search entries")
             )
             .toolbar {
+                if !AppSettings.workspacesEnabled {
+                    ToolbarItem(placement: .topBarLeading) { TodayLabel() }.withoutGlass()
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {} label: {
                         Label(L("Mehr", "More"), systemImage: "ellipsis.circle")

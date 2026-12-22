@@ -20,8 +20,8 @@ struct AppearanceView: View {
             Group {
                 if hannahActive {
                     Section {
-                        Text(L("\(HannahInfo.name) bringt eigene Farben mit. Farbthemen und Arbeitsansicht gelten wieder, sobald du den Modus ausschaltest.",
-                               "\(HannahInfo.name) comes with its own colors. Color themes and the work view apply again once you turn the mode off."))
+                        Text(L("Der Spielmodus bringt eigene Farben mit. Farbthemen und Arbeitsansicht gelten wieder, sobald du ihn ausschaltest.",
+                               "The playful mode comes with its own colors. Color themes and the work view apply again once you turn it off."))
                             .font(.footnote)
                             .foregroundStyle(theme.ink2)
                     }

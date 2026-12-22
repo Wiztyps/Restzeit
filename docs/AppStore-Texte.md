@@ -207,7 +207,7 @@ NEW IN 1.1
 8. Widgets: Running out, Countdown, Coming up, Overview (Home Screen and Lock Screen).
 
 PLAYFUL MODE ("Hannahconda Beta")
-Settings > About Takt > tap the app icon at the top four times until the ball has left the stairs. A hint on that page explains this. The mode turns the overview into a snake fed with completed tasks; points can be redeemed for rewards the user defines for themselves (for example "pizza night"). Points have no monetary value, nothing is sold. The mode can be turned off at the top of Settings. The word "Beta" is part of the playful name, the feature is complete.
+Settings > About Takt > tap the app icon at the top four times until the ball has left the stairs. A hint on that page explains this, and a sheet with the name of the mode confirms it. The mode turns the overview into a snake fed with completed tasks; points can be redeemed for rewards the user defines for themselves (for example "pizza night"). Points have no monetary value, nothing is sold. The mode can be turned off at the top of Settings. The word "Beta" is part of the playful name, the feature is complete.
 
 TESTED ON
 [iPhone-Modell], iOS [Version]

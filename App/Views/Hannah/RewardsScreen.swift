@@ -43,7 +43,8 @@ struct RewardsScreen: View {
             .background(theme.page.ignoresSafeArea())
             .navigationTitle(L("Belohnungen", "Rewards"))
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { PointsBadge(points: balance) }
+                ToolbarItem(placement: .topBarLeading) { TodayLabel() }.withoutGlass()
+                ToolbarItem(placement: .topBarTrailing) { PointsBadge(points: balance) }.withoutGlass()
             }
         }
         .sheet(item: $editing) { RewardEditor(reward: $0) }

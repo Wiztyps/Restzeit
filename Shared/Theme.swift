@@ -107,8 +107,9 @@ enum ThemeID: String, CaseIterable, Identifiable, Sendable {
 
 /// Alles, was am versteckten Modus einen Namen hat, steht hier an einer Stelle.
 enum HannahInfo {
-    static let name = "Hannahconda Beta"
+    static let name = "\(shortName) \(suffix)"
     static let shortName = "Hannahconda"
+    static let suffix = "Beta"
 }
 
 /// Grundaufbau der Oberfläche.

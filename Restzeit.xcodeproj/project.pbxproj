@@ -52,6 +52,7 @@
 		766D4CC4E632047290B2F8D0 /* ReminderSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACE82D635D6D00A07F31B3FA /* ReminderSetup.swift */; };
 		769F4F9F706E6AD24CE62957 /* WidgetHelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF8710790D16369CA858A9F5 /* WidgetHelpView.swift */; };
 		7947D8D136791272A6BE1197 /* TimeScaleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A77015E4841FB32958612FA /* TimeScaleView.swift */; };
+		7C83EB6C2EA589179C60BF32 /* SnakeBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5421FDA43EDEAAC341C7DA /* SnakeBody.swift */; };
 		7CC29B2046D337B3907A57C5 /* LaunchPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AFDC4D23CDD6B2B611F8C70 /* LaunchPreview.swift */; };
 		7D09F3B0C558261B203E612C /* ReminderSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACE82D635D6D00A07F31B3FA /* ReminderSetup.swift */; };
 		804FD20CCA770693173DACA8 /* ImportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12FB0F0121EABF6F35549A05 /* ImportService.swift */; };
@@ -97,6 +98,7 @@
 		EC951F2341EB139AE3BD36F2 /* CalendarScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30C5634C53E3601EE274586 /* CalendarScreen.swift */; };
 		EECB123742783088D8CB758F /* ShareReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84170A2F17B9758E410EDA70 /* ShareReader.swift */; };
 		F18C4ED76FBE6BEC359540D2 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D929446ABE13260E1EFF1EBD /* NotificationService.swift */; };
+		F4E16BE31A77C3D47FB1CD89 /* HannahReveal.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9D49B8E7168C123F100FB6F /* HannahReveal.swift */; };
 		F9BD100F1E1CF0C991EC28D2 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 839720C1DB4F3B229AE02176 /* Theme.swift */; };
 		FA231B93AC8E8C7F5E478C2E /* Entities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E5003C28C6CEB634C9966AD /* Entities.swift */; };
 		FD1F695B6455C1F07AFB8F46 /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F95C68FC975252654D23C16 /* SettingsScreen.swift */; };
@@ -172,6 +174,7 @@
 		74193993B8E68BF6884EA1BE /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		749AC354AA1729CB621F1C86 /* SampleData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleData.swift; sourceTree = "<group>"; };
 		79DC18D6C23C09169004F686 /* Restzeit-AppGroup.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Restzeit-AppGroup.entitlements"; sourceTree = "<group>"; };
+		7A5421FDA43EDEAAC341C7DA /* SnakeBody.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnakeBody.swift; sourceTree = "<group>"; };
 		7ACC8EB2CACF6BAE3D6A2EE6 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		7AFDC4D23CDD6B2B611F8C70 /* LaunchPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchPreview.swift; sourceTree = "<group>"; };
 		839720C1DB4F3B229AE02176 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -207,6 +210,7 @@
 		CB3FCA64396DBC71161A6F14 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D5A2768B9F8AC042F99BC424 /* RestzeitWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestzeitWidgetBundle.swift; sourceTree = "<group>"; };
 		D929446ABE13260E1EFF1EBD /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		D9D49B8E7168C123F100FB6F /* HannahReveal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HannahReveal.swift; sourceTree = "<group>"; };
 		DB64429899321F6C6B9EFB85 /* RestzeitWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = RestzeitWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		DCF33C714FB5A23C08317004 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		DEE3BCD429109B1901DDC954 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -537,8 +541,10 @@
 		F29EBBF612BC8C8085A61F6A /* Hannah */ = {
 			isa = PBXGroup;
 			children = (
+				D9D49B8E7168C123F100FB6F /* HannahReveal.swift */,
 				3277358445D481A0807BD95D /* HannahTabs.swift */,
 				B325F21CE3BD6504038D879D /* RewardsScreen.swift */,
+				7A5421FDA43EDEAAC341C7DA /* SnakeBody.swift */,
 				04B13406824B2D9D414666F8 /* SnakeScreen.swift */,
 			);
 			path = Hannah;
@@ -766,6 +772,7 @@
 				518F21B9DA48DFD14954779E /* DerivedData.swift in Sources */,
 				5E059A0A0319017B360609C1 /* DictationService.swift in Sources */,
 				090FE0DB09619133974ED4A3 /* Entities.swift in Sources */,
+				F4E16BE31A77C3D47FB1CD89 /* HannahReveal.swift in Sources */,
 				93A773B36DEAF030423FFC58 /* HannahTabs.swift in Sources */,
 				804FD20CCA770693173DACA8 /* ImportService.swift in Sources */,
 				C5BEC6E5A0AECD2DDD3947A9 /* ImportViews.swift in Sources */,
@@ -793,6 +800,7 @@
 				649F82F9580787F165EC20CF /* RootView.swift in Sources */,
 				0FEDA7D05D6183A5799BF3F8 /* SampleData.swift in Sources */,
 				FD1F695B6455C1F07AFB8F46 /* SettingsScreen.swift in Sources */,
+				7C83EB6C2EA589179C60BF32 /* SnakeBody.swift in Sources */,
 				1DE43C80834A501D2F781525 /* SnakeScreen.swift in Sources */,
 				E59C1B204D3FB7533C540FCF /* StatisticsScreen.swift in Sources */,
 				459FBF7A8A899BB2F7608F0D /* SyncView.swift in Sources */,

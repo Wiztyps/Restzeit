@@ -4,7 +4,6 @@ import SwiftUI
 /// Über die App – und der Ort, an dem sich der Spielmodus versteckt.
 struct AboutView: View {
     @Environment(\.theme) private var theme
-    @Environment(ToastCenter.self) private var toasts
     @Environment(AppRouter.self) private var router
     @AppStorage(SettingsKey.hannahUnlocked, store: AppGroup.defaults) private var hannahUnlocked = false
     @AppStorage(SharedKey.hannahActive, store: AppGroup.defaults) private var hannahActive = false
@@ -85,14 +84,15 @@ struct AboutView: View {
             return
         }
         hannahUnlocked = true
-        toasts.show(
-            L("\(HannahInfo.name) gefunden! Du kannst sie in den Einstellungen wieder ausschalten.",
-              "You found \(HannahInfo.name)! You can turn it off again in Settings."),
-            systemImage: "sparkles"
-        )
         router.settingsPath = []
         router.selectedTab = .overview
         withAnimation { hannahActive = true }
+        // Der Wechsel baut die Oberfläche neu auf. Das Blatt mit dem Namen kommt danach, sonst verschwände es gleich wieder.
+        let router = router
+        Task {
+            try? await Task.sleep(for: .milliseconds(700))
+            router.showingHannahReveal = true
+        }
     }
 
     private func row(_ symbol: String, _ title: String, _ text: String) -> some View {

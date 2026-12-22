@@ -197,6 +197,8 @@ struct OverviewScreen: View {
                 .pickerStyle(.segmented)
                 .frame(width: 190)
             }
+        } else {
+            ToolbarItem(placement: .topBarLeading) { TodayLabel() }.withoutGlass()
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {

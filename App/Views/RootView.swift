@@ -129,6 +129,7 @@ private struct RootSheets: ViewModifier {
             .sheet(item: $router.newItem) { ItemEditorView(request: $0) }
             .sheet(isPresented: $router.showingImport) { ImportHubView() }
             .sheet(isPresented: $router.showingConnectOffer) { ConnectOffer() }
+            .sheet(isPresented: $router.showingHannahReveal) { HannahReveal() }
             .sheet(item: $router.incomingFile) { file in
                 NavigationStack {
                     ICSImportView(finish: { router.incomingFile = nil }, initialFileURL: file.url)

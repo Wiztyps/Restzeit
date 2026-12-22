@@ -306,3 +306,34 @@ struct ToastOverlay: View {
         .animation(.spring(duration: 0.35), value: toasts.current?.id)
     }
 }
+
+/// Heutiges Datum über dem großen Titel.
+struct TodayLabel: View {
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        TimelineView(.everyMinute) { timeline in
+            Text(AppFormat.fullDay(timeline.date))
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(theme.ink2)
+                .lineLimit(1)
+                .fixedSize()
+        }
+    }
+}
+
+extension ToolbarContent {
+    /// iOS 26 legt hinter alles in der Titelleiste eine Glasfläche. Reiner Text und eigene Kapseln stehen besser ohne sie.
+    @ToolbarContentBuilder
+    func withoutGlass() -> some ToolbarContent {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            sharedBackgroundVisibility(.hidden)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
+    }
+}

@@ -58,7 +58,7 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 - Privat und Arbeit lassen sich trennen. „Arbeit“ zeigt die Einträge als schlichte Tabelle.
 - Deutsch und Englisch, umschaltbar in den Einstellungen.
 - „Hannahconda Beta“: Spielmodus mit Punkten und selbst festgelegten Belohnungen (*Einstellungen → Über Takt*, dort
-  steht ein kleiner Tipp).
+  steht ein kleiner Tipp). Der Name erscheint nur beim Freischalten und am Schalter in den Einstellungen.
 
 **Widgets** für Home-Bildschirm und Sperrbildschirm, Aufgaben lassen sich direkt im Widget abhaken.
 

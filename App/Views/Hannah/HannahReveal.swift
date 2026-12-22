@@ -1,0 +1,67 @@
+import RestzeitCore
+import SwiftUI
+
+/// Erscheint einmal, wenn jemand den Spielmodus gefunden hat. Nur hier und am Schalter in den Einstellungen
+/// steht sein Name; die Übersicht heißt weiter wie die App.
+struct HannahReveal: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(spacing: 34) {
+                    VStack(spacing: 0) {
+                        SnakeHead()
+                        SnakeTail(index: 0)
+                    }
+                    VStack(spacing: 8) {
+                        Text(L("Gefunden!", "You found it!"))
+                            .font(.headline)
+                            .foregroundStyle(theme.accent)
+                        name
+                        Text(L("Deine Liste ist jetzt eine Schlange. Füttere sie mit Aufgaben, sammle Punkte und löse sie gegen eigene Belohnungen ein.",
+                               "Your list is now a snake. Feed it tasks, collect points and trade them for rewards of your own."))
+                            .foregroundStyle(theme.ink2)
+                            .padding(.top, 4)
+                    }
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 28)
+                }
+                .padding(.top, 64)
+                .padding(.bottom, 20)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            VStack(spacing: 14) {
+                Button(L("Los geht’s", "Let’s go")) { dismiss() }
+                    .buttonStyle(MainButtonStyle())
+                Text(L("Ausschalten geht jederzeit in den Einstellungen.", "You can turn it off in Settings at any time."))
+                    .font(.footnote)
+                    .foregroundStyle(theme.ink2)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 16)
+        }
+        .background(theme.page.ignoresSafeArea())
+    }
+
+    private var name: some View {
+        HStack(spacing: 9) {
+            Text(HannahInfo.shortName)
+                .font(.largeTitle.weight(.heavy))
+                .foregroundStyle(theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(HannahInfo.suffix)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(theme.ink)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 3)
+                .background(theme.fill, in: Capsule())
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(HannahInfo.name)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
