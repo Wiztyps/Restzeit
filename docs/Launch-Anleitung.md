@@ -3,7 +3,7 @@
 Diese Anleitung führt vom Code bis zur fertigen App im App Store, auch ohne Vorerfahrung.
 Fertige Texte zum Kopieren stehen in [`AppStore-Texte.md`](AppStore-Texte.md).
 
-> **Stand:** Version 1.0 ist gebaut, hochgeladen und liegt bei Apple zur Prüfung. Für das nächste Update gilt der
+> **Stand:** Version 1.0 ist seit dem 21. Dezember 2026 im App Store. Für das nächste Update gilt der
 > Abschnitt [Version 1.1 veröffentlichen](#version-11-veröffentlichen). Die Phasen 1 bis 13 beschreiben den Weg von Anfang an.
 
 Xcode gibt es nur auf Englisch, deshalb stehen Menüs und Schaltflächen hier englisch. App Store Connect zeigt
@@ -26,8 +26,8 @@ liegen meist an derselben Stelle.
 
 ## Version 1.1 veröffentlichen
 
-**Reihenfolge:** App Store Connect legt eine neue Version erst an, wenn die alte „Bereit für den Vertrieb“ ist. Also zuerst
-1.0 durch die Prüfung bringen und veröffentlichen. Testen und über TestFlight verteilen geht schon vorher.
+**Voraussetzung:** Die vorige Version ist „Bereit für den Vertrieb“, sonst lässt sich in App Store Connect keine neue anlegen.
+Bei 1.0 ist das erledigt.
 
 1. **Neuen Stand holen:** GitHub Desktop → **Fetch origin** → oben bei *Current Branch* den Zweig **`version-1.1`** wählen →
    **Pull origin**. Danach `Restzeit.xcodeproj` öffnen.

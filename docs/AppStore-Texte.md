@@ -11,8 +11,10 @@ englischen Teil weg; die Store-Seite ist dann überall deutsch.
 
 ## Name (max. 30 Zeichen)
 
+Bleibt, wie er ist. „Restzeit“ allein war vergeben. Auf dem iPhone heißt die App trotzdem „Restzeit“.
+
 ```
-Restzeit
+Restzeit T-
 ```
 
 ## Untertitel (max. 30 Zeichen)
