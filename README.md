@@ -73,6 +73,9 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
   Farben, der Aufbau ist derselbe.
 - Deutsch und Englisch, umschaltbar in den Einstellungen.
 - Einführung auf vier Seiten vor dem ersten Start, später unter *Einstellungen → Hilfe und Info → Einführung ansehen*.
+- Nach dem Update auf 1.1 zeigt eine Seite einmal, was neu ist, vor allem den neuen Namen. Später steht sie unter
+  *Einstellungen → Hilfe und Info → Neu in 1.1*. Für künftige Updates stehen Version und Punkte in
+  `App/Views/Onboarding/NewsView.swift`.
 - „Hannahconda Beta“: Spielmodus in Pink oder Marine, mit Punkten und eigenen Belohnungen (*Einstellungen → Hilfe und Info*, dort
   steht ein kleiner Tipp). Der Name erscheint nur beim Freischalten und am Schalter in den Einstellungen.
 

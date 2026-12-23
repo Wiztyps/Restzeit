@@ -16,6 +16,8 @@ enum SettingsKey {
     static let summaryMinute = ReminderDefaults.Key.summaryMinute
     static let badgeEnabled = "badgeEnabled"
     static let hasOnboarded = "hasOnboarded"
+    /// Version, deren Neuigkeiten schon zu sehen waren (`News.version`).
+    static let newsSeen = "newsSeen"
     static let showCompleted = "showCompleted"
     static let autoBackupEnabled = "autoBackupEnabled"
     static let autoBackupInterval = "autoBackupInterval"

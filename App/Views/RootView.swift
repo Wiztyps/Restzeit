@@ -19,6 +19,7 @@ struct RootView: View {
     @AppStorage(SettingsKey.workspace, store: AppGroup.defaults) private var workspace = Workspace.personal.rawValue
     @AppStorage(SettingsKey.quickEntryOnLaunch, store: AppGroup.defaults) private var quickEntryOnLaunch = false
     @AppStorage(SettingsKey.connectOffered, store: AppGroup.defaults) private var connectOffered = false
+    @AppStorage(SettingsKey.newsSeen, store: AppGroup.defaults) private var newsSeen = ""
 
     @State private var showStartupError = DataStack.startupError != nil
     @State private var wasInBackground = true
@@ -51,7 +52,11 @@ struct RootView: View {
             }
             .modifier(RootSheets())
             .fullScreenCover(isPresented: $hasOnboarded.isFalse) {
-                OnboardingView { hasOnboarded = true }
+                OnboardingView {
+                    // Wer neu anfängt, hat gerade die Einführung gesehen. Für ihn ist nichts „neu“.
+                    newsSeen = News.version
+                    hasOnboarded = true
+                }
             }
             .alert(L("Datenbank konnte nicht geöffnet werden", "Database could not be opened"), isPresented: $showStartupError) {
                 Button("OK", role: .cancel) {}
@@ -112,7 +117,9 @@ struct RootView: View {
         NotificationService.shared.registerCategories()
         // Nur beim echten Öffnen, nicht nach jedem Blick ins Kontrollzentrum – und nie vor eine offene Ansicht.
         guard hasOnboarded && router.isIdle else { return }
-        if !connectOffered && !mirror.isConfigured {
+        if newsSeen != News.version {
+            router.showingNews = true
+        } else if !connectOffered && !mirror.isConfigured {
             router.showingConnectOffer = true
         } else if quickEntryOnLaunch {
             router.quickEntry = QuickEntryRequest()
@@ -123,6 +130,8 @@ struct RootView: View {
 /// Blätter, die von überall geöffnet werden.
 private struct RootSheets: ViewModifier {
     @Environment(AppRouter.self) private var router
+    @Environment(MirrorService.self) private var mirror
+    @AppStorage(SettingsKey.connectOffered, store: AppGroup.defaults) private var connectOffered = false
 
     func body(content: Content) -> some View {
         @Bindable var router = router
@@ -130,6 +139,7 @@ private struct RootSheets: ViewModifier {
             .sheet(item: $router.quickEntry) { QuickEntrySheet(request: $0) }
             .sheet(item: $router.newItem) { ItemEditorView(request: $0) }
             .sheet(isPresented: $router.showingImport) { ImportHubView() }
+            .sheet(isPresented: $router.showingNews, onDismiss: offerConnection) { NewsView(buttonTitle: L("Weiter", "Continue")) }
             .sheet(isPresented: $router.showingConnectOffer) { ConnectOffer() }
             .sheet(isPresented: $router.showingHannahReveal) { HannahReveal() }
             .sheet(item: $router.incomingFile) { file in
@@ -142,6 +152,11 @@ private struct RootSheets: ViewModifier {
                         }
                 }
             }
+    }
+
+    /// Auf die Neuigkeiten folgt das Angebot zum Verbinden, außer es ist schon etwas anderes offen.
+    private func offerConnection() {
+        if !connectOffered && !mirror.isConfigured && router.isIdle { router.showingConnectOffer = true }
     }
 }
 

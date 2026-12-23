@@ -1,7 +1,7 @@
 import RestzeitCore
 import SwiftUI
 
-/// Hilfe und Info: Einführung, Widgets, Datenschutz – und der Ort, an dem sich der Spielmodus versteckt.
+/// Hilfe und Info: Einführung, Neuigkeiten, Widgets, Datenschutz – und der Ort, an dem sich der Spielmodus versteckt.
 struct AboutView: View {
     @Environment(\.theme) private var theme
     @Environment(AppRouter.self) private var router
@@ -10,6 +10,7 @@ struct AboutView: View {
     /// Lage der Kugel im Logo, siehe `StairScene`.
     @State private var position = 1.0
     @State private var showsIntro = false
+    @State private var showsNews = false
     @State private var introPage = IntroPage.welcome
 
     var body: some View {
@@ -46,6 +47,12 @@ struct AboutView: View {
                         SettingsLabel(L("Einführung ansehen", "Watch the introduction"), symbol: "play.circle")
                             .padding(.vertical, 2)
                     }
+                    Button {
+                        showsNews = true
+                    } label: {
+                        SettingsLabel(L("Neu in \(News.version)", "New in \(News.version)"), symbol: "newspaper")
+                            .padding(.vertical, 2)
+                    }
                     NavigationLink(value: SettingsRoute.widgets) {
                         SettingsLabel(L("Widgets einrichten", "Set up widgets"), symbol: "square.grid.2x2")
                             .padding(.vertical, 2)
@@ -75,6 +82,7 @@ struct AboutView: View {
         .fullScreenCover(isPresented: $showsIntro) {
             IntroPager(page: $introPage, finishTitle: L("Fertig", "Done")) { showsIntro = false }
         }
+        .sheet(isPresented: $showsNews) { NewsView(buttonTitle: L("Fertig", "Done")) }
         .navigationTitle(L("Hilfe und Info", "Help and info"))
         .navigationBarTitleDisplayMode(.inline)
     }

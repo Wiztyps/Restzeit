@@ -40,9 +40,10 @@ Bei 1.0 ist das erledigt.
 3. **Vorher sichern:** in der App auf dem iPhone eine Sicherung exportieren und in „Dateien“ ablegen.
 4. **Auf das iPhone bauen** (⌘R) und testen:
    - Sind alle Einträge noch da? Stimmt der iCloud-Stand unter *Einstellungen → Daten und Sicherung*?
-   - Beim ersten Öffnen erscheint **„Immer synchron“**. Auf **Verbinden** tippen und beides erlauben. Danach stehen
-     deine Aufgaben in Erinnerungen in der Liste „Taskpilot“ und deine Ereignisse im Kalender „Taskpilot“. Fehlen die Aufgaben im Apple
-     Kalender: dort unter *Kalender* den Eintrag *Geplante Erinnerungen* einschalten.
+   - Beim ersten Öffnen erscheint einmal **„Restzeit heißt jetzt Taskpilot“** mit den Neuigkeiten. Nach **Weiter** folgt
+     **„Immer synchron“**, falls noch nichts verbunden ist: auf **Verbinden** tippen und beides erlauben. Danach stehen
+     deine Aufgaben in Erinnerungen in der Liste „Taskpilot“ und deine Ereignisse im Kalender „Taskpilot“. Fehlen die
+     Aufgaben im Apple Kalender: dort unter *Kalender* den Eintrag *Geplante Erinnerungen* einschalten.
    - In Taskpilot etwas anlegen und im Kalender nachsehen, dann umgekehrt. Eine Aufgabe hier abhaken, eine in Erinnerungen.
      Nach unten ziehen gleicht sofort ab.
    - Schreibfeld: „Zahnarzt am 5. Januar 10 Uhr“. Danach das Mikrofon.

@@ -63,6 +63,8 @@ final class AppRouter {
     var newItem: NewItemRequest?
     var quickEntry: QuickEntryRequest?
     var showingImport = false
+    /// Neuigkeiten, einmal nach einem Update.
+    var showingNews = false
     /// Angebot, Kalender und Erinnerungen zu verbinden.
     var showingConnectOffer = false
     /// Spielmodus gerade freigeschaltet.
@@ -71,7 +73,7 @@ final class AppRouter {
 
     /// Die Übersicht steht offen da, nichts liegt darüber.
     var isIdle: Bool {
-        quickEntry == nil && newItem == nil && incomingFile == nil && !showingImport && !showingConnectOffer
+        quickEntry == nil && newItem == nil && incomingFile == nil && !showingImport && !showingNews && !showingConnectOffer
             && !showingHannahReveal && overviewPath.isEmpty && selectedTab == .overview
     }
 
@@ -126,6 +128,7 @@ final class AppRouter {
         newItem = nil
         quickEntry = nil
         showingImport = false
+        showingNews = false
         showingConnectOffer = false
         showingHannahReveal = false
     }
