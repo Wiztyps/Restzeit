@@ -219,8 +219,12 @@ final class MirrorService {
                     links.removeAll { $0.containerID == home.calendarIdentifier }
                     links.append(MirrorLink(containerID: home.calendarIdentifier, kind: kind, mode: .mirror, title: home.title, isHome: true))
                 } else {
-                    homeProblem = L("„\(AppInfo.name)“ ließ sich in keinem deiner Konten anlegen. Schalte iCloud für Kalender und Erinnerungen ein.",
-                                    "“\(AppInfo.name)” could not be created in any of your accounts. Turn on iCloud for Calendar and Reminders.")
+                    // Etwa wenn jemand die Erinnerungen-App gelöscht hat. Dann übernimmt der Kalender (siehe `target`).
+                    homeProblem = kind == .reminder && access.hasEventAccess
+                        ? L("In Erinnerungen ließ sich keine Liste „\(AppInfo.name)“ anlegen. Deine Aufgaben mit Termin stehen so lange im Kalender.",
+                            "No “\(AppInfo.name)” list could be created in Reminders. Until then, your tasks with a date are kept in the calendar.")
+                        : L("„\(AppInfo.name)“ ließ sich in keinem deiner Konten anlegen. Schalte iCloud für Kalender und Erinnerungen ein.",
+                            "“\(AppInfo.name)” could not be created in any of your accounts. Turn on iCloud for Calendar and Reminders.")
                 }
             }
             let off = switchedOff

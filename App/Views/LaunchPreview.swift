@@ -61,8 +61,10 @@ struct LaunchPreview: View {
                 Group {
                     if !entries.isEmpty {
                         Section {
+                            OverviewHead(entries: entries, now: now, mode: mode)
                         } header: {
-                            OverviewHead(entries: entries, now: now, mode: .constant(mode))
+                            SegmentBar(OverviewMode.allCases.map { ($0, $0.title) }, selection: .constant(mode))
+                                .bareHeader(top: 2, bottom: 12)
                         }
                     }
                     ForEach(groups.prefix(4)) { group in

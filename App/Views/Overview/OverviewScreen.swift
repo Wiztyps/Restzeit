@@ -85,8 +85,10 @@ struct OverviewScreen: View {
                 Group {
                     if searchText.isEmpty {
                         Section {
+                            OverviewHead(entries: visible.map(\.overviewEntry), now: now, mode: mode)
                         } header: {
-                            OverviewHead(entries: visible.map(\.overviewEntry), now: now, mode: modeSelection)
+                            SegmentBar(OverviewMode.allCases.map { ($0, $0.title) }, selection: modeSelection)
+                                .bareHeader(top: 2, bottom: 12)
                         }
                     }
                     if !searchText.isEmpty {

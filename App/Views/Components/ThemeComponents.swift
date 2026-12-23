@@ -47,7 +47,7 @@ extension View {
     /// Auf Abschnitte oder eine Gruppe von Abschnitten.
     func themedRows() -> some View { modifier(ThemedRowsModifier()) }
 
-    /// Eigene Rahmen (Umschalter, Kacheln, Knöpfe) über einem Abschnitt, als dessen `header`.
+    /// Eigene Rahmen (Umschalter, Knöpfe) über einem Abschnitt, als dessen `header`.
     ///
     /// Nie als Zeile: iOS rundet die erste und die letzte Zeile eines Abschnitts ab, seit iOS 26 mit rund 26 Punkten,
     /// und schneidet ihren Inhalt darauf zu. Was eine eigene Rundung hat, sieht dann an den Ecken verzogen aus.
@@ -64,11 +64,11 @@ extension View {
             .listRowSeparator(.hidden)
     }
 
-    /// Raster der Zeilen in „Alles“ und „Listen“: gleiche Höhe, das Symbol 24 Punkte breit, Titel und Werte auf
-    /// denselben Kanten. Beide Ansichten benutzen es, damit beim Wechsel nichts springt.
+    /// Raster der Zeilen in „Alles“ und „Listen“: das Symbol 24 Punkte breit, Titel und Werte auf denselben Kanten.
+    /// Beide Ansichten benutzen es, damit beim Wechsel nichts springt.
     func gridRow() -> some View {
         padding(.vertical, 5)
-            .frame(minHeight: 50)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
             .listRowInsets(EdgeInsets(top: 4, leading: 14, bottom: 4, trailing: 14))
             .alignmentGuide(.listRowSeparatorLeading) { _ in 36 }

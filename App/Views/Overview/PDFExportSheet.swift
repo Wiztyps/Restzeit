@@ -26,7 +26,7 @@ struct PDFExportSheet: View {
                 Group {
                     Section {
                         Picker(L("Inhalt", "Content"), selection: $scope) {
-                            ForEach([ListScope.all, .scheduled, .today, .week, .overdue, .unscheduled], id: \.self) { Text($0.title).tag($0) }
+                            ForEach([ListScope.all, .scheduled, .today, .overdue, .unscheduled], id: \.self) { Text($0.title).tag($0) }
                             ForEach(categories) { Text($0.name).tag(ListScope.category($0.id)) }
                         }
                         Toggle(L("Notizen und Unterlisten", "Notes and checklists"), isOn: $includesNotes)
