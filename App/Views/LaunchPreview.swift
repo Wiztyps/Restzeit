@@ -28,7 +28,7 @@ struct LaunchPreview: View {
         items = Dictionary(visible.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         lists = Dictionary(snapshot.categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         entries = visible.map(\.overviewEntry)
-        // Beginnt die App mit „Listen“, steht schon der Kopf da. Er ist in beiden Ansichten derselbe.
+        // Beginnt die App mit „Listen“, steht schon der Kopf da.
         groups = mode == .all ? OverviewPlanner.groups(entries, now: now, calendar: AppFormat.calendar, showCompleted: false) : []
     }
 
@@ -61,11 +61,8 @@ struct LaunchPreview: View {
                 Group {
                     if !entries.isEmpty {
                         Section {
-                            SummaryBar(entries: entries, now: now)
-                                .mainRow(theme)
                         } header: {
-                            SegmentBar(OverviewMode.allCases.map { ($0, $0.title) }, selection: .constant(mode))
-                                .bareHeader(top: 2, bottom: 12)
+                            OverviewHead(entries: entries, now: now, mode: .constant(mode))
                         }
                     }
                     ForEach(groups.prefix(4)) { group in

@@ -197,6 +197,12 @@ struct AppTheme: Equatable, Hashable {
 
     var cardRadius: CGFloat { layout == .playful ? 24 : 14 }
 
+    /// Eigene Karten in einer Spalte mit den Listenkarten von iOS. Deren Rundung gibt iOS vor, seit 26 ist sie größer.
+    var listRadius: CGFloat {
+        if #available(iOS 26, *) { return 26 }
+        return cardRadius
+    }
+
     /// Schaltflächen, Felder, Symbole.
     var controlRadius: CGFloat { layout == .playful ? 20 : 11 }
 

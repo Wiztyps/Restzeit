@@ -84,13 +84,9 @@ struct OverviewScreen: View {
             List {
                 Group {
                     if searchText.isEmpty {
-                        // In beiden Ansichten dasselbe: Beim Wechsel tauscht sich nur aus, was darunter steht.
                         Section {
-                            SummaryBar(entries: visible.map(\.overviewEntry), now: now)
-                                .mainRow(theme)
                         } header: {
-                            SegmentBar(OverviewMode.allCases.map { ($0, $0.title) }, selection: modeSelection)
-                                .bareHeader(top: 2, bottom: 12)
+                            OverviewHead(entries: visible.map(\.overviewEntry), now: now, mode: modeSelection)
                         }
                     }
                     if !searchText.isEmpty {
@@ -309,56 +305,6 @@ struct ActionRow: View {
         .buttonStyle(.plain)
         .listRowInsets(EdgeInsets(top: 2, leading: 14, bottom: 2, trailing: 14))
         .alignmentGuide(.listRowSeparatorLeading) { _ in 36 }
-    }
-}
-
-/// Kennzahlen als ruhiger Block in der Themenfarbe, unter „Alles“ und „Listen“ derselbe. Antippen zeigt, was dahintersteht.
-/// Gehört in eine `mainRow`, die Karte zeichnet iOS.
-struct SummaryBar: View {
-    @Environment(\.theme) private var theme
-    @Environment(AppRouter.self) private var router
-    let entries: [OverviewEntry]
-    let now: Date
-
-    var body: some View {
-        let counts = OverviewPlanner.counts(entries, now: now, calendar: AppFormat.calendar)
-        HStack(spacing: 0) {
-            cell(.overdue, L("Überfällig", "Overdue"), counts.overdue, isAlert: counts.overdue > 0)
-            divider
-            cell(.today, L("Heute", "Today"), counts.today)
-            divider
-            cell(.week, L("In 7 Tagen", "Next 7 days"), counts.week)
-        }
-    }
-
-    private var divider: some View {
-        Rectangle().fill(theme.main2).frame(width: 1, height: 44)
-    }
-
-    private func cell(_ scope: ListScope, _ title: String, _ value: Int, isAlert: Bool = false) -> some View {
-        // Schaltfläche statt NavigationLink: Der Weg führt über den Router, wie bei Widgets und Mitteilungen.
-        Button {
-            router.overviewPath.append(.list(scope))
-        } label: {
-            VStack(alignment: .leading, spacing: 1) {
-                Text("\(value)")
-                    .font(.title2.weight(.bold))
-                    .monospacedDigit()
-                    .foregroundStyle(isAlert ? theme.signal : theme.onMain)
-                    .contentTransition(.numericText())
-                Text(title)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(theme.onMain.opacity(0.88))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 13)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(title), \(AppText.entries(value))")
     }
 }
 

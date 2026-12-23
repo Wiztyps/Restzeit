@@ -2,9 +2,9 @@ import RestzeitCore
 import SwiftData
 import SwiftUI
 
-/// Ansicht „Listen“: alle zusammen, alles ohne Termin, dann die eigenen Listen – wie in der Erinnerungen-App.
+/// Ansicht „Listen“ unter den Kacheln (`OverviewHead`): die eigenen Listen – wie in der Erinnerungen-App.
 ///
-/// Umschalter und Kennzahlen darüber sind dieselben wie unter „Alles“, die Zeilen stehen auf demselben Raster (`gridRow`).
+/// Die Zeilen stehen auf demselben Raster wie die Einträge unter „Alles“ (`gridRow`).
 struct ListsSections: View {
     @Environment(\.modelContext) private var context
     @Environment(\.theme) private var theme
@@ -18,14 +18,10 @@ struct ListsSections: View {
     @State private var editingCategory: ItemCategory?
 
     var body: some View {
-        let counts = OverviewPlanner.counts(items.map(\.overviewEntry), now: now, calendar: AppFormat.calendar)
         Section {
-            ListLink(scope: .all, symbol: "list.bullet", count: counts.active)
-            if counts.unscheduled > 0 { ListLink(scope: .unscheduled, symbol: "tray", count: counts.unscheduled) }
             let active = activeCounts
             ForEach(categories) { category in
-                ListLink(scope: .category(category.id), category: category,
-                         link: mirror.link(forCategory: category.id), count: active[category.id] ?? 0)
+                ListLink(category: category, count: active[category.id] ?? 0, link: mirror.link(forCategory: category.id))
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button {
                             hide(category)
@@ -117,26 +113,23 @@ extension ListScope {
     }
 }
 
-/// Zeile einer Liste, oder von „Alle Listen“ und „Ohne Termin“. Steht auf demselben Raster wie ein Eintrag (`EntryLink`).
+/// Zeile einer Liste, auf demselben Raster wie ein Eintrag (`EntryLink`).
 private struct ListLink: View {
     @Environment(\.theme) private var theme
     @ScaledMetric(relativeTo: .body) private var size: CGFloat = 24
-    let scope: ListScope
-    /// Nur ohne eigene Liste.
-    var symbol = ""
-    var category: ItemCategory?
-    var link: MirrorLink?
+    let category: ItemCategory
     let count: Int
+    let link: MirrorLink?
 
     var body: some View {
         // Der Pfeil am Zeilenende entfällt, damit die Anzahl dort steht, wo unter „Alles“ die Restzeit steht.
         ZStack {
-            NavigationLink(value: Route.list(scope)) { EmptyView() }
+            NavigationLink(value: Route.list(.category(category.id))) { EmptyView() }
                 .opacity(0)
             HStack(spacing: 12) {
-                icon
+                ItemIcon(symbol: category.symbolName, colorHex: category.colorHex, size: size)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(category?.name ?? scope.title)
+                    Text(category.name)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(theme.ink)
                         .lineLimit(2)
@@ -162,22 +155,9 @@ private struct ListLink: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
-
-    @ViewBuilder
-    private var icon: some View {
-        if let category {
-            ItemIcon(symbol: category.symbolName, colorHex: category.colorHex, size: size)
-        } else {
-            Image(systemName: symbol)
-                .font(.body.weight(.medium))
-                .foregroundStyle(theme.accent)
-                .frame(width: size)
-                .accessibilityHidden(true)
-        }
-    }
 }
 
-/// Inhalt einer Liste oder das, was hinter einer Kennzahl steht.
+/// Inhalt einer Liste oder das, was hinter einer Kennzahl oder Kachel steht.
 struct ListScreen: View {
     let scope: ListScope
 

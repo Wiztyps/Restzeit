@@ -44,7 +44,8 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 **Überblick und Auswertung**
 - Übersicht in zwei Ansichten: *Alles* (Aufgaben und Ereignisse nach Dringlichkeit: Überfällig, Heute, Ohne Termin, Morgen
   und so weiter) und *Listen* (die eigenen Listen wie in der App Erinnerungen, auf Wunsch alle zusammen auf einer Seite).
-  Oben stehen in beiden dieselben drei Zahlen: überfällig, heute, in 7 Tagen. Ein Tipp darauf zeigt die Einträge dahinter.
+  Oben steht unter *Alles*, was überfällig, heute und in 7 Tagen dran ist, unter *Listen* stehen die Kacheln Heute, Ohne
+  Termin und Alle Listen. Ein Tipp zeigt die Einträge dahinter. Beides ist gleich hoch, beim Wechsel springt nichts.
   Womit die App beginnt, steht unter *Einstellungen → Darstellung → Startansicht*.
 - **Listen** auf einer Seite (Filter-Symbol oben oder *Einstellungen → Listen*): Der Schalter blendet eine Liste oder einen
   Kalender aus, ein Tipp auf den Namen bearbeitet sie, Ziehen ändert die Reihenfolge. Ausgeblendetes fehlt in Übersicht,

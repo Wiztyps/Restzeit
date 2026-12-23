@@ -73,6 +73,7 @@
 		A0E04AD8CFA1868EB35A76FE /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 972AC1AD729FF4947F92DF1A /* AppGroup.swift */; };
 		A4D83582481AD09BAC454CCC /* ThemePalettes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF561B467D6B3448D5BF6329 /* ThemePalettes.swift */; };
 		A4F0B210C3CCCCE5C5311872 /* SummaryWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7C66C1DBEF3863E88BD4C65 /* SummaryWidget.swift */; };
+		AB3D3E7C680BB53FD2194D1F /* OverviewHead.swift in Sources */ = {isa = PBXBuildFile; fileRef = B112367971B507C1318BCB6B /* OverviewHead.swift */; };
 		AC564E3ABEFE0CAAD49D2C8A /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 6A19D5C7A75147D4106E0AC5 /* Localizable.xcstrings */; };
 		AC9F040A2FA0FBFF262F6448 /* AppFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7464457195FA0F3D8E47C4C /* AppFormat.swift */; };
 		AF58A5C642813C784AAC726C /* ConnectOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DB856B2C0A44D7A00606C73 /* ConnectOffer.swift */; };
@@ -205,6 +206,7 @@
 		AA2488A62B0CC086E4E6CD51 /* ItemDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemDetailView.swift; sourceTree = "<group>"; };
 		ACE82D635D6D00A07F31B3FA /* ReminderSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSetup.swift; sourceTree = "<group>"; };
 		AF8710790D16369CA858A9F5 /* WidgetHelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetHelpView.swift; sourceTree = "<group>"; };
+		B112367971B507C1318BCB6B /* OverviewHead.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewHead.swift; sourceTree = "<group>"; };
 		B325F21CE3BD6504038D879D /* RewardsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RewardsScreen.swift; sourceTree = "<group>"; };
 		B503AAB2F9102E3DC3734F47 /* SharePage.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = SharePage.js; sourceTree = "<group>"; };
 		B5DA578E9B549BC518A3FB9F /* ItemEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEditorView.swift; sourceTree = "<group>"; };
@@ -318,6 +320,7 @@
 			children = (
 				D335AF7FE44FC4DE49235E93 /* FilterViews.swift */,
 				C2C5BCDBE9104C42C5566A57 /* ListsView.swift */,
+				B112367971B507C1318BCB6B /* OverviewHead.swift */,
 				C9E05EE26C4C4F442008A59D /* OverviewScreen.swift */,
 				54E0D63F2759C05BFEDB32CE /* PDFExportSheet.swift */,
 				BC24733579F4AE46918B79E9 /* QuickEntrySheet.swift */,
@@ -810,6 +813,7 @@
 				8780DFE4EB9F26FE4D79538B /* Models.swift in Sources */,
 				F18C4ED76FBE6BEC359540D2 /* NotificationService.swift in Sources */,
 				CABC7F142ABB0BD6549DFE2A /* OnboardingView.swift in Sources */,
+				AB3D3E7C680BB53FD2194D1F /* OverviewHead.swift in Sources */,
 				52E6C8E8711EECB695ED5C18 /* OverviewScreen.swift in Sources */,
 				1CA969F5649D3542F6FB3F6C /* PDFExporter.swift in Sources */,
 				3A13009224F08D5826ACF1AC /* PDFExportSheet.swift in Sources */,

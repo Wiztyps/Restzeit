@@ -47,7 +47,7 @@ extension View {
     /// Auf Abschnitte oder eine Gruppe von Abschnitten.
     func themedRows() -> some View { modifier(ThemedRowsModifier()) }
 
-    /// Eigene Rahmen (Umschalter, Knöpfe) über einem Abschnitt, als dessen `header`.
+    /// Eigene Rahmen (Umschalter, Kacheln, Knöpfe) über einem Abschnitt, als dessen `header`.
     ///
     /// Nie als Zeile: iOS rundet die erste und die letzte Zeile eines Abschnitts ab, seit iOS 26 mit rund 26 Punkten,
     /// und schneidet ihren Inhalt darauf zu. Was eine eigene Rundung hat, sieht dann an den Ecken verzogen aus.
@@ -58,7 +58,7 @@ extension View {
     }
 
     /// Karte in der Themenfarbe als gewöhnliche Zeile. Ihre Ecken zeichnet iOS, so passen sie zu den Karten darunter.
-    func mainRow(_ theme: AppTheme, insets: EdgeInsets = EdgeInsets()) -> some View {
+    func mainRow(_ theme: AppTheme, insets: EdgeInsets) -> some View {
         listRowInsets(insets)
             .listRowBackground(theme.main)
             .listRowSeparator(.hidden)
