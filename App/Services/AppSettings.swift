@@ -43,8 +43,8 @@ enum SettingsKey {
     /// Vom iOS-Fokus vorgegebener Bereich und der Stand davor (`FocusSpace`).
     static let focusWorkspace = "focusWorkspace"
     static let workspaceBeforeFocus = "workspaceBeforeFocus"
-    /// Countdown auf dem Sperrbildschirm, und welche schon zu sehen waren.
-    static let liveCountdown = "liveCountdown"
+    /// Countdown auf dem Sperrbildschirm: für welche Termine (`CountdownScope`), und welche schon zu sehen waren.
+    static let countdownScope = "countdownScope"
     static let shownCountdowns = "shownCountdowns"
     /// Ansicht, mit der die Übersicht startet.
     static let startMode = "startMode"
@@ -92,7 +92,7 @@ enum AppSettings {
             SettingsKey.eventsInOverview: true,
             SettingsKey.mirrorReminders: false,
             SettingsKey.mirrorDays: 180,
-            SettingsKey.liveCountdown: true
+            SettingsKey.countdownScope: CountdownScope.notified.rawValue
         ])
     }
 
@@ -137,6 +137,10 @@ enum AppSettings {
         HolidayRegion(rawValue: raw) ?? .suggested(forRegion: Locale.current.region?.identifier)
     }
 
+    static var countdownScope: CountdownScope {
+        CountdownScope(rawValue: defaults.string(forKey: SettingsKey.countdownScope) ?? "") ?? .notified
+    }
+
     static var hannahActive: Bool { defaults.bool(forKey: SharedKey.hannahActive) }
 
     static var hiddenLists: HiddenLists { HiddenLists(raw: defaults.string(forKey: SettingsKey.hiddenLists) ?? "") }
@@ -150,6 +154,25 @@ enum AppSettings {
 }
 
 /// Hell oder dunkel.
+/// Für welche Termine der Countdown auf dem Sperrbildschirm läuft.
+enum CountdownScope: String, CaseIterable, Identifiable {
+    case off
+    /// Nur, wo auch eine Mitteilung gesetzt ist.
+    case notified
+    /// Auch Termine aus verbundenen Kalendern und Listen.
+    case all
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .off: return L("Aus", "Off")
+        case .notified: return L("Mit Mitteilung", "With a notification")
+        case .all: return L("Alle Termine", "All dates")
+        }
+    }
+}
+
 enum AppearanceChoice: String, CaseIterable, Identifiable {
     case system, light, dark
 

@@ -244,10 +244,11 @@ Umgekehrt trägt *Mehr (…) → In Kalender eintragen* auf der Detailseite eine
 - **Tasten im Kontrollzentrum:** Kontrollzentrum öffnen → oben links **„+“** → *Steuerelement hinzufügen* → „Taskpilot“. Auf
   dem Sperrbildschirm ersetzen sie unten die Taschenlampe oder die Kamera (*Anpassen → Sperrbildschirm*).
 
-**Countdown auf dem Sperrbildschirm.** Für den nächsten Termin mit Uhrzeit, an den Taskpilot erinnert, immer nur einer.
-Ab iOS 26 beginnt er von selbst zwei Stunden vorher. Davor startet er, wenn die App in den letzten vier Stunden vor dem
-Termin geöffnet wird. Beim ersten Mal fragt iOS, ob Taskpilot das darf. Wer ihn wegwischt, sieht ihn für diesen Termin nicht
-noch einmal. Abschalten unter *Einstellungen → Mitteilungen → Sperrbildschirm-Countdown*.
+**Countdown auf dem Sperrbildschirm.** Für den nächsten Termin mit Uhrzeit, immer nur einer. Ab iOS 26 beginnt er von selbst
+zwei Stunden vorher. Davor startet er, wenn die App in den letzten vier Stunden vor dem Termin geöffnet wird. Beim ersten
+Mal fragt iOS, ob Taskpilot das darf. Wer ihn wegwischt, sieht ihn für diesen Termin nicht noch einmal. Unter
+*Einstellungen → Mitteilungen → Countdown* gilt er für Termine mit Mitteilung (Vorgabe), für alle Termine, auch die aus
+verbundenen Kalendern, oder gar nicht.
 
 ---
 

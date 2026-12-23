@@ -3,7 +3,7 @@ import Foundation
 import RestzeitCore
 import UIKit
 
-/// Countdown auf dem Sperrbildschirm für den nächsten Termin mit Uhrzeit, an den die App erinnert.
+/// Countdown auf dem Sperrbildschirm für den nächsten Termin mit Uhrzeit.
 ///
 /// Ab iOS 26 plant iOS den Beginn selbst, davor startet er, wenn die App kurz vor dem Termin geöffnet wird. Beides geht
 /// nur, solange die App im Vordergrund ist. Wann welcher Termin dran ist, entscheidet `LiveCountdownPlanner`.
@@ -32,8 +32,9 @@ enum LiveCountdown {
     /// Erklärung in den Einstellungen.
     static var summary: String {
         canSchedule
-            ? L("In den letzten 2 Stunden vor einem Termin", "During the last 2 hours before an event")
-            : L("Beginnt, wenn du die App in den letzten 4 Stunden vor einem Termin öffnest", "Starts when you open the app within 4 hours before an event")
+            ? L("Läuft in den letzten 2 Stunden vor einem Termin mit Uhrzeit.", "Runs during the last 2 hours before a date with a time.")
+            : L("Beginnt, wenn du die App in den letzten 4 Stunden vor einem Termin mit Uhrzeit öffnest.",
+                "Starts when you open the app within 4 hours before a date with a time.")
     }
 
     /// Wann die App im Hintergrund laufen sollte, damit ein Countdown zum Termin verschwindet: kurz nach dem Beginn eines
@@ -46,14 +47,16 @@ enum LiveCountdown {
         .filter { $0 > .now }.min()
     }
 
-    /// Termine mit Uhrzeit in den nächsten zwei Wochen, für die auch Mitteilungen geplant sind.
+    /// Termine mit Uhrzeit in den nächsten zwei Wochen, je nach Einstellung nur solche mit Mitteilung.
     static func candidates(_ items: [CountdownItem]) -> [Candidate] {
-        guard AppSettings.defaults.bool(forKey: SettingsKey.liveCountdown) else { return [] }
+        let scope = AppSettings.countdownScope
+        guard scope != .off else { return [] }
         let now = Date.now
         let end = now.addingTimeInterval(14 * 86_400)
         let hidden = AppSettings.hiddenLists
         return items.compactMap { item in
-            guard item.hasDueDate, !item.isAllDay, !item.isCompleted, !item.reminderOffsets.isEmpty, !hidden.hides(item) else { return nil }
+            guard item.hasDueDate, !item.isAllDay, !item.isCompleted, scope == .all || !item.reminderOffsets.isEmpty,
+                  !hidden.hides(item) else { return nil }
             let due = item.effectiveDueDate(now: now)
             guard due > now, due < end else { return nil }
             return Candidate(itemID: item.id, due: due, state: CountdownAttributes.ContentState(

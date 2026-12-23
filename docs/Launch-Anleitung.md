@@ -368,7 +368,7 @@ TestFlight installiert genau die Version, die Apple prüft, und nutzt die echte 
 | Die App-Store-Version synchronisiert nicht | Phase 6 fehlt oder wurde nach einer Modelländerung (z. B. 1.1) nicht wiederholt |
 | Taskpilot fehlt beim Teilen | App einmal öffnen. In der App-Reihe ganz rechts auf „Mehr“ tippen und Taskpilot einschalten |
 | Aufgaben fehlen im Apple Kalender | In der Kalender-App unter *Kalender* den Eintrag *Geplante Erinnerungen* einschalten (ab iOS 18) |
-| Der Countdown fehlt auf dem Sperrbildschirm | *iPhone-Einstellungen → Apps → Taskpilot → Live-Aktivitäten* einschalten. Der Termin braucht eine Uhrzeit und eine Mitteilung |
+| Der Countdown fehlt auf dem Sperrbildschirm | *iPhone-Einstellungen → Apps → Taskpilot → Live-Aktivitäten* einschalten. Der Termin braucht eine Uhrzeit und eine Mitteilung, außer unter *Einstellungen → Mitteilungen → Countdown* steht „Alle Termine“ |
 | „Pull“ meldet lokale Änderungen | **Integrate → Discard All Changes…**, dann noch einmal **Pull** |
 | Neue Version lässt sich in App Store Connect nicht anlegen | Die vorige Version muss erst „Bereit für den Vertrieb“ sein |
 | Die Bundle-ID fehlt beim Anlegen in App Store Connect | Zuerst einmal aus Xcode auf das iPhone bauen (Phase 5) |

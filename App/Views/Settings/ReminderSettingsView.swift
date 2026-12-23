@@ -19,7 +19,7 @@ struct ReminderSettingsView: View {
     @AppStorage(SettingsKey.summaryMinute, store: AppGroup.defaults) private var summaryMinute = 0
     @AppStorage(SettingsKey.badgeEnabled, store: AppGroup.defaults) private var badgeEnabled = true
     @AppStorage(SettingsKey.mirrorReminders, store: AppGroup.defaults) private var alsoNotify = false
-    @AppStorage(SettingsKey.liveCountdown, store: AppGroup.defaults) private var liveCountdown = true
+    @AppStorage(SettingsKey.countdownScope, store: AppGroup.defaults) private var countdownScope = CountdownScope.notified.rawValue
     @AppStorage(SettingsKey.defaultOffsetsAllDay, store: AppGroup.defaults) private var allDayOffsetsRaw = "0,1440"
     @AppStorage(SettingsKey.defaultOffsetsTimed, store: AppGroup.defaults) private var timedOffsetsRaw = "0,60"
 
@@ -66,15 +66,17 @@ struct ReminderSettingsView: View {
                     }
                 }
                 Section {
-                    Toggle(isOn: $liveCountdown.animation()) {
-                        SettingsText(L("Sperrbildschirm-Countdown", "Lock Screen countdown"), detail: LiveCountdown.summary)
+                    Picker("Countdown", selection: $countdownScope.animation()) {
+                        ForEach(CountdownScope.allCases) { Text($0.title).tag($0.rawValue) }
                     }
-                    if liveCountdown && !allowsActivities {
+                    if countdownScope != CountdownScope.off.rawValue && !allowsActivities {
                         Button(L("Live-Aktivitäten in iOS erlauben", "Allow Live Activities in iOS"), action: openSystemSettings)
                     }
+                } header: {
+                    SectionTitle(title: L("Sperrbildschirm", "Lock Screen"))
                 } footer: {
-                    Text(L("Für Termine mit Uhrzeit, an die dich \(AppInfo.name) erinnert. Es läuft immer nur einer.",
-                           "For dates with a time that \(AppInfo.name) notifies you about. Only one runs at a time."))
+                    Text([LiveCountdown.summary, L("Es läuft immer nur einer. „Alle Termine“ nimmt auch die aus verbundenen Kalendern.",
+                                                   "Only one runs at a time. “All dates” includes those from connected calendars.")].joined(separator: " "))
                 }
                 Section {
                     Toggle(L("Überfälliges täglich melden", "Daily nudge when overdue"), isOn: $overdueNudges)
@@ -124,7 +126,7 @@ struct ReminderSettingsView: View {
     }
 
     private var settingsSignature: String {
-        "\(reminderHour):\(reminderMinute)|\(overdueNudges)|\(dailySummary)|\(summaryHour):\(summaryMinute)|\(badgeEnabled)|\(liveCountdown)"
+        "\(reminderHour):\(reminderMinute)|\(overdueNudges)|\(dailySummary)|\(summaryHour):\(summaryMinute)|\(badgeEnabled)|\(countdownScope)"
     }
 
     private func refreshStatus() async {
