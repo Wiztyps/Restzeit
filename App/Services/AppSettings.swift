@@ -153,7 +153,6 @@ enum AppSettings {
     }
 }
 
-/// Hell oder dunkel.
 /// Für welche Termine der Countdown auf dem Sperrbildschirm läuft.
 enum CountdownScope: String, CaseIterable, Identifiable {
     case off
@@ -173,6 +172,7 @@ enum CountdownScope: String, CaseIterable, Identifiable {
     }
 }
 
+/// Hell oder dunkel.
 enum AppearanceChoice: String, CaseIterable, Identifiable {
     case system, light, dark
 

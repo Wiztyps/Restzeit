@@ -19,13 +19,13 @@ Im Markenregister (DPMAregister: Deutschland, EU und internationale Marken) steh
 eine abgelaufene EU-Marke, in den USA läuft eine Anmeldung für Zeiterfassung. Das ersetzt keine Prüfung durch einen Anwalt.
 
 ```
-Taskpilot – Aufgaben & Termine
+Taskpilot - Aufgaben & Termine
 ```
 
 Englisch:
 
 ```
-Taskpilot: Tasks & Deadlines
+Taskpilot - Tasks & Deadlines
 ```
 
 ## Untertitel (max. 30 Zeichen)
@@ -45,13 +45,13 @@ Countdown, Calendar, Widgets
 Kann jederzeit ohne neue Prüfung geändert werden.
 
 ```
-Wie viel Zeit bleibt noch? Taskpilot zeigt es dir – für Aufgaben, Fristen und Termine. Automatisch verbunden mit Kalender und Erinnerungen, mit neuen Widgets.
+Wie viel Zeit bleibt noch? Taskpilot zeigt es dir - für Aufgaben, Fristen und Termine. Automatisch verbunden mit Kalender und Erinnerungen, mit neuen Widgets.
 ```
 
 Englisch:
 
 ```
-How much time is left? Taskpilot shows you – for tasks, deadlines and events. Automatically connected to Calendar and Reminders, with new widgets.
+How much time is left? Taskpilot shows you - for tasks, deadlines and events. Automatically connected to Calendar and Reminders, with new widgets.
 ```
 
 ## Beschreibung (max. 4000 Zeichen)
@@ -148,7 +148,7 @@ YOUR DATA BELONGS TO YOU
 • Export as a file or table
 ```
 
-## Schlüsselwörter (max. 100 Zeichen)
+## Schlüsselwörter (max. 100 Bytes, Umlaute zählen doppelt)
 
 Mit Komma trennen, ohne Leerzeichen. Wörter aus Name und Untertitel nicht wiederholen, die zählen schon.
 
@@ -208,8 +208,8 @@ Restzeit is now called Taskpilot. Your entries stay just as they are.
 
 ## Hinweise für die App-Prüfung („Hinweise“ unter „Informationen zur App-Prüfung“)
 
-Englisch ist für das Prüfteam am sichersten. „Anmeldung erforderlich“ **nicht** anhaken. Die Zeile in eckigen Klammern
-ausfüllen. Apple verlangt, dass neue und nicht sofort sichtbare Funktionen hier beschrieben sind (Richtlinie 2.3.1),
+Englisch ist für das Prüfteam am sichersten. „Anmeldung erforderlich“ **nicht** anhaken. Höchstens 4000 Bytes, ein Umlaut
+oder Anführungszeichen „“ zählt mehrfach. Apple verlangt, dass neue und nicht sofort sichtbare Funktionen hier beschrieben sind (Richtlinie 2.3.1),
 deshalb steht auch der Spielmodus drin.
 
 ```
@@ -220,7 +220,7 @@ PURPOSE
 Taskpilot is a personal planner. It shows how much time remains until tasks, deadlines and events, keeps unfinished tasks overdue until they are done, and restarts repeating tasks from the day of completion. It is for anyone who wants to keep track of private or professional deadlines.
 
 ACCESS
-No account or login. All features are free, there are no purchases, no ads and no third-party services or SDKs. The app has no server: data stays on the device and, if the user is signed in, in the user's private iCloud (CloudKit). The app works the same in all regions. The language follows the device (English or German) and can be changed in Settings > Language.
+No account or login. All features are free, there are no purchases, no ads and no third-party services or SDKs. The app has no server: data stays on the device and, if the user is signed in, in the user's private iCloud (CloudKit). If the user enters a calendar subscription address, the app downloads that .ics file directly. The app works the same in all regions. The language follows the device (English or German) and can be changed in Settings > Language.
 On first launch, four pages introduce the app ("Skip" at the top right). Then tap "Start with examples" to load sample entries.
 
 NEW IN 1.1
@@ -239,7 +239,7 @@ PLAYFUL MODE ("Hannahconda Beta")
 Settings > Help and info > tap the app icon at the top four times until the ball has left the stairs. A hint on that page explains this, and a sheet with the name of the mode confirms it. The mode turns the overview into a snake fed with completed tasks; points can be redeemed for rewards the user defines for themselves (for example "pizza night"). Points have no monetary value, nothing is sold. The mode can be turned off at the top of Settings. The word "Beta" is part of the playful name, the feature is complete.
 
 TESTED ON
-[iPhone-Modell], iOS [Version]
+iPhone 13 mini
 ```
 
 ## Kategorie
@@ -259,7 +259,7 @@ Die Seiten liegen im Zweig `gh-pages` dieses Repositorys und kommen über GitHub
 unter *Einstellungen → Hilfe und Info*. Deutsch und Englisch stehen auf derselben Seite.
 
 - **Support-URL:** `https://wiztyps.github.io/Restzeit/support.html`
-- **URL der Datenschutzrichtlinie:** `https://wiztyps.github.io/Restzeit/datenschutz.html`
+- **URL der Datenschutzrichtlinie:** `https://wiztyps.github.io/Restzeit/datenschutz.html`, für Englisch mit `#en` am Ende
 - **Marketing-URL:** leer lassen
 
 ## App-Datenschutz
@@ -274,16 +274,18 @@ entstehen auf dem Gerät. Beim Entwickler kommt nichts an.
 2026 Vorname Nachname
 ```
 
-## Screenshot-Reihenfolge (Vorschlag)
+## Bilder
 
-Das Aussehen ist in 1.1 neu, deshalb neue Bilder aufnehmen. Mit Beispieldaten im Simulator (Anleitung, Phase 9), für den
-englischen Eintrag noch einmal mit *Einstellungen → Sprache → English*.
+**`Store-Bilder aufnehmen.command`** im Projektordner doppelklicken. Nach etwa 10 Minuten liegt auf dem Schreibtisch ein Ordner
+mit je acht Bildern auf Deutsch und Englisch, schon in der richtigen Größe und Reihenfolge:
 
-1. Übersicht, Ansicht „Alles“, hell
-2. Home-Bildschirm mit den Widgets „Ablaufende Zeit“ und „Anstehend“ oder Sperrbildschirm mit Countdown
-3. Schreibfeld mit erkanntem Datum
-4. Übersicht, Ansicht „Listen“
+1. Übersicht, Ansicht „Alles“
+2. Schreibfeld mit erkanntem Datum und Ort
+3. Übersicht, Ansicht „Listen“
+4. Kalender
 5. Statistik
-6. Kalender mit verbundenen Terminen
-7. Übersicht dunkel oder in einem anderen Farbthema
+6. Eintrag mit Verlauf
+7. Übersicht dunkel
 8. Übersicht im Bereich „Arbeit“
+
+Wer mag, ergänzt von Hand ein Bild vom Home-Bildschirm mit den Widgets „Ablaufende Zeit“ und „Anstehend“ (Anleitung, Phase 9).

@@ -321,14 +321,14 @@ public enum Countdown {
         if state == .completed {
             return CountdownBadgeText(value: "✓", unit: schedule.kind == .task ? L("Erledigt", "Done") : L("Archiv", "Archive"))
         }
-        if state == .unscheduled { return CountdownBadgeText(value: "–", unit: "") }
+        if state == .unscheduled { return CountdownBadgeText(value: "-", unit: "") }
 
         let due = schedule.effectiveDueDate(now: now, calendar: calendar)
         let days = calendar.dayDistance(from: now, to: due)
         let today = L("Heute", "Today")
         switch state {
         case .completed, .unscheduled:
-            return CountdownBadgeText(value: "–", unit: "")
+            return CountdownBadgeText(value: "-", unit: "")
         case .today:
             return CountdownBadgeText(value: today, unit: "")
         case .upcoming:

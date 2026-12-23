@@ -1,6 +1,6 @@
 # Taskpilot
 
-Taskpilot ist eine iPhone-App, die zeigt, wie viel Zeit bis zu einem Termin bleibt – für Aufgaben, Fristen und
+Taskpilot ist eine iPhone-App, die zeigt, wie viel Zeit bis zu einem Termin bleibt - für Aufgaben, Fristen und
 Ereignisse, einmalig, wiederkehrend oder ganz ohne Termin. Was nicht rechtzeitig erledigt wird, bleibt offen, bis du
 es abhakst. Einmal verbunden, hält die App Kalender und Erinnerungen von selbst auf demselben Stand.
 
@@ -234,7 +234,7 @@ Umgekehrt trägt *Mehr (…) → In Kalender eintragen* auf der Detailseite eine
 | **Ablaufende Zeit**: ein Strich je Tag auf einer Skala, groß als Kalenderblatt, dazu die laufende Uhr. Am letzten Tag zählen die Striche Stunden. | klein, mittel, groß | rund, rechteckig, Zeile über der Uhr | Eintrag. Ohne Auswahl der angeheftete bzw. nächste. |
 | **Countdown**: ein Eintrag mit den Tagen bis dahin | klein, mittel | rund (mit Fortschrittsring), rechteckig, Zeile | Eintrag. Ohne Auswahl der angeheftete bzw. nächste. |
 | **Anstehend**: Liste mit Datum, Uhrzeit, Titel und verbleibender Zeit | klein, mittel, groß | rechteckig | Liste, nur Aufgaben oder nur Ereignisse |
-| **Überblick**: überfällig, heute, sieben Tage | klein | rund, rechteckig, Zeile | – |
+| **Überblick**: überfällig, heute, sieben Tage | klein | rund, rechteckig, Zeile | - |
 
 - **Home-Bildschirm:** Lange auf eine freie Stelle drücken → *Bearbeiten → Widget hinzufügen* → „Taskpilot“.
 - **Sperrbildschirm:** Sperrbildschirm gedrückt halten → *Anpassen → Sperrbildschirm* → auf den Widget-Bereich tippen.

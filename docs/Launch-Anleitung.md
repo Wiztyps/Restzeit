@@ -1,4 +1,4 @@
-# Taskpilot veröffentlichen – Schritt für Schritt
+# Taskpilot veröffentlichen - Schritt für Schritt
 
 Diese Anleitung führt vom Code bis zur fertigen App im App Store, auch ohne Vorerfahrung.
 Fertige Texte zum Kopieren stehen in [`AppStore-Texte.md`](AppStore-Texte.md).
@@ -19,7 +19,7 @@ liegen meist an derselben Stelle.
 |---|---|
 | **Kosten** | Apple Developer Program: 99 US-Dollar pro Jahr (der Betrag in Euro wird bei der Anmeldung angezeigt). Die App selbst bietest du kostenlos an. |
 | **Du brauchst** | einen Mac, auf dem eine aktuelle Xcode-Version läuft · dein iPhone mit iOS 18 oder neuer und ein Kabel · einen Apple Account mit Zwei-Faktor-Authentifizierung · eine Kreditkarte |
-| **Zeit** | Anmeldung bei Apple: oft 1–2 Tage, manchmal Wochen. Einrichten und Testen: 1–2 Abende. Prüfung durch Apple: meist unter 24 Stunden, rund um Weihnachten (22.–27. Dezember) länger. |
+| **Zeit** | Anmeldung bei Apple: oft 1-2 Tage, manchmal Wochen. Einrichten und Testen: 1-2 Abende. Prüfung durch Apple: meist unter 24 Stunden, rund um Weihnachten (22.-27. Dezember) länger. |
 
 **Ablauf:** 1 Code sichern → 2 Developer Program → 3 Mac einrichten → 4 Projekt einstellen → 5 auf dem iPhone testen →
 6 iCloud freischalten → 7 Webseiten → 8 App in App Store Connect anlegen → 9 App-Seite ausfüllen → 10 hochladen →
@@ -64,18 +64,17 @@ Bei 1.0 ist das erledigt.
    Einträge: `CD_CountdownItem`, `CD_ItemCategory`, `CD_CompletionRecord`, `CD_RewardItem`, `CD_PointEntry`,
    `CD_DeletedEntry`.
 6. **Archivieren und hochladen** (Phase 10), dann am besten kurz über **TestFlight** testen (Phase 11).
-7. **Webseiten:** Claude Bescheid sagen. Die neuen Fassungen von Datenschutzerklärung und Support-Seite sind vorbereitet und
-   müssen online sein, bevor 1.1 eingereicht wird.
-8. **App Store Connect** → deine App → links neben „iOS-App“ auf **„+“** → `1.1` → **Erstellen**. Die Angaben von 1.0 sind
-   übernommen. Aus [`AppStore-Texte.md`](AppStore-Texte.md) neu einfügen: Werbetext, Beschreibung, Keywords,
-   **Neuerungen in dieser Version** und die **Hinweise** für die App-Prüfung. Neue Screenshots hochladen.
-   **Name und Untertitel** änderst du links unter *Allgemein → App-Informationen*. Meldet App Store Connect, dass der Name
-   vergeben ist, einen anderen Zusatz wählen. Der neue Name erscheint im Store zusammen mit Version 1.1.
-   Wer möchte, fügt oben rechts bei der Sprache **Englisch (USA)** hinzu und trägt die englischen Texte ein.
-9. **App-Datenschutz** bleibt bei „Daten werden nicht erfasst“.
-10. **Build** auswählen → **Zur Prüfung hinzufügen** → **An App-Prüfung übermitteln** (Phase 12).
+7. **Webseiten:** erledigt. Datenschutzerklärung und Support-Seite für 1.1 sind seit dem 23. Dezember 2026 online.
+8. **App Store Connect:** Version 1.1 ist angelegt, mit Name, Untertitel und allen Texten auf Deutsch und Englisch. Zum Vergleich
+   stehen sie in [`AppStore-Texte.md`](AppStore-Texte.md). Der neue Name erscheint im Store zusammen mit Version 1.1.
+9. **Bilder:** im Projektordner **`Store-Bilder aufnehmen.command`** doppelklicken und etwa 10 Minuten warten. Fragt der Mac nach
+   Zugriff auf den Schreibtisch: erlauben. Dann in App Store Connect bei Version 1.1 auf **Kopfzeile und Suchergebnisse** →
+   **App-Vorschauen und Bildschirmfotos** → **Alle entfernen** → die acht Bilder aus dem Ordner „Deutsch“ hineinziehen →
+   **Sichern**. Danach oben rechts die Sprache auf **Englisch (USA)** stellen und dasselbe mit dem Ordner „Englisch“.
+10. **App-Datenschutz** bleibt bei „Daten werden nicht erfasst“.
+11. **Build** auswählen → **Zur Prüfung hinzufügen** → **An App-Prüfung übermitteln** (Phase 12).
 
-**Fragt Apple nach („Guideline 2.1 – Information Needed“):** Das ist keine Ablehnung. Über **App-Prüfung** im Seitenmenü auf
+**Fragt Apple nach („Guideline 2.1 - Information Needed“):** Das ist keine Ablehnung. Über **App-Prüfung** im Seitenmenü auf
 die Nachricht antworten, ohne die Übermittlung abzubrechen. Verlangt Apple ein Video, die Funktionen auf dem iPhone mit der
 Bildschirmaufnahme zeigen und an die Antwort anhängen. Den Text schreibt Claude.
 
@@ -102,7 +101,7 @@ Damit Claude die App später ändern kann, muss der Code an einem festen Ort lie
 3. **Einzelperson** („Individual“) wählen. Dein vollständiger Name erscheint dann im App Store als Anbieter.
    Als Firma bräuchtest du eine D-U-N-S-Nummer.
 4. Ggf. Ausweis fotografieren, Angaben machen, 99 US-Dollar bezahlen.
-5. Auf die Bestätigung per E-Mail warten. Das dauert oft 1–2 Tage, bei manchen Wochen.
+5. Auf die Bestätigung per E-Mail warten. Das dauert oft 1-2 Tage, bei manchen Wochen.
    Phase 3 kannst du schon vorher erledigen.
 
 ## 3. Mac und Xcode einrichten
@@ -275,14 +274,15 @@ Alle Texte zum Kopieren stehen in [`AppStore-Texte.md`](AppStore-Texte.md).
 - Oben rechts **Save**.
 
 **Screenshots aufnehmen**
-1. In Xcode als Ziel einen **Simulator** wählen: das größte „Pro Max“-iPhone in der Liste.
+
+Am einfachsten mit **`Store-Bilder aufnehmen.command`** im Projektordner (Doppelklick). Von Hand geht es so:
+1. In Xcode als Ziel einen **Simulator** wählen, z. B. **iPhone 17 Pro**.
 2. **⌘R** → in der App **Überspringen**, dann **Mit Beispielen starten**.
-3. Im Simulator-Fenster **File → Save Screen** (⌘S). Die Bilder landen auf dem Schreibtisch.
-4. Die gewünschten Ansichten nacheinander aufnehmen (Vorschlag in `AppStore-Texte.md`), auch den Home-Bildschirm
-   mit Widgets.
-5. In App Store Connect in den Screenshot-Bereich ziehen (1 bis 10 Bilder je Größe). Apple verlangt derzeit Bilder für das
-   mittlere iPhone mit Dynamic Island (1206 × 2622 oder 1179 × 2556, z. B. iPhone 17 Pro) und für das große (1320 × 2868,
-   1290 × 2796 oder 1260 × 2736, z. B. iPhone 17 Pro Max). Fehlt eine Größe, zeigt App Store Connect das direkt an.
+3. Mit Xcode 27 erscheint der Simulator im **Device Hub**: unter dem iPhone auf den Knopf für **Screenshot** klicken. In älteren
+   Xcode-Versionen im Simulator-Fenster **File → Save Screen** (⌘S). Die Bilder landen auf dem Schreibtisch.
+4. Die gewünschten Ansichten nacheinander aufnehmen (Liste in `AppStore-Texte.md`), auch den Home-Bildschirm mit Widgets.
+5. In App Store Connect in den Screenshot-Bereich ziehen (1 bis 10 Bilder). Nötig ist derzeit nur das mittlere iPhone mit
+   Dynamic Island (1206 × 2622 oder 1179 × 2556, z. B. iPhone 17 Pro). Für andere iPhones rechnet Apple die Bilder um.
 
 ## 10. Hochladen
 
@@ -290,7 +290,7 @@ Alle Texte zum Kopieren stehen in [`AppStore-Texte.md`](AppStore-Texte.md).
 2. **Product → Archive**. Das dauert einige Minuten. Danach öffnet sich der **Organizer** mit dem neuen Archiv.
 3. Archiv markieren → **Distribute App** → **App Store Connect** → **Distribute**. Xcode erstellt beim ersten Mal selbst
    das Verteilungszertifikat und lädt hoch. Fragt der Mac nach dem Schlüsselbund: **Immer erlauben**.
-4. Nach dem Upload kommt innerhalb von etwa 5–30 Minuten eine E-Mail, dass der Build verarbeitet ist.
+4. Nach dem Upload kommt innerhalb von etwa 5-30 Minuten eine E-Mail, dass der Build verarbeitet ist.
    Erst dann erscheint er in App Store Connect.
 
 Gut zu wissen:
@@ -346,7 +346,7 @@ TestFlight installiert genau die Version, die Apple prüft, und nutzt die echte 
 
 ## Kein eigener Mac?
 
-- **Mac leihen:** Für die erste Veröffentlichung reichen 1–2 Abende. Für jedes Update brauchst du wieder einen Mac,
+- **Mac leihen:** Für die erste Veröffentlichung reichen 1-2 Abende. Für jedes Update brauchst du wieder einen Mac,
   außer mit Xcode Cloud oder GitHub Actions (siehe unten).
 - **Mac in der Cloud mieten:** Anbieter vermieten Macs per Fernzugriff, stundenweise oder monatlich. Dein iPhone lässt
   sich daran nicht per Kabel anschließen. Du testest dann im Simulator; die Schaltfläche aus Phase 6 funktioniert

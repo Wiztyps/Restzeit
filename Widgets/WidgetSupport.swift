@@ -158,7 +158,7 @@ struct CountdownInfo {
     /// Linke Spalte in Listen, das Wann: „Do. 24.“ in den nächsten Tagen, sonst „31. Dez.“, mit Uhrzeit darunter.
     /// Steht rechts schon „Heute“ oder „Morgen“, genügt die Uhrzeit.
     var when: WhenText {
-        guard item.schedule.hasDueDate else { return WhenText(day: "–") }
+        guard item.schedule.hasDueDate else { return WhenText(day: "-") }
         let time = item.schedule.isAllDay ? nil : AppFormat.dates.time(due)
         if time != nil && (dayDelta == 0 || isTomorrow) { return WhenText(time: time) }
         return WhenText(day: (0...6).contains(dayDelta) ? AppFormat.weekdayAndDay(due) : AppFormat.compactDate(due), time: time)

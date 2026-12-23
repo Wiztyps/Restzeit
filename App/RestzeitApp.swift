@@ -10,6 +10,9 @@ struct RestzeitApp: App {
 
     init() {
         AppSettings.registerDefaults()
+        #if DEBUG
+        ScreenshotMode.prepare()
+        #endif
         LanguageChoice.apply()
     }
 
@@ -40,6 +43,9 @@ struct RestzeitApp: App {
                 guard container == nil else { return }
                 let opened = await DataStack.open()
                 DataCoordinator.shared.start(context: opened.mainContext)
+                #if DEBUG
+                ScreenshotMode.fill(opened.mainContext)
+                #endif
                 container = opened
             }
         }

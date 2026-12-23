@@ -83,6 +83,9 @@ struct QuickEntrySheet: View {
         .presentationDetents([.height(310), .medium])
         .presentationDragIndicator(.visible)
         .onAppear {
+            #if DEBUG
+            if let example = ScreenshotMode.quickEntryText { text = example }
+            #endif
             if request.startsDictation {
                 Task { await dictation.start() }
             } else {

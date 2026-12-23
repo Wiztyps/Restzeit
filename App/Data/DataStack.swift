@@ -34,6 +34,11 @@ enum DataStack {
         // Bewusst ohne Migrationsplan: Alle Änderungen sind reine Ergänzungen mit Standardwerten,
         // die iOS selbst übernimmt (siehe Models.swift).
         let schema = Schema(RestzeitModels.all)
+        #if DEBUG
+        if ScreenshotMode.page != nil, let container = try? ModelContainer(for: schema, configurations: [inMemory("Bilder", schema)]) {
+            return container
+        }
+        #endif
         StoreSafetyCopy.makeIfNeeded()
 
         if isCloudKitConfigured, let identifier = cloudKitContainerIdentifier {
@@ -68,13 +73,16 @@ enum DataStack {
             // Die vorhandene Datei wird nicht angetastet. Die App startet mit einem leeren
             // Zwischenspeicher und weist auf das Problem hin (Wiederherstellung aus Sicherung möglich).
             startupError = error.localizedDescription
-            let memory = ModelConfiguration("Restzeit-Notfall", schema: schema, isStoredInMemoryOnly: true)
             do {
-                return try ModelContainer(for: schema, configurations: [memory])
+                return try ModelContainer(for: schema, configurations: [inMemory("Restzeit-Notfall", schema)])
             } catch {
                 fatalError("Datenbank konnte nicht erstellt werden: \(error)")
             }
         }
+    }
+
+    private static func inMemory(_ name: String, _ schema: Schema) -> ModelConfiguration {
+        ModelConfiguration(name, schema: schema, isStoredInMemoryOnly: true, allowsSave: true, groupContainer: .none, cloudKitDatabase: .none)
     }
 }
 

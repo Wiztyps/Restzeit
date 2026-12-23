@@ -18,7 +18,7 @@ struct CountdownWidgetIntent: WidgetConfigurationIntent {
 /// Konfiguration des Listen-Widgets.
 struct UpcomingWidgetIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Anstehend"
-    static var description = IntentDescription("Zeigt die nächsten Einträge – optional gefiltert.")
+    static var description = IntentDescription("Zeigt die nächsten Einträge - optional gefiltert.")
 
     @Parameter(title: "Liste")
     var category: CategoryEntity?

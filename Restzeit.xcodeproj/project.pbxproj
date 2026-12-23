@@ -83,6 +83,7 @@
 		A175BE5DF8F5C1B9C08C2479 /* GroupTitle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B94F516E1C1CB1C4F1A98785 /* GroupTitle.swift */; };
 		A4D83582481AD09BAC454CCC /* ThemePalettes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF561B467D6B3448D5BF6329 /* ThemePalettes.swift */; };
 		A4F0B210C3CCCCE5C5311872 /* SummaryWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7C66C1DBEF3863E88BD4C65 /* SummaryWidget.swift */; };
+		A708AE3089C87A79F639E53F /* ScreenshotMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B3105093B3D668668051238 /* ScreenshotMode.swift */; };
 		AB3D3E7C680BB53FD2194D1F /* OverviewHead.swift in Sources */ = {isa = PBXBuildFile; fileRef = B112367971B507C1318BCB6B /* OverviewHead.swift */; };
 		AC9F040A2FA0FBFF262F6448 /* AppFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7464457195FA0F3D8E47C4C /* AppFormat.swift */; };
 		AF58A5C642813C784AAC726C /* ConnectOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DB856B2C0A44D7A00606C73 /* ConnectOffer.swift */; };
@@ -169,6 +170,7 @@
 		12FB0F0121EABF6F35549A05 /* ImportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportService.swift; sourceTree = "<group>"; };
 		138F2301B2052133331E8A1C /* Restzeit.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Restzeit.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13EA63B3279F6AD10F21BD2F /* RestzeitApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestzeitApp.swift; sourceTree = "<group>"; };
+		1B3105093B3D668668051238 /* ScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotMode.swift; sourceTree = "<group>"; };
 		1B7754C87F80EFF3CE6715E9 /* LiveCountdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveCountdown.swift; sourceTree = "<group>"; };
 		1DB856B2C0A44D7A00606C73 /* ConnectOffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectOffer.swift; sourceTree = "<group>"; };
 		22F61D7B5B0A89F3EC8A5B92 /* RestzeitShare-AppGroup.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "RestzeitShare-AppGroup.entitlements"; sourceTree = "<group>"; };
@@ -438,6 +440,7 @@
 				D929446ABE13260E1EFF1EBD /* NotificationService.swift */,
 				2931B4245057DA7011932152 /* PDFExporter.swift */,
 				749AC354AA1729CB621F1C86 /* SampleData.swift */,
+				1B3105093B3D668668051238 /* ScreenshotMode.swift */,
 				E45A3B5C80817845EC672D36 /* SearchIndex.swift */,
 			);
 			path = Services;
@@ -895,6 +898,7 @@
 				BD46D16BA8F617E634FBD898 /* RewardsScreen.swift in Sources */,
 				649F82F9580787F165EC20CF /* RootView.swift in Sources */,
 				0FEDA7D05D6183A5799BF3F8 /* SampleData.swift in Sources */,
+				A708AE3089C87A79F639E53F /* ScreenshotMode.swift in Sources */,
 				C1FE39D09D6E45B5C6828BD1 /* SearchIndex.swift in Sources */,
 				FD1F695B6455C1F07AFB8F46 /* SettingsScreen.swift in Sources */,
 				7C83EB6C2EA589179C60BF32 /* SnakeBody.swift in Sources */,

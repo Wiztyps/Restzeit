@@ -19,7 +19,7 @@ final class Version11Tests: XCTestCase {
         XCTAssertEqual(task.state(now: now, calendar: cal), .unscheduled)
         XCTAssertTrue(task.isActive(now: now, calendar: cal))
         XCTAssertEqual(Countdown.phrase(for: task, now: now, calendar: cal), "Ohne Termin")
-        XCTAssertEqual(Countdown.badge(for: task, now: now, calendar: cal), CountdownBadgeText(value: "–", unit: ""))
+        XCTAssertEqual(Countdown.badge(for: task, now: now, calendar: cal), CountdownBadgeText(value: "-", unit: ""))
         XCTAssertNil(task.progress(now: now, calendar: cal))
         XCTAssertNil(Countdown.breakdown(for: task, now: now, calendar: cal))
         XCTAssertTrue(task.upcomingDates(count: 3, now: now, calendar: cal).isEmpty)
