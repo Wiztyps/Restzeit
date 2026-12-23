@@ -162,7 +162,7 @@ struct ItemDetailView: View {
         } footer: {
             if let next = schedule.nextDueIfCompleted(at: now, calendar: calendar) {
                 let text = AppFormat.dates.dueText(next, isAllDay: schedule.isAllDay)
-                Text(L("Heute erledigt heißt: nächster Termin am \(text).", "If done today, the next date is \(text)."))
+                Text(L("Erledigst du es heute, ist der nächste Termin am \(text).", "If done today, the next date is \(text)."))
             }
         }
     }
@@ -298,10 +298,10 @@ struct ItemDetailView: View {
                 ForEach(history.prefix(30)) { HistoryRow(record: $0) }
                 Button {
                     if ItemActions.undoLastCompletion(item, in: context) {
-                        toasts.show(L("Letzten Eintrag zurückgenommen", "Last entry undone"), systemImage: "arrow.uturn.backward")
+                        toasts.show(L("Letzten Schritt zurückgenommen", "Last step undone"), systemImage: "arrow.uturn.backward")
                     }
                 } label: {
-                    Label(L("Letzten Eintrag zurücknehmen", "Undo last entry"), systemImage: "arrow.uturn.backward")
+                    Label(L("Letzten Schritt zurücknehmen", "Undo last step"), systemImage: "arrow.uturn.backward")
                 }
             } header: {
                 SectionTitle(title: L("Verlauf", "History"))

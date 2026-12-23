@@ -56,13 +56,19 @@ struct ReminderSettingsView: View {
                 }
                 if !mirror.links.isEmpty {
                     Section {
-                        Toggle(isOn: $alsoNotify) {
-                            SettingsText(L("Auch an Übernommenes erinnern", "Also notify me about added entries"),
-                                         detail: L("Aus heißt: Das übernehmen Kalender und Erinnerungen", "Off means: Calendar and Reminders take care of that"))
-                        }
+                        Toggle(L("Auch in \(AppInfo.name) erinnern", "Also notify in \(AppInfo.name)"), isOn: $alsoNotify)
+                    } header: {
+                        SectionTitle(title: L("Einträge aus Kalender und Erinnerungen", "Entries from Calendar and Reminders"))
                     } footer: {
-                        Text(L("Gilt für Einträge, die neu aus Kalender und Erinnerungen kommen. An deine eigenen erinnert \(AppInfo.name) immer.",
-                               "Applies to entries newly added from Calendar and Reminders. \(AppInfo.name) always notifies you about your own."))
+                        Text(L("""
+                        Aus: Nur Kalender und Erinnerungen melden sich, so wie du es dort eingestellt hast.
+                        An: \(AppInfo.name) erinnert zusätzlich, manchmal doppelt.
+                        Gilt für neue Einträge von dort. An deine eigenen erinnert \(AppInfo.name) immer.
+                        """, """
+                        Off: Only Calendar and Reminders notify you, the way you set it up there.
+                        On: \(AppInfo.name) notifies you as well, so some may arrive twice.
+                        Applies to new entries from there. \(AppInfo.name) always notifies you about your own.
+                        """))
                     }
                 }
                 Section {

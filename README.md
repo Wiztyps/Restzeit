@@ -210,8 +210,8 @@ Ein Tipp auf **Verbinden** und die Erlaubnis von iOS genügen. Die App bietet da
   *Getrennt*, jede Erinnerungsliste an oder aus. In Kalender und Erinnerungen bleibt dabei alles, wie es ist. Wer etwas nur
   nicht sehen will, blendet es besser unter *Listen* aus.
 - Übernommen werden Termine der nächsten 6 Monate (einstellbar von 30 Tagen bis 1 Jahr).
-- An übernommene Einträge erinnern Kalender und Erinnerungen selbst, an deine eigenen erinnert Taskpilot. Wer von Taskpilot
-  an alles erinnert werden möchte, schaltet das unter *Einstellungen → Mitteilungen* ein.
+- Bei Einträgen aus Kalender und Erinnerungen melden sich diese Apps selbst, so wie es dort eingestellt ist. An deine eigenen
+  erinnert Taskpilot. Wer von Taskpilot an alles erinnert werden möchte, schaltet das unter *Einstellungen → Mitteilungen* ein.
 - Serien mit ungewöhnlichem Rhythmus (z. B. „jeden 2. Dienstag“) zeigt Taskpilot an, ihre Regel ändert es nicht.
 
 ### Einmalig importieren

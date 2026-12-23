@@ -34,7 +34,7 @@ struct ListSettingsView: View {
                 Section {
                     Toggle(isOn: $eventsInOverview) {
                         SettingsText(L("Ereignisse in der Übersicht", "Events in the overview"),
-                                     detail: L("Aus heißt: Sie stehen nur im Kalender", "Off means: they are only in the calendar"))
+                                     detail: L("Aus: Sie stehen nur im Kalender", "Off: they are only in the calendar"))
                     }
                 }
                 if groups.isEmpty {

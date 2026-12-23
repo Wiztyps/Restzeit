@@ -79,7 +79,7 @@ struct GoalCard: View {
                 if points >= reward.cost {
                     Text(L("geschafft", "done")).font(.headline).foregroundStyle(theme.good)
                 } else {
-                    Text(L("noch", "still")).font(.caption.weight(.semibold)).foregroundStyle(theme.ink2)
+                    Text(L("noch", "to go")).font(.caption.weight(.semibold)).foregroundStyle(theme.ink2)
                     Text("\(reward.cost - points)").font(.title3.weight(.heavy)).monospacedDigit().foregroundStyle(theme.ink)
                 }
             }

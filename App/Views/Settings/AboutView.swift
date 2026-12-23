@@ -44,7 +44,7 @@ struct AboutView: View {
                         introPage = .welcome
                         showsIntro = true
                     } label: {
-                        SettingsLabel(L("Einführung ansehen", "Watch the introduction"), symbol: "play.circle")
+                        SettingsLabel(L("Einführung ansehen", "View the introduction"), symbol: "play.circle")
                             .padding(.vertical, 2)
                     }
                     Button {

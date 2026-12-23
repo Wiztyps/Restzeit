@@ -212,8 +212,8 @@ private struct OnTimeCard: View {
         var text = L("\(stats.onTime) von \(stats.rated) Aufgaben mit Termin.", "\(stats.onTime) of \(stats.rated) tasks with a date.")
         if let change = stats.change, change != 0 {
             text += change > 0
-                ? L(" Das sind \(change) Punkte mehr als im Zeitraum davor.", " That is \(change) points more than in the period before.")
-                : L(" Das sind \(-change) Punkte weniger als im Zeitraum davor.", " That is \(-change) points less than in the period before.")
+                ? L(" Das sind \(change) Prozentpunkte mehr als im Zeitraum davor.", " That is \(change) percentage points more than in the period before.")
+                : L(" Das sind \(-change) Prozentpunkte weniger als im Zeitraum davor.", " That is \(-change) percentage points less than in the period before.")
         } else if let delay = stats.averageDelayDays {
             let days = delay.formatted(.number.precision(.fractionLength(0...1)).locale(AppFormat.locale))
             text += L(" Verspätete brauchten im Schnitt \(days) Tage länger.", " Late ones took \(days) days longer on average.")

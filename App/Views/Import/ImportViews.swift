@@ -417,7 +417,7 @@ struct ImportCandidateList: View {
                             ForEach(categories) { Text($0.name).tag(UUID?.some($0.id)) }
                         }
                     } footer: {
-                        Text(L("Automatisch heißt: Termine werden Ereignisse, Erinnerungen werden Aufgaben.", "Automatic means: events stay events, reminders become tasks."))
+                        Text(L("Automatisch: Aus Terminen werden Ereignisse, aus Erinnerungen Aufgaben.", "Automatic: events stay events, reminders become tasks."))
                     }
                     Section {
                         ForEach(batch.candidates) { candidateRow($0) }
