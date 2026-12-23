@@ -54,7 +54,7 @@ struct NewEntryIntent: AppIntent {
             return .result(dialog: "\(L("Notiert: \(title).", "Noted: \(title)."))")
         }
         let date = AppFormat.dates.dueText(item.dueDate, isAllDay: item.isAllDay)
-        let rest = Countdown.phrase(for: item.schedule, now: now, calendar: calendar)
+        let rest = Countdown.phrase(for: item.schedule, now: now, calendar: calendar, workdays: item.workdays(in: AppSettings.workdays))
         return .result(dialog: "\(L("Notiert: \(title), \(date), \(rest).", "Noted: \(title), \(date), \(rest)."))")
     }
 }
@@ -84,6 +84,7 @@ struct ShowUpcomingIntent: AppIntent {
         let now = Date.now
         let calendar = AppFormat.calendar
         let hidden = AppSettings.hiddenLists
+        let workdays = AppSettings.workdays
         let upcoming = items
             .filter { $0.hasDueDate && !hidden.hides($0) && $0.schedule.isActive(now: now, calendar: calendar) }
             .sorted { $0.effectiveDueDate(now: now) < $1.effectiveDueDate(now: now) }
@@ -93,7 +94,7 @@ struct ShowUpcomingIntent: AppIntent {
             return .result(dialog: "\(L("Es steht nichts an.", "Nothing is coming up."))")
         }
         let lines = upcoming.map { item in
-            "\(item.title): \(Countdown.phrase(for: item.schedule, now: now, calendar: calendar))"
+            "\(item.title): \(Countdown.phrase(for: item.schedule, now: now, calendar: calendar, workdays: item.workdays(in: workdays)))"
         }
         let text = lines.joined(separator: ". ")
         return .result(dialog: "\(text).")

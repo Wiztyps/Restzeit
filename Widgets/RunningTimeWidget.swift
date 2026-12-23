@@ -151,6 +151,9 @@ private struct RunningTimeState {
     let target: Date?
 
     init(item: WidgetItem, now: Date, style: CountdownStyle, target: Date?) {
+        // Hier läuft die echte Zeit, auch am Wochenende. Arbeitstage zählt das Widget „Countdown“.
+        var item = item
+        item.workdaysRaw = nil
         info = CountdownInfo(item: item, now: now, style: style)
         self.target = target
     }

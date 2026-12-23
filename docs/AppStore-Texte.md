@@ -65,6 +65,7 @@ Was du nicht rechtzeitig schaffst, bleibt als überfällig stehen, bis du es erl
 SCHNELL NOTIERT
 • Schreib „Zahnarzt am 5. Januar 10 Uhr“, den Rest erkennt die App
 • Einsprechen, die Erkennung läuft auf deinem iPhone
+• Tasten für Kontrollzentrum und Sperrbildschirm öffnen das Schreibfeld oder gleich das Mikrofon
 • Teile Texte, Webseiten, Bilder oder Tickets an Taskpilot und erhalte einen fertigen Eintrag mit Datum, Ort und Notiz
 
 MIT KALENDER UND ERINNERUNGEN VERBUNDEN
@@ -74,15 +75,20 @@ ALLES IM BLICK
 • Zwei Ansichten: alles nach Dringlichkeit oder nach Listen
 • Einzelne Kalender und Listen ein- und ausblenden
 • Kalender als Monat oder fortlaufende Terminliste
+• Verschieben auf morgen, das Wochenende oder nächste Woche, Überfälliges auf einmal auf heute
+• Einträge auch über die Suche des iPhones finden
 • Statistik, die eine Frage beantwortet: Schaffe ich meine Termine?
 • Felder für Ort, Link, Person, Dauer, Priorität, Unterliste und Notizen
 • Liste als PDF exportieren
 
-WIDGETS
-„Ablaufende Zeit“ zeigt einen Strich für jeden Tag, der noch bleibt, und zählt die Stunden live herunter. Groß wird daraus ein Kalenderblatt. Dazu Countdown, Anstehend und Überblick für Home- und Sperrbildschirm. Aufgaben hakst du direkt im Widget ab.
+WIDGETS UND SPERRBILDSCHIRM
+Kurz vor einem Termin läuft auf dem Sperrbildschirm ein Countdown. Das Widget „Ablaufende Zeit“ zeigt einen Strich für jeden Tag, der noch bleibt, und zählt die Stunden live herunter. Groß wird daraus ein Kalenderblatt. Dazu Countdown, Anstehend und Überblick für Home- und Sperrbildschirm. Aufgaben hakst du direkt im Widget ab.
 
 DEIN AUSSEHEN
-Vier Farbthemen, hell und dunkel, drei App-Symbole. Privates und Berufliches lassen sich trennen, umgeschaltet wird mit einem Tipp. Oberfläche auf Deutsch und Englisch.
+Vier Farbthemen, hell und dunkel, drei App-Symbole. Oberfläche auf Deutsch und Englisch.
+
+PRIVAT UND ARBEIT
+Beides lässt sich trennen. Umgeschaltet wird mit einem Tipp oder von selbst mit einem Fokus. In Arbeit zählt Taskpilot auf Wunsch nur Arbeitstage, ohne Wochenenden und Feiertage.
 
 MITTEILUNGEN, SIRI UND KURZBEFEHLE
 Mitteilungen vor dem Termin, mit „Erledigt“ und „Morgen erinnern“ direkt in der Mitteilung. Sag „Neuer Eintrag in Taskpilot“ oder frag „Was steht an in Taskpilot?“.
@@ -91,6 +97,7 @@ DEINE DATEN GEHÖREN DIR
 • Kein Konto, keine Werbung, kein Tracking
 • Synchronisierung über deine private iCloud
 • Automatische Sicherung, auf Wunsch in einen eigenen Ordner, z. B. in iCloud Drive
+• Gelöschtes lässt sich 30 Tage lang zurückholen
 • Export als Datei oder Tabelle
 ```
 
@@ -105,6 +112,7 @@ Whatever you don't finish in time stays overdue until you do. Repeating tasks ca
 QUICKLY NOTED
 • Type “dentist on January 5 at 10 am” and the app works out the rest
 • Dictate entries, with speech recognition running on your iPhone
+• Controls for Control Center and the Lock Screen open the entry field or the microphone
 • Share text, web pages, images or tickets to Taskpilot and get a finished entry with date, place and note
 
 CONNECTED TO CALENDAR AND REMINDERS
@@ -114,15 +122,20 @@ EVERYTHING IN VIEW
 • Two views: everything by urgency, or by list
 • Show and hide individual calendars and lists
 • Calendar as a month or as one running list of events
+• Postpone to tomorrow, the weekend or next week, or move everything overdue to today at once
+• Find entries with your iPhone's search
 • Statistics that answer one question: do I meet my deadlines?
 • Fields for place, link, person, duration, priority, checklist and notes
 • Export your list as a PDF
 
-WIDGETS
-“Running out” shows one mark for each day left and counts down the hours live. The large size turns into a calendar page. Plus Countdown, Coming up and Overview for the Home Screen and Lock Screen. Check off tasks right in the widget.
+WIDGETS AND LOCK SCREEN
+Shortly before an event, a countdown runs on the Lock Screen. The “Running out” widget shows one mark for each day left and counts down the hours live. The large size turns into a calendar page. Plus Countdown, Coming up and Overview for the Home Screen and Lock Screen. Check off tasks right in the widget.
 
 YOUR LOOK
-Four color themes, light and dark, three app icons. Keep private and professional entries apart and switch with one tap. Available in English and German.
+Four color themes, light and dark, three app icons. Available in English and German.
+
+PERSONAL AND WORK
+Keep the two apart and switch with one tap, or let a Focus switch for you. For work, Taskpilot can count workdays only, without weekends and German or Austrian public holidays.
 
 NOTIFICATIONS, SIRI AND SHORTCUTS
 Notifications before the date, with “Done” and “Remind me tomorrow” right in the notification. Say “New entry in Taskpilot” or ask “What's coming up in Taskpilot?”.
@@ -131,6 +144,7 @@ YOUR DATA BELONGS TO YOU
 • No account, no ads, no tracking
 • Sync through your private iCloud
 • Automatic backup, if you like to a folder of your own, for example in iCloud Drive
+• Restore deleted entries for 30 days
 • Export as a file or table
 ```
 
@@ -154,14 +168,17 @@ reminder,todo,list,days left,birthday,recurring,maintenance,counter,planner,due 
 Restzeit heißt jetzt Taskpilot. Deine Einträge bleiben, wie sie sind.
 
 • Kalender und Erinnerungen automatisch verbunden: Deine Einträge stehen auch im Apple Kalender, neue Termine erscheinen in Taskpilot, und abgehakt ist in beiden Apps abgehakt
+• Countdown auf dem Sperrbildschirm in den letzten Stunden vor einem Termin
 • Neue Widgets: „Ablaufende Zeit“ mit einem Strich je Tag, Listen wie ein Terminblatt
 • Neues, ruhigeres Aussehen mit vier Farbthemen, hell und dunkel, und einem App-Symbol nach Wahl
-• Schreiben oder einsprechen: Datum, Uhrzeit und Ort erkennt die App selbst
+• Schreiben oder einsprechen: Datum, Uhrzeit und Ort erkennt die App selbst. Tasten dafür gibt es im Kontrollzentrum und auf dem Sperrbildschirm
 • Teile Texte, Webseiten, Bilder und Tickets an Taskpilot
 • Aufgaben ohne Termin, dazu Felder für Ort, Link, Person, Dauer, Priorität und Unterliste
 • Übersicht nach Dringlichkeit oder nach Listen, dazu eine klarere Statistik
 • Kalender mit allen kommenden Tagen oder als reine Terminliste
-• Privat und Arbeit trennen und mit einem Tipp umschalten
+• Schneller verschieben: auf morgen, das Wochenende oder nächste Woche, Überfälliges auf einmal auf heute
+• Privat und Arbeit trennen, mit einem Tipp oder einem Fokus umschalten und in Arbeit nur Arbeitstage zählen
+• Einträge in der iPhone-Suche finden, Gelöschtes 30 Tage lang zurückholen
 • PDF-Export und einfachere automatische Sicherung
 • Jetzt auch auf Englisch
 • Für Neugierige: Unter „Hilfe und Info“ wartet ein verspielter Modus mit Belohnungen
@@ -173,14 +190,17 @@ Englisch:
 Restzeit is now called Taskpilot. Your entries stay just as they are.
 
 • Automatically connected to Calendar and Reminders: your entries also appear in Apple's Calendar, new events show up in Taskpilot, and done is done in both apps
+• A countdown on the Lock Screen in the last hours before an event
 • New widgets: “Running out” with one mark per day, lists that read like an agenda
 • A new, calmer look with four color themes, light and dark, and a choice of app icons
-• Type or dictate: the app recognizes date, time and place
+• Type or dictate: the app recognizes date, time and place. Controls for this are available in Control Center and on the Lock Screen
 • Share text, web pages, images and tickets to Taskpilot
 • Tasks without a date, plus fields for place, link, person, duration, priority and checklist
 • An overview by urgency or by list, plus clearer statistics
 • Calendar with all upcoming days, or as a plain list of events
-• Separate personal and work, and switch with one tap
+• Postpone faster: to tomorrow, the weekend or next week, or everything overdue to today at once
+• Separate personal and work, switch with one tap or a Focus, and count workdays only for work
+• Find entries in iPhone search, restore deleted ones for 30 days
 • PDF export and simpler automatic backup
 • Now in English, too
 • For the curious: a playful mode with rewards is waiting under “Help and info”
@@ -204,14 +224,16 @@ No account or login. All features are free, there are no purchases, no ads and n
 On first launch, four pages introduce the app ("Skip" at the top right). Then tap "Start with examples" to load sample entries.
 
 NEW IN 1.1
-1. Two-way sync with Calendar and Reminders. Off until the user taps "Connect" (offered once after launch, and any time in Settings > Calendar and Reminders) and allows access in iOS. The app then creates one calendar and one reminder list named "Taskpilot" and keeps copies of the user's own entries there: tasks in Reminders, events in Calendar. Other reminder lists and calendars appear in the app as lists, and changes go both ways. Full access is needed because the app reads events and reminders and writes back new entries, edits and completed tasks. Completed calendar events get a "✓" in front of their title. Each list and calendar can be turned off individually. Before anything is deleted from other calendars, the app asks.
-2. Quick entry and dictation: tap "New entry" at the bottom of the Overview, or the microphone. Speech is recognized on the device only; recordings are not stored.
-3. Share extension: in Safari, Mail, Photos or Files, share text, a web page, an image, a PDF or an .ics file to Taskpilot. The app proposes an entry. Text in images is recognized on the device.
-4. Personal and work: Settings > Appearance > "Separate personal and work". A switch then appears at the top of the Overview; work has its own colors.
-5. Color themes, light/dark and three app icons: Settings > Appearance.
-6. PDF export: Overview > "..." > Export as PDF.
-7. Automatic backup: Settings > Data and backup. Files are saved to the app's folder in the Files app or to a folder chosen by the user.
-8. Widgets: Running out, Countdown, Coming up, Overview (Home Screen and Lock Screen).
+1. Two-way sync with Calendar and Reminders. Off until the user taps "Connect" (offered once after launch, and any time in Settings > Calendar and Reminders) and allows access. The app then creates one calendar and one reminder list named "Taskpilot" for copies of the user's own entries. Other calendars and lists appear in the app, and changes go both ways. Full access is needed because the app reads events and reminders and writes back new entries, edits and completed tasks. Completed events get a "✓" in front of their title. Each list and calendar can be turned off. Before anything is deleted from other calendars, the app asks.
+2. Quick entry and dictation: "New entry" at the bottom of the Overview, or the microphone. Speech is recognized on the device only and not stored.
+3. Share extension: share text, a web page, an image, a PDF or an .ics file to Taskpilot. Text in images is recognized on the device.
+4. Live Activity: a countdown on the Lock Screen for the next entry with a time and a notification. To see it, create an entry for one hour from now and lock the iPhone. From iOS 26 it is scheduled two hours before; on iOS 18 it starts when the app is opened within four hours before. Off switch: Settings > Notifications.
+5. Controls for Control Center and the Lock Screen: "New entry" and "Dictate" open the app.
+6. Personal and work: Settings > Lists > "Separate personal and work". Optional there: count workdays only. A Focus filter (iOS Settings > Focus) can switch between the two.
+7. Open entries appear in iPhone search (Core Spotlight, on the device).
+8. Touch and hold a task > "Postpone". Deleted entries stay in Settings > Data and backup > "Recently deleted" for 30 days.
+9. Themes and app icons: Settings > Appearance. PDF export: Overview > "...". Automatic backup: Settings > Data and backup.
+10. Widgets: Running out, Countdown, Coming up, Overview.
 
 PLAYFUL MODE ("Hannahconda Beta")
 Settings > Help and info > tap the app icon at the top four times until the ball has left the stairs. A hint on that page explains this, and a sheet with the name of the mode confirms it. The mode turns the overview into a snake fed with completed tasks; points can be redeemed for rewards the user defines for themselves (for example "pizza night"). Points have no monetary value, nothing is sold. The mode can be turned off at the top of Settings. The word "Beta" is part of the playful name, the feature is complete.
@@ -243,7 +265,8 @@ unter *Einstellungen → Hilfe und Info*. Deutsch und Englisch stehen auf dersel
 ## App-Datenschutz
 
 Weiterhin **„Daten werden nicht erfasst“**. Kalender, Erinnerungen, Mikrofon, geteilte Inhalte und Bilder verarbeitet die
-App nur auf dem Gerät bzw. in der privaten iCloud des Nutzers. Beim Entwickler kommt nichts an.
+App nur auf dem Gerät bzw. in der privaten iCloud des Nutzers. Auch der Suchindex und der Countdown auf dem Sperrbildschirm
+entstehen auf dem Gerät. Beim Entwickler kommt nichts an.
 
 ## Copyright
 
@@ -257,7 +280,7 @@ Das Aussehen ist in 1.1 neu, deshalb neue Bilder aufnehmen. Mit Beispieldaten im
 englischen Eintrag noch einmal mit *Einstellungen → Sprache → English*.
 
 1. Übersicht, Ansicht „Alles“, hell
-2. Home-Bildschirm mit den Widgets „Ablaufende Zeit“ und „Anstehend“
+2. Home-Bildschirm mit den Widgets „Ablaufende Zeit“ und „Anstehend“ oder Sperrbildschirm mit Countdown
 3. Schreibfeld mit erkanntem Datum
 4. Übersicht, Ansicht „Listen“
 5. Statistik

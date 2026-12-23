@@ -60,10 +60,12 @@ public struct WidgetItem: Codable, Sendable, Identifiable, Hashable {
     public var schedule: ItemSchedule
     /// Fehlt in älteren Schnappschüssen.
     public var priorityRaw: Int?
+    /// Für Einträge, bei denen nur Arbeitstage zählen: die Kennung der Feiertage. Fehlt in älteren Schnappschüssen.
+    public var workdaysRaw: String?
 
     public init(
         id: UUID, title: String, symbolName: String, colorHex: String, categoryID: UUID?, isPinned: Bool, schedule: ItemSchedule,
-        priority: ItemPriority = .none
+        priority: ItemPriority = .none, workdays: HolidayRegion? = nil
     ) {
         self.id = id
         self.title = title
@@ -73,9 +75,12 @@ public struct WidgetItem: Codable, Sendable, Identifiable, Hashable {
         self.isPinned = isPinned
         self.schedule = schedule
         priorityRaw = priority == .none ? nil : priority.rawValue
+        workdaysRaw = workdays?.rawValue
     }
 
     public var priority: ItemPriority { priorityRaw.flatMap(ItemPriority.init(rawValue:)) ?? .none }
+
+    public var workdays: HolidayRegion? { workdaysRaw.flatMap(HolidayRegion.init(rawValue:)) }
 
     public var overviewEntry: OverviewEntry {
         OverviewEntry(id: id, title: title, schedule: schedule, isPinned: isPinned, priority: priority)
@@ -383,10 +388,28 @@ public enum RunningTimePlanner {
         return [now] + changes.filter { $0 > now && $0 <= end }.map { $0.addingTimeInterval(1) }.sorted()
     }
 
-    /// Skala bis zum Termin. Der angebrochene Abschnitt zählt mit.
-    public static func scale(for schedule: ItemSchedule, now: Date, calendar: Calendar, limit: Int) -> TimeScale {
+    /// Skala bis zum Termin. Der angebrochene Abschnitt zählt mit. Mit `workdays` steht jeder Strich für einen Arbeitstag.
+    public static func scale(
+        for schedule: ItemSchedule, now: Date, calendar: Calendar, limit: Int, workdays: HolidayRegion? = nil
+    ) -> TimeScale {
+        let start = schedule.intervalStart(now: now, calendar: calendar)
+        if let workdays, let scale = workdayScale(for: schedule, since: start, now: now, calendar: calendar, limit: limit, region: workdays) {
+            return scale
+        }
         let remaining = target(for: schedule, now: now, calendar: calendar)?.timeIntervalSince(now) ?? 0
-        return TimeScale(remaining: remaining, elapsed: now.timeIntervalSince(schedule.intervalStart(now: now, calendar: calendar)), limit: limit)
+        return TimeScale(remaining: remaining, elapsed: now.timeIntervalSince(start), limit: limit)
+    }
+
+    /// `nil` in den letzten zwei Tagen und bei Terminen, die für einzelne Striche zu weit weg sind.
+    public static func workdayScale(
+        for schedule: ItemSchedule, since start: Date, now: Date, calendar: Calendar, limit: Int, region: HolidayRegion
+    ) -> TimeScale? {
+        guard schedule.state(now: now, calendar: calendar) == .upcoming, schedule.dayDelta(now: now, calendar: calendar) > 1 else { return nil }
+        let due = schedule.effectiveDueDate(now: now, calendar: calendar)
+        return TimeScale(
+            workdays: Workdays.count(after: now, through: due, region: region, calendar: calendar),
+            elapsed: Workdays.count(after: start, through: now, region: region, calendar: calendar), limit: limit
+        )
     }
 
     /// Eintrag ohne eigene Auswahl: der erste angeheftete mit laufender Zeit, sonst der nächste Termin.

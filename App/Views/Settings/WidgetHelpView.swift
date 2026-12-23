@@ -25,10 +25,20 @@ struct WidgetHelpView: View {
                 Section {
                     step(1, L("Halte den Sperrbildschirm gedrückt und tippe auf „Anpassen“.", "Touch and hold the Lock Screen and tap “Customize”."))
                     step(2, L("Tippe auf den Bereich unter der Uhrzeit und füge ein \(AppInfo.name)-Widget hinzu.", "Tap the area below the time and add a \(AppInfo.name) widget."))
+                    step(3, L("Auch die beiden Tasten unten lassen sich dort tauschen: Entferne Taschenlampe oder Kamera, tippe auf das Plus und wähle \(AppInfo.name).", "You can also swap the two buttons at the bottom: remove the flashlight or camera, tap the plus and choose \(AppInfo.name)."))
                 } header: {
                     SectionTitle(title: L("Sperrbildschirm", "Lock Screen"))
                 } footer: {
                     Text(L("Im Widget Abgehaktes übernimmt die App beim nächsten Öffnen.", "Anything you check off in a widget is applied the next time you open the app."))
+                }
+                Section {
+                    step(1, L("Öffne das Kontrollzentrum und tippe oben links auf das Plus.", "Open Control Center and tap the plus at the top left."))
+                    step(2, L("Tippe auf „Steuerelement hinzufügen“ und suche nach \(AppInfo.name).", "Tap “Add a Control” and search for \(AppInfo.name)."))
+                } header: {
+                    SectionTitle(title: L("Kontrollzentrum", "Control Center"))
+                } footer: {
+                    Text(L("„Neuer Eintrag“ öffnet das Schreibfeld, „Einsprechen“ gleich das Mikrofon. Beides passt auch auf die Aktionstaste.",
+                           "“New entry” opens the entry field, “Dictate” starts the microphone right away. Both also work with the Action button."))
                 }
                 if !AppGroup.isAvailable {
                     Section {
@@ -42,7 +52,7 @@ struct WidgetHelpView: View {
             .themedRows()
         }
         .themedList()
-        .navigationTitle("Widgets")
+        .navigationTitle(L("Widgets und Tasten", "Widgets and controls"))
         .navigationBarTitleDisplayMode(.inline)
     }
 

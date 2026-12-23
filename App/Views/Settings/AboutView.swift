@@ -54,7 +54,7 @@ struct AboutView: View {
                             .padding(.vertical, 2)
                     }
                     NavigationLink(value: SettingsRoute.widgets) {
-                        SettingsLabel(L("Widgets einrichten", "Set up widgets"), symbol: "square.grid.2x2")
+                        SettingsLabel(L("Widgets und Tasten einrichten", "Set up widgets and controls"), symbol: "square.grid.2x2")
                             .padding(.vertical, 2)
                     }
                     row("sparkles", L("Kleiner Tipp", "Little tip"), L("Tippe oben auf das Symbol, bis die Kugel unten ist. Was wartet da wohl?", "Tap the icon above until the ball is at the bottom. I wonder what's waiting there."))

@@ -1,17 +1,17 @@
 import Foundation
 
-/// Skala für die ablaufende Zeit: ein Strich je Stunde, Tag, Woche oder Monat, rechts liegt der Termin.
+/// Skala für die ablaufende Zeit: ein Strich je Stunde, Tag, Arbeitstag, Woche oder Monat, rechts liegt der Termin.
 ///
 /// Jeder Strich steht für eine echte Einheit. Reicht der Platz nicht für den ganzen Zeitraum, fällt der
 /// Anfang weg, nicht das, was noch bleibt.
 public struct TimeScale: Equatable, Sendable {
     public enum Unit: Sendable, CaseIterable {
-        case hour, day, week, month
+        case hour, day, workday, week, month
 
         var seconds: TimeInterval {
             switch self {
             case .hour: return 3600
-            case .day: return 86_400
+            case .day, .workday: return 86_400
             case .week: return 7 * 86_400
             case .month: return 30.4375 * 86_400
             }
@@ -22,16 +22,18 @@ public struct TimeScale: Equatable, Sendable {
             switch self {
             case .hour: return 24
             case .day: return 14
+            case .workday: return 10
             case .week: return 13
             case .month: return 12
             }
         }
 
-        /// Jeder wievielte Strich länger ist: 6 Stunden, eine Woche, ein Vierteljahr, ein Jahr.
+        /// Jeder wievielte Strich länger ist: 6 Stunden, eine Woche (oder Arbeitswoche), ein Vierteljahr, ein Jahr.
         var major: Int {
             switch self {
             case .hour: return 6
             case .day: return 7
+            case .workday: return 5
             case .week: return 13
             case .month: return 12
             }
@@ -70,6 +72,12 @@ public struct TimeScale: Equatable, Sendable {
         let behind = max(0, units(max(0, elapsed), unit))
         let total = unit == .hour ? unit.minimum : max(unit.minimum, ahead + behind)
         self.init(unit: unit, count: min(limit, total), remaining: ahead)
+    }
+
+    /// Ein Strich je Arbeitstag. `nil`, wenn der Termin dafür zu weit weg ist; dann gilt die Skala nach Kalender.
+    public init?(workdays ahead: Int, elapsed behind: Int, limit: Int) {
+        guard ahead > 0, ahead * 4 <= limit * 3 else { return nil }
+        self.init(unit: .workday, count: min(limit, max(Unit.workday.minimum, ahead + max(0, behind))), remaining: ahead)
     }
 
     /// Längerer Strich, vom Termin aus gezählt (0 = der Termin selbst).

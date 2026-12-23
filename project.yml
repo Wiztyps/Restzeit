@@ -31,7 +31,7 @@ settings:
     SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
     CODE_SIGN_STYLE: Automatic
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
-    SWIFT_EMIT_LOC_STRINGS: YES
+    SWIFT_EMIT_LOC_STRINGS: NO  # sonst schreibt Xcode bei jedem Bauen in die Textkataloge
     DEAD_CODE_STRIPPING: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 
@@ -45,6 +45,8 @@ targets:
     platform: iOS
     sources:
       - path: App
+        excludes:
+          - Localizable.xcstrings  # abgelöst durch Resources/Localizable.xcstrings
       - path: Shared
     dependencies:
       - package: RestzeitCore
@@ -69,6 +71,8 @@ targets:
     platform: iOS
     sources:
       - path: Widgets
+        excludes:
+          - Localizable.xcstrings  # abgelöst durch Resources/Localizable.xcstrings
       - path: Shared
     dependencies:
       - package: RestzeitCore

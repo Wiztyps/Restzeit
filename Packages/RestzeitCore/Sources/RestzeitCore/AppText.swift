@@ -163,6 +163,21 @@ public enum AppText {
         return hoursMinutes(seconds: TimeInterval(minutes * 60))
     }
 
+    // MARK: Arbeitstage
+
+    /// „Noch 8 Arbeitstage“
+    public static func workdaysLeft(_ count: Int) -> String {
+        switch count {
+        case ..<1: return L("Kein Arbeitstag mehr", "No workdays left")
+        case 1: return L("Noch 1 Arbeitstag", "1 workday left")
+        default: return L("Noch \(count) Arbeitstage", "\(count) workdays left")
+        }
+    }
+
+    public static func workdayUnit(_ count: Int) -> String {
+        count == 1 ? L("Arbeitstag", "workday") : L("Arbeitstage", "workdays")
+    }
+
     // MARK: Priorität
 
     public static func priorityName(_ priority: ItemPriority) -> String {
@@ -230,11 +245,14 @@ public struct CountdownBadgeText: Equatable, Sendable {
 public enum Countdown {
 
     /// Satz wie „In 12 Tagen“, „Morgen“, „Seit 3 Tagen überfällig“, „Vor 2 Tagen“.
+    ///
+    /// Mit `workdays` zählen bis zum Termin nur Arbeitstage: „Noch 8 Arbeitstage“. Überfälliges bleibt bei Kalendertagen.
     public static func phrase(
         for schedule: ItemSchedule,
         now: Date,
         calendar: Calendar,
-        style: CountdownStyle = .days
+        style: CountdownStyle = .days,
+        workdays: HolidayRegion? = nil
     ) -> String {
         let state = schedule.state(now: now, calendar: calendar)
         if state == .completed {
@@ -282,6 +300,9 @@ public enum Countdown {
 
         case .upcoming:
             if days == 1 { return L("Morgen", "Tomorrow") }
+            if let workdays {
+                return AppText.workdaysLeft(Workdays.count(after: now, through: due, region: workdays, calendar: calendar))
+            }
             if days == 2 { return L("Übermorgen", "In 2 days") }
             if style == .detailed && days >= 30 {
                 let c = AppText.components(between: now, and: due, calendar: calendar)
@@ -293,7 +314,9 @@ public enum Countdown {
     }
 
     /// Kompakter Badge: „12 / Tage“, „Heute“, „−3 / Tage“ (überfällig), „+5 / Tage“ (vergangen), „–“ (ohne Termin).
-    public static func badge(for schedule: ItemSchedule, now: Date, calendar: Calendar) -> CountdownBadgeText {
+    public static func badge(
+        for schedule: ItemSchedule, now: Date, calendar: Calendar, workdays: HolidayRegion? = nil
+    ) -> CountdownBadgeText {
         let state = schedule.state(now: now, calendar: calendar)
         if state == .completed {
             return CountdownBadgeText(value: "✓", unit: schedule.kind == .task ? L("Erledigt", "Done") : L("Archiv", "Archive"))
@@ -309,6 +332,10 @@ public enum Countdown {
         case .today:
             return CountdownBadgeText(value: today, unit: "")
         case .upcoming:
+            if let workdays, days > 1 {
+                let count = Workdays.count(after: now, through: due, region: workdays, calendar: calendar)
+                return CountdownBadgeText(value: "\(count)", unit: AppText.workdayUnit(count))
+            }
             return CountdownBadgeText(value: "\(days)", unit: AppText.unit(.day, count: days))
         case .overdue:
             if days == 0 {

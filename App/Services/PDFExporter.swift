@@ -159,7 +159,7 @@ enum PDFExporter {
                 ? AppFormat.listDate(schedule.effectiveDueDate(now: now, calendar: calendar), isAllDay: schedule.isAllDay, now: now)
                 : AppText.noDate
             date = text(due, font: .monospacedDigitSystemFont(ofSize: 9.5, weight: .regular), color: gray, alignment: .right)
-            let badge = Countdown.badge(for: schedule, now: now, calendar: calendar)
+            let badge = Countdown.badge(for: schedule, now: now, calendar: calendar, workdays: item.workdays(in: AppSettings.workdays))
             rest = text(
                 [badge.value, badge.unit].filter { !$0.isEmpty }.joined(separator: " "),
                 font: .monospacedDigitSystemFont(ofSize: 10, weight: .semibold),

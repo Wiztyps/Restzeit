@@ -37,6 +37,15 @@ enum SettingsKey {
     /// Umschalter Privat/Arbeit in der Übersicht.
     static let workspacesEnabled = SharedKey.workspacesEnabled
     static let workspace = SharedKey.workspace
+    /// Im Bereich Arbeit nur Arbeitstage zählen, und welche Feiertage dabei wegfallen (`HolidayRegion`).
+    static let countsWorkdays = "countsWorkdays"
+    static let holidayRegion = "holidayRegion"
+    /// Vom iOS-Fokus vorgegebener Bereich und der Stand davor (`FocusSpace`).
+    static let focusWorkspace = "focusWorkspace"
+    static let workspaceBeforeFocus = "workspaceBeforeFocus"
+    /// Countdown auf dem Sperrbildschirm, und welche schon zu sehen waren.
+    static let liveCountdown = "liveCountdown"
+    static let shownCountdowns = "shownCountdowns"
     /// Ansicht, mit der die Übersicht startet.
     static let startMode = "startMode"
     /// Ausgeblendete Listen und Kalender (`HiddenLists`).
@@ -82,7 +91,8 @@ enum AppSettings {
             SettingsKey.startMode: OverviewMode.all.rawValue,
             SettingsKey.eventsInOverview: true,
             SettingsKey.mirrorReminders: false,
-            SettingsKey.mirrorDays: 180
+            SettingsKey.mirrorDays: 180,
+            SettingsKey.liveCountdown: true
         ])
     }
 
@@ -114,6 +124,17 @@ enum AppSettings {
     static var workspace: Workspace {
         guard workspacesEnabled else { return .personal }
         return Workspace(rawValue: defaults.string(forKey: SettingsKey.workspace) ?? "") ?? .personal
+    }
+
+    /// Feiertage für das Zählen von Arbeitstagen im Bereich Arbeit, `nil` wenn dort Kalendertage gelten.
+    static var workdays: HolidayRegion? {
+        guard workspacesEnabled, defaults.bool(forKey: SettingsKey.countsWorkdays) else { return nil }
+        return holidayRegion(raw: defaults.string(forKey: SettingsKey.holidayRegion) ?? "")
+    }
+
+    /// Ohne eigene Auswahl passend zur Region des iPhones.
+    static func holidayRegion(raw: String) -> HolidayRegion {
+        HolidayRegion(rawValue: raw) ?? .suggested(forRegion: Locale.current.region?.identifier)
     }
 
     static var hannahActive: Bool { defaults.bool(forKey: SharedKey.hannahActive) }

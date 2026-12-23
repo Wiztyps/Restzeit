@@ -100,5 +100,7 @@
 	<string>$(RZ_CLOUDKIT_CONTAINER)</string>
 	<key>RZCloudKitEnabled</key>
 	<string>$(RZ_ENABLE_CLOUDKIT)</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 </dict>
 </plist>

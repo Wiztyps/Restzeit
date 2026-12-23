@@ -219,7 +219,7 @@ struct CircularCountdownView: View {
         Group {
             if let progress = info.progress, info.state == .upcoming || info.state == .today {
                 Gauge(value: 1 - progress) {
-                    Text(info.badge.unit)
+                    Text(info.compactUnit)
                 } currentValueLabel: {
                     Text(info.compactValue)
                         .minimumScaleFactor(0.5)
@@ -237,8 +237,8 @@ struct CircularCountdownView: View {
                             .font(.system(size: 18, weight: .semibold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
-                        if !info.badge.unit.isEmpty {
-                            Text(info.badge.unit)
+                        if !info.compactUnit.isEmpty {
+                            Text(info.compactUnit)
                                 .font(.system(size: 9, weight: .medium))
                                 .lineLimit(1)
                         }

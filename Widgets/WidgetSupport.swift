@@ -113,8 +113,8 @@ struct CountdownInfo {
         state = schedule.state(now: now, calendar: calendar)
         due = schedule.effectiveDueDate(now: now, calendar: calendar)
         dayDelta = schedule.hasDueDate ? schedule.dayDelta(now: now, calendar: calendar) : 0
-        badge = Countdown.badge(for: schedule, now: now, calendar: calendar)
-        phrase = Countdown.phrase(for: schedule, now: now, calendar: calendar, style: style)
+        badge = Countdown.badge(for: schedule, now: now, calendar: calendar, workdays: item.workdays)
+        phrase = Countdown.phrase(for: schedule, now: now, calendar: calendar, style: style, workdays: item.workdays)
         dateText = schedule.hasDueDate ? AppFormat.listDate(due, isAllDay: schedule.isAllDay, now: now) : ""
         ruleText = schedule.rule.isRepeating ? AppText.ruleDescription(schedule.rule) : nil
         progress = schedule.progress(now: now, calendar: calendar)
@@ -149,6 +149,12 @@ struct CountdownInfo {
         state == .today && !item.schedule.isAllDay ? AppFormat.dates.time(due) : badge.value
     }
 
+    /// Einheit dazu. „Arbeitstage“ wäre auf dem runden Widget nicht zu lesen.
+    var compactUnit: String { countsWorkdays ? L("AT", "WD") : badge.unit }
+
+    /// Die Zahl steht für Arbeitstage.
+    private var countsWorkdays: Bool { item.workdays != nil && state == .upcoming && dayDelta > 1 }
+
     /// Linke Spalte in Listen, das Wann: „Do. 24.“ in den nächsten Tagen, sonst „31. Dez.“, mit Uhrzeit darunter.
     /// Steht rechts schon „Heute“ oder „Morgen“, genügt die Uhrzeit.
     var when: WhenText {
@@ -181,6 +187,7 @@ struct CountdownInfo {
         case .overdue: return L("Seit heute überfällig", "Overdue since today")
         case .today: return L("Heute", "Today") + time
         case .upcoming where dayDelta == 1: return L("Morgen", "Tomorrow") + time
+        case .upcoming where countsWorkdays: return shortText + time
         case .upcoming: return L("In \(dayDelta) Tagen", "In \(dayDelta) days") + time
         default: return phrase
         }
@@ -189,6 +196,9 @@ struct CountdownInfo {
     /// Skala passend zur Tageszahl: ein Strich je Tag, der noch bleibt.
     func scale(limit: Int) -> TimeScale {
         let start = item.schedule.intervalStart(now: now, calendar: WidgetData.calendar)
+        if let region = item.workdays, let scale = RunningTimePlanner.workdayScale(
+            for: item.schedule, since: start, now: now, calendar: WidgetData.calendar, limit: limit, region: region
+        ) { return scale }
         return TimeScale(
             remaining: TimeInterval(max(0, dayDelta)) * 86_400, elapsed: now.timeIntervalSince(start), limit: limit, usesHours: false
         )

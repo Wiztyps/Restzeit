@@ -29,8 +29,9 @@ enum News {
             Point(symbol: "paintpalette", title: L("Neues Aussehen", "A new look"),
                   text: L("Vier Farbthemen, hell und dunkel, und drei App-Symbole zur Wahl.",
                           "Four color themes, light and dark, and three app icons to choose from.")),
-            Point(symbol: "square.grid.2x2", title: L("Neue Widgets", "New widgets"),
-                  text: L("Ein Strich je Tag zeigt dir, wie viel Zeit noch bleibt.", "One mark per day shows you how much time is left."))
+            Point(symbol: "square.grid.2x2", title: L("Widgets und Sperrbildschirm", "Widgets and Lock Screen"),
+                  text: L("Ein Strich je Tag zeigt, wie viel Zeit bleibt. Kurz vor einem Termin läuft ein Countdown auf dem Sperrbildschirm.",
+                          "One mark per day shows how much time is left. Shortly before an event, a countdown runs on the Lock Screen."))
         ]
     }
 }

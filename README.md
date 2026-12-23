@@ -10,7 +10,7 @@ Abschnitt [Den Namen ändern](#den-namen-ändern).
 
 **Stand:** Version 1.0 ist seit dem 21. Dezember 2026 [im App Store](https://apps.apple.com/de/app/restzeit-t/id6848832170)
 (dort als „Restzeit T-“). Version 1.1 entsteht im Zweig `version-1.1`. Ihre Kernlogik
-(Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 129 Unit-Tests abgesichert. App,
+(Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 146 Unit-Tests abgesichert. App,
 Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 
 ---
@@ -29,6 +29,9 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
   - **Ab Erledigung**: Der nächste Termin wird ab dem Tag der Erledigung berechnet. Wer den Wasserfilter 3 Wochen zu
     spät wechselt, bekommt den nächsten Termin 3 Monate *nach dem Wechsel*.
 - Erledigen (auch rückwirkend), Überspringen, Verschieben, Rückgängig machen, Verlauf mit Pünktlichkeit.
+- **Schnell verschieben:** Lange auf eine Aufgabe drücken → *Verschieben* → Heute, Morgen, Wochenende, Nächste Woche oder
+  ein eigenes Datum. Sind mindestens zwei Aufgaben überfällig, verschiebt *Alles auf heute* neben der Überschrift alle auf
+  einmal. Beides lässt sich rückgängig machen.
 - Felder für Ort, Link, Person oder Telefon, Dauer, Priorität, Unterliste und Notizen.
 
 **Schnell eintragen**
@@ -38,6 +41,8 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
   unter *Einstellungen → Darstellung* offen. Dort lässt es sich auch gleich beim Öffnen der App zeigen.
 - **Einsprechen** über das Mikrofon, die Erkennung läuft auf dem iPhone. Ohne App geht es über Siri: „Neuer Eintrag in
   Taskpilot“.
+- **Tasten** für Kontrollzentrum, Sperrbildschirm und Aktionstaste: *Neuer Eintrag* öffnet das Schreibfeld, *Einsprechen*
+  gleich das Mikrofon.
 - **Teilen an Taskpilot** aus anderen Apps: Text, Webseiten, Links, Bilder, PDF- und Kalenderdateien, Kontakte und Orte.
   Datum, Ort und Notiz füllt die App vor.
 - Frisch Angelegtes steht zuerst oben und reiht sich beim Wechsel der Ansicht ein.
@@ -59,6 +64,7 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 - **Kalender** mit eigenen Terminen und denen aus den verbundenen iOS-Kalendern. *Monat*: das Raster, darunter ab dem
   gewählten Tag alle weiteren Tage mit Überschrift, samt Aufgaben und Erledigtem. *Liste*: nur Termine, alle kommenden
   untereinander. Beide reichen so weit wie der Zeitraum unter *Einstellungen → Kalender und Erinnerungen*.
+- **iPhone-Suche:** Offene Einträge erscheinen in der Suche auf dem Home-Bildschirm. Ein Tipp öffnet den Eintrag.
 - Statistik für Woche, Monat und Jahr: Pünktlichkeit, Erledigtes im Verlauf, was in den nächsten Wochen ansteht.
 - Liste als **PDF** (Menü „Mehr“ in Übersicht und Listen).
 
@@ -71,6 +77,11 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 - Vier Farbthemen (Marine, Tanne, Pflaume, Graphit), hell und dunkel. App-Symbol zur Wahl: Treppe, Uhr oder Schlange.
 - Privat und Arbeit lassen sich trennen (*Einstellungen → Listen*) und oben in der Übersicht umschalten. „Arbeit“ hat eigene
   Farben, der Aufbau ist derselbe.
+  - Ein **iOS-Fokus** kann umschalten: *iPhone-Einstellungen → Fokus → einen Fokus wählen → Filter hinzufügen → Taskpilot*.
+    Geht der Fokus aus, steht wieder der vorige Bereich da.
+  - Mit *Nur Arbeitstage zählen* steht in Arbeit „8 Arbeitstage“ statt „12 Tage“. Wochenenden und die Feiertage des
+    gewählten Bundeslands (oder Österreichs) fallen weg. Überfälliges und Einträge aus Listen für beide Bereiche zählen
+    weiter in Tagen.
 - Deutsch und Englisch, umschaltbar in den Einstellungen.
 - Einführung auf vier Seiten vor dem ersten Start, später unter *Einstellungen → Hilfe und Info → Einführung ansehen*.
 - Nach dem Update auf 1.1 zeigt eine Seite einmal, was neu ist, vor allem den neuen Namen. Später steht sie unter
@@ -84,11 +95,14 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 **Mitteilungen** mit Vorlaufzeiten pro Eintrag, täglicher Erinnerung bei Überfälligkeit, optionaler Tagesübersicht,
 Zahl am App-Symbol und den Aktionen „Erledigt“ und „Morgen erinnern“.
 
+**Countdown auf dem Sperrbildschirm** (und in der Dynamic Island) in den letzten Stunden vor einem Termin. Details unter
+[Widgets](#widgets).
+
 **Siri und Kurzbefehle**: „Neuer Eintrag in Taskpilot“, „Was steht an in Taskpilot“, „Erledige *Eintrag* in Taskpilot“,
 „Öffne *Eintrag* in Taskpilot“.
 
 **Datensicherung**: iCloud-Synchronisierung, automatische Sicherung (Ordner auf dem iPhone oder z. B. in iCloud Drive),
-Export und Wiederherstellung als Datei, CSV-Export. Details unten.
+Export und Wiederherstellung als Datei, CSV-Export. Gelöschte Einträge lassen sich 30 Tage lang zurückholen. Details unten.
 
 **Datenschutz**: Keine Konten, keine Werbung, kein Tracking, keine Analyse-Dienste, kein eigener Server.
 
@@ -227,6 +241,13 @@ Umgekehrt trägt *Mehr (…) → In Kalender eintragen* auf der Detailseite eine
 - **Anpassen:** Widget lange drücken → *Widget bearbeiten*.
 - **Abhaken im Widget:** Das Häkchen erscheint sofort. Den Verlauf, den nächsten Termin und neue Erinnerungen
   übernimmt die App beim nächsten Öffnen oder bei der nächsten Hintergrundaktualisierung.
+- **Tasten im Kontrollzentrum:** Kontrollzentrum öffnen → oben links **„+“** → *Steuerelement hinzufügen* → „Taskpilot“. Auf
+  dem Sperrbildschirm ersetzen sie unten die Taschenlampe oder die Kamera (*Anpassen → Sperrbildschirm*).
+
+**Countdown auf dem Sperrbildschirm.** Für den nächsten Termin mit Uhrzeit, an den Taskpilot erinnert, immer nur einer.
+Ab iOS 26 beginnt er von selbst zwei Stunden vorher. Davor startet er, wenn die App in den letzten vier Stunden vor dem
+Termin geöffnet wird. Beim ersten Mal fragt iOS, ob Taskpilot das darf. Wer ihn wegwischt, sieht ihn für diesen Termin nicht
+noch einmal. Abschalten unter *Einstellungen → Mitteilungen → Sperrbildschirm-Countdown*.
 
 ---
 
@@ -246,6 +267,10 @@ der App aufzubewahren. Einstellbar unter *Einstellungen → Daten und Sicherung*
    - **Zusammenführen**: Fehlende Einträge werden ergänzt, vorhandene nur aktualisiert, wenn die Sicherung neuer ist.
    - **Ersetzen**: Alle aktuellen Daten werden durch die Sicherung ersetzt.
    Vorher zeigt die App, was sich ändert.
+
+**Zuletzt gelöscht:** Gelöschte Einträge bleiben samt Verlauf 30 Tage lang unter *Daten und Sicherung → Zuletzt gelöscht*,
+auch wenn sie in Kalender oder Erinnerungen gelöscht wurden. *Zurückholen* stellt sie wieder her, bei verbundenen Einträgen
+auch dort. Vergangene Termine, die nur verschwinden, weil sie vorbei sind, stehen nicht darunter.
 
 Vor dem ersten Start von Version 1.1 legt die App zusätzlich eine Kopie der alten Datenbank an.
 
@@ -320,21 +345,24 @@ Restzeit/
 ├── App/                        iPhone-App
 │   ├── RestzeitApp.swift       Einstieg: Startbild sofort, Datenbank im Hintergrund
 │   ├── Data/                   SwiftData-Modell (CloudKit-tauglich), Datenbank, Aktionen (Erledigen, Verschieben …)
-│   ├── Services/               Abgleich, Import, Mitteilungen, Sicherung, Diktat, PDF, App-Symbol, Einstellungen
-│   ├── Intents/                Siri und Kurzbefehle
+│   ├── Services/               Abgleich, Import, Mitteilungen, Sperrbildschirm-Countdown, iPhone-Suche, Sicherung, Diktat,
+│   │                           PDF, App-Symbol, Einstellungen
+│   ├── Intents/                Siri, Kurzbefehle und Fokusfilter
 │   ├── Views/                  Übersicht, Kalender, Statistik, Detail, Editor, Import, Einstellungen, Einführung, Spielmodus
 │   ├── Entitlements/           Berechtigungen (App Group, iCloud), je nach Schalter in der xcconfig
 │   ├── Assets.xcassets         App-Symbole (hell, dunkel, getönt) und Akzentfarbe
-│   ├── *.xcstrings             Texte, die iOS selbst anzeigt (Berechtigungen, Kurzbefehle), deutsch und englisch
+│   ├── Resources/              Texte, die iOS selbst anzeigt (Kurzbefehle, Fokusfilter, Tasten), deutsch und englisch;
+│   │                           stummer Ton für den Countdown
+│   ├── InfoPlist.xcstrings     Texte der Berechtigungen, AppShortcuts.xcstrings die Sätze für Siri
 │   ├── Info.plist
 │   └── PrivacyInfo.xcprivacy
-├── Widgets/                    Widget-Erweiterung (Ablaufende Zeit, Countdown, Anstehend, Überblick)
+├── Widgets/                    Widgets (Ablaufende Zeit, Countdown, Anstehend, Überblick), Sperrbildschirm-Countdown, Tasten
 ├── Share/                      Teilen-Funktion: liest Text, Webseiten, Bilder, PDF- und Kalenderdateien
 ├── Shared/                     Gemeinsam genutzt (App Group, Farbthemen, Zeitskala, Formatierung, Mitteilungen, App Intents)
 ├── Packages/RestzeitCore/      Plattformunabhängige Kernlogik mit Unit-Tests
 │   ├── Sources/RestzeitCore/   Termine und Wiederholungen, Texterkennung, Abgleichplanung, Texte (de/en), Kalenderdateien,
-│   │                           Sicherung, Statistik, Punkte, Widget-Daten, Symbolvorschläge
-│   └── Tests/                  116 Tests
+│   │                           Sicherung, Statistik, Punkte, Widget-Daten, Symbolvorschläge, Arbeitstage und Feiertage
+│   └── Tests/                  146 Tests
 ├── Config/Restzeit.xcconfig    Eigene Einstellungen (Kennung, Team, App Group, iCloud, Version)
 ├── .github/workflows/ipa.yml   GitHub baut bei jedem Code-Push eine IPA-Datei (für SideStore)
 ├── docs/
@@ -354,6 +382,9 @@ Restzeit/
 - Alle Texte der Oberfläche stehen direkt an der Stelle, an der sie gebraucht werden: `L("Deutsch", "English")`.
 - Farben kommen immer aus `@Environment(\.theme)`. Das Farbthema beim ersten Start steht in `ThemeID.standard`
   (`Shared/Theme.swift`); dazu passen `AppIcon`, `AccentColor` und `LaunchBackground` in den Assets.
+- `App/Localizable.xcstrings` und `Widgets/Localizable.xcstrings` sind abgelöst und gehören zu keinem Target mehr, die Texte
+  stehen unter `Resources`. Xcode ergänzte die alten Dateien bei jedem Bauen. Sie bleiben unverändert liegen, damit *Pull*
+  nicht an diesen lokalen Änderungen scheitert. `SWIFT_EMIT_LOC_STRINGS = NO` verhindert, dass das wieder passiert.
 
 ## Bekannte Grenzen
 
@@ -363,3 +394,7 @@ Restzeit/
 - Im Widget abgehakte Aufgaben verarbeitet die App vollständig erst beim nächsten Öffnen oder bei der nächsten
   Hintergrundaktualisierung.
 - Einsprechen in der App braucht ein iPhone und eine Sprache, die iOS ohne Internet erkennt. Sonst hilft Siri.
+- Den Countdown auf dem Sperrbildschirm kann nur die geöffnete App starten oder planen. Ein Termin, der erst danach über
+  Kalender oder ein anderes Gerät dazukommt, bekommt ihn beim nächsten Öffnen. Kommt die App bis zum Termin nicht mehr zum
+  Zug, bleibt der Countdown danach mit „Jetzt“ stehen, bis die App läuft oder jemand ihn wegwischt, höchstens zwölf Stunden
+  nach seinem Beginn.

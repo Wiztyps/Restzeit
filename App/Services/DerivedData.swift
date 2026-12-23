@@ -8,22 +8,30 @@ import SwiftData
 import UIKit
 import WidgetKit
 
-/// Alles, was aus den Daten abgeleitet wird: Widget-Schnappschuss, Mitteilungen, App-Symbol-Zahl.
+/// Alles, was aus den Daten abgeleitet wird: Widget-Schnappschuss, Mitteilungen, App-Symbol-Zahl, Countdown auf dem
+/// Sperrbildschirm und iPhone-Suche.
 @MainActor
 enum DerivedData {
     static func refresh(context: ModelContext) async {
         let items = (try? context.fetch(FetchDescriptor<CountdownItem>())) ?? []
         let categories = (try? context.fetch(FetchDescriptor<ItemCategory>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []
         writeWidgetSnapshot(items: items, categories: categories)
-        await NotificationService.shared.reschedule(items: items)
-        // Die Zahl am Symbol zählt nur, was die Übersicht auch zeigt.
-        let hidden = AppSettings.hiddenLists
-        await NotificationService.shared.updateBadge(items: hidden.isEmpty ? items : items.filter { !hidden.hides($0) })
+        // Alles vorab in Werte übersetzen: Während der Wartezeiten darunter kann ein Eintrag gelöscht werden, und wer dann
+        // noch auf ihn zugreift, bringt die App zum Absturz.
+        let reminders = NotificationService.inputs(items)
+        let badge = NotificationService.badgeCount(items)
+        let countdowns = LiveCountdown.candidates(items)
+        let entries = SearchIndex.entries(items)
+        await NotificationService.shared.reschedule(reminders)
+        await NotificationService.shared.updateBadge(badge)
+        await LiveCountdown.refresh(countdowns)
+        await SearchIndex.update(entries)
     }
 
     private static var lastSnapshot: WidgetSnapshot?
 
     static func writeWidgetSnapshot(items: [CountdownItem], categories: [ItemCategory]) {
+        let workdays = AppSettings.workdays
         let widgetItems = items
             .filter { !$0.isCompleted }
             .map {
@@ -35,7 +43,8 @@ enum DerivedData {
                     categoryID: $0.category?.id,
                     isPinned: $0.isPinned,
                     schedule: $0.schedule,
-                    priority: $0.priority
+                    priority: $0.priority,
+                    workdays: $0.workdays(in: workdays)
                 )
             }
         let widgetCategories = categories.map {
@@ -252,7 +261,10 @@ enum BackgroundRefresh {
         let request = BGAppRefreshTaskRequest(identifier: identifier)
         // Wer den Kalender abgleicht, möchte Neues früher sehen.
         let hours: TimeInterval = MirrorService.shared.isConfigured ? 0.5 : 6
-        request.earliestBeginDate = Date(timeIntervalSinceNow: hours * 3600)
+        var date = Date(timeIntervalSinceNow: hours * 3600)
+        // Damit der Countdown auf dem Sperrbildschirm nach dem Termin nicht stehen bleibt
+        if let countdown = LiveCountdown.nextRefresh { date = min(date, countdown) }
+        request.earliestBeginDate = date
         try? BGTaskScheduler.shared.submit(request)
     }
 

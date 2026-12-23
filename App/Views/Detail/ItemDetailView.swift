@@ -29,7 +29,6 @@ struct ItemDetailLoader: View {
 private enum DetailSheet: String, Identifiable {
     case edit
     case completeAt
-    case postpone
     case addToCalendar
 
     var id: String { rawValue }
@@ -89,7 +88,7 @@ struct ItemDetailView: View {
         ) {
             Button(L("Löschen", "Delete"), role: .destructive) { deleteAndClose() }
         } message: {
-            Text(L("Der Verlauf wird ebenfalls gelöscht.", "Its history will be deleted as well."))
+            Text(L("30 Tage lang steht er noch unter Einstellungen, Daten und Sicherung.", "It stays in Settings, Data and backup, for another 30 days."))
         }
     }
 
@@ -139,11 +138,7 @@ struct ItemDetailView: View {
                     Label(L("Termin überspringen", "Skip this date"), systemImage: "forward")
                 }
             }
-            Button {
-                sheet = .postpone
-            } label: {
-                Label(schedule.hasDueDate ? L("Verschieben", "Postpone") : L("Termin festlegen", "Set a date"), systemImage: "calendar.badge.clock")
-            }
+            PostponeMenu(item: item)
             let missed = schedule.missedOccurrences(now: now, calendar: calendar)
             if missed > 0 {
                 Button {
@@ -371,18 +366,6 @@ struct ItemDetailView: View {
                 let completion = calendar.isDateInToday(date) ? Date.now : calendar.noon(of: date)
                 ItemFeedback.complete(item, at: completion, context: context, toasts: toasts)
             }
-        case .postpone:
-            DateChoiceSheet(
-                title: item.hasDueDate ? L("Verschieben auf", "Postpone to") : L("Termin festlegen", "Set a date"),
-                confirmTitle: L("Übernehmen", "Apply"),
-                initialDate: calendar.date(byAdding: .day, value: 1, to: item.hasDueDate ? max(item.dueDate, .now) : .now) ?? .now,
-                range: Date.now...,
-                includesTime: !item.isAllDay
-            ) { date in
-                ItemActions.postpone(item, to: date, in: context)
-                let text = AppFormat.listDate(item.dueDate, isAllDay: item.isAllDay)
-                toasts.show(L("Neuer Termin: \(text)", "New date: \(text)"), systemImage: "calendar")
-            }
         case .addToCalendar:
             AddToCalendarSheet(item: item) { self.sheet = nil }
                 .ignoresSafeArea()
@@ -416,6 +399,7 @@ struct ItemDetailView: View {
 /// Titel, große Zahl und die Zeitskala bis zum Termin. Gehört in eine `mainRow`.
 private struct DetailHero: View {
     @Environment(\.theme) private var theme
+    @Environment(\.workdays) private var region
     let item: CountdownItem
     let now: Date
     let style: CountdownStyle
@@ -424,6 +408,7 @@ private struct DetailHero: View {
         let schedule = item.schedule
         let calendar = AppFormat.calendar
         let state = schedule.state(now: now, calendar: calendar)
+        let workdays = item.workdays(in: region)
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(subtitle)
@@ -434,10 +419,10 @@ private struct DetailHero: View {
                     .foregroundStyle(theme.onMain)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            value(schedule, state: state, calendar: calendar)
+            value(schedule, state: state, calendar: calendar, workdays: workdays)
             if schedule.hasDueDate && state != .completed && state != .past {
                 TimeScaleView(
-                    scale: RunningTimePlanner.scale(for: schedule, now: now, calendar: calendar, limit: 60),
+                    scale: RunningTimePlanner.scale(for: schedule, now: now, calendar: calendar, limit: 60, workdays: workdays),
                     color: theme.onMain, current: theme.signal
                 )
                 .frame(height: 20)
@@ -464,7 +449,7 @@ private struct DetailHero: View {
     }
 
     @ViewBuilder
-    private func value(_ schedule: ItemSchedule, state: DueState, calendar: Calendar) -> some View {
+    private func value(_ schedule: ItemSchedule, state: DueState, calendar: Calendar, workdays: HolidayRegion?) -> some View {
         let due = schedule.effectiveDueDate(now: now, calendar: calendar)
         if schedule.hasDueDate && !schedule.isAllDay && state != .completed && due > now && due.timeIntervalSince(now) < 86_400 {
             Text(timerInterval: now...due, countsDown: true)
@@ -474,10 +459,11 @@ private struct DetailHero: View {
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
         } else {
-            let badge = Countdown.badge(for: schedule, now: now, calendar: calendar)
+            let badge = Countdown.badge(for: schedule, now: now, calendar: calendar, workdays: workdays)
+            let phrase = Countdown.phrase(for: schedule, now: now, calendar: calendar, workdays: workdays)
             let isLong = badge.unit.isEmpty
             HStack(alignment: .firstTextBaseline, spacing: 7) {
-                Text(isLong ? Countdown.phrase(for: schedule, now: now, calendar: calendar) : badge.value)
+                Text(isLong ? phrase : badge.value)
                     .font(.system(size: isLong ? 34 : 54, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(state == .overdue || state == .today ? theme.signal : theme.onMain)
@@ -492,7 +478,7 @@ private struct DetailHero: View {
             }
             .lineLimit(1)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Countdown.phrase(for: schedule, now: now, calendar: calendar))
+            .accessibilityLabel(phrase)
         }
     }
 

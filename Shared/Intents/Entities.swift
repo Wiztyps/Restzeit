@@ -30,7 +30,7 @@ struct ItemEntity: AppEntity {
         self.init(
             id: item.id,
             title: item.title,
-            subtitle: Countdown.phrase(for: item.schedule, now: now, calendar: AppFormat.calendar)
+            subtitle: Countdown.phrase(for: item.schedule, now: now, calendar: AppFormat.calendar, workdays: item.workdays)
         )
     }
 }

@@ -34,7 +34,8 @@ Bei 1.0 ist das erledigt.
 
 1. **Neuen Stand holen:** Ist das Projekt über Xcode geladen (*Clone Git Repository…*, Zweig **`version-1.1`**), genügt oben im
    Menü **Integrate → Pull…** → **Pull**. Mit GitHub Desktop: **Fetch origin** → bei *Current Branch* den Zweig
-   **`version-1.1`** wählen → **Pull origin**, danach `Restzeit.xcodeproj` öffnen.
+   **`version-1.1`** wählen → **Pull origin**, danach `Restzeit.xcodeproj` öffnen. Meldet Xcode lokale Änderungen:
+   **Integrate → Discard All Changes…**, dann noch einmal **Pull**.
 2. **Signing prüfen** (Phase 4, Schritt 4): Neu ist das dritte Target **RestzeitShare** (die Teilen-Funktion). Xcode meldet
    dafür die Kennung `kayu.restzeit.share` selbst an. Bei einem roten Fehler auf **Try Again** klicken.
 3. **Vorher sichern:** in der App auf dem iPhone eine Sicherung exportieren und in „Dateien“ ablegen.
@@ -50,10 +51,18 @@ Bei 1.0 ist das erledigt.
    - In Safari eine Seite und in Fotos ein Bild mit einem Datum an Taskpilot teilen.
    - Farbthema, hell und dunkel, App-Symbol und Sprache umschalten, dann Privat und Arbeit trennen.
    - Widgets neu hinzufügen, vor allem „Ablaufende Zeit“, und eine Aufgabe im Widget abhaken.
-5. **iCloud-Schema neu übertragen** (Phase 6 komplett wiederholen). 1.1 bringt neue Felder und zwei neue Datentypen mit.
+   - Lange auf eine Aufgabe drücken → **Verschieben** → *Morgen*. Danach etwas löschen und unter *Einstellungen → Daten und
+     Sicherung → Zuletzt gelöscht* zurückholen.
+   - Einen Eintrag für in einer Stunde anlegen und das iPhone sperren: Der Countdown läuft auf dem Sperrbildschirm.
+   - Kontrollzentrum öffnen → **„+“** → **Steuerelement hinzufügen** → „Taskpilot“ → beide Tasten ausprobieren.
+   - Auf dem Home-Bildschirm nach einem Eintrag suchen und den Treffer antippen.
+   - Unter *Einstellungen → Listen* die Arbeitstage einschalten. Dann in den iPhone-Einstellungen bei einem **Fokus** den Filter
+     „Taskpilot“ hinzufügen, *Arbeit* wählen und den Fokus ein- und ausschalten.
+5. **iCloud-Schema neu übertragen** (Phase 6 komplett wiederholen). 1.1 bringt neue Felder und drei neue Datentypen mit.
    **Ohne diesen Schritt synchronisiert die App-Store-Version nicht mehr richtig.** Der Weg in der App heißt jetzt
-   *Einstellungen → Daten und Sicherung → Entwicklung → iCloud-Schema anlegen*. Danach stehen unter *Record Types* fünf
-   Einträge: `CD_CountdownItem`, `CD_ItemCategory`, `CD_CompletionRecord`, `CD_RewardItem`, `CD_PointEntry`.
+   *Einstellungen → Daten und Sicherung → Entwicklung → iCloud-Schema anlegen*. Danach stehen unter *Record Types* sechs
+   Einträge: `CD_CountdownItem`, `CD_ItemCategory`, `CD_CompletionRecord`, `CD_RewardItem`, `CD_PointEntry`,
+   `CD_DeletedEntry`.
 6. **Archivieren und hochladen** (Phase 10), dann am besten kurz über **TestFlight** testen (Phase 11).
 7. **Webseiten:** Claude Bescheid sagen. Die neuen Fassungen von Datenschutzerklärung und Support-Seite sind vorbereitet und
    müssen online sein, bevor 1.1 eingereicht wird.
@@ -189,7 +198,7 @@ Die Datenstruktur, das „Schema“, muss einmal von Development nach Production
 2. Im Browser [icloud.developer.apple.com](https://icloud.developer.apple.com) öffnen, anmelden → **CloudKit Database**.
 3. Oben den Container `iCloud.kayu.restzeit` wählen und die Umgebung **Development**.
 4. Links unter **Schema → Record Types** prüfen, ob `CD_CountdownItem`, `CD_ItemCategory` und `CD_CompletionRecord`
-   da sind, ab Version 1.1 auch `CD_RewardItem` und `CD_PointEntry`.
+   da sind, ab Version 1.1 auch `CD_RewardItem`, `CD_PointEntry` und `CD_DeletedEntry`.
 5. Links unten **Deploy Schema Changes…** → Übersicht prüfen → **Deploy**.
 6. Zur Kontrolle oben auf **Production** umschalten: Dieselben Record Types sind jetzt auch dort.
 
@@ -359,6 +368,8 @@ TestFlight installiert genau die Version, die Apple prüft, und nutzt die echte 
 | Die App-Store-Version synchronisiert nicht | Phase 6 fehlt oder wurde nach einer Modelländerung (z. B. 1.1) nicht wiederholt |
 | Taskpilot fehlt beim Teilen | App einmal öffnen. In der App-Reihe ganz rechts auf „Mehr“ tippen und Taskpilot einschalten |
 | Aufgaben fehlen im Apple Kalender | In der Kalender-App unter *Kalender* den Eintrag *Geplante Erinnerungen* einschalten (ab iOS 18) |
+| Der Countdown fehlt auf dem Sperrbildschirm | *iPhone-Einstellungen → Apps → Taskpilot → Live-Aktivitäten* einschalten. Der Termin braucht eine Uhrzeit und eine Mitteilung |
+| „Pull“ meldet lokale Änderungen | **Integrate → Discard All Changes…**, dann noch einmal **Pull** |
 | Neue Version lässt sich in App Store Connect nicht anlegen | Die vorige Version muss erst „Bereit für den Vertrieb“ sein |
 | Die Bundle-ID fehlt beim Anlegen in App Store Connect | Zuerst einmal aus Xcode auf das iPhone bauen (Phase 5) |
 | Der Build erscheint nicht in App Store Connect | Auf die E-Mail nach der Verarbeitung warten, auch im Spam-Ordner nachsehen |

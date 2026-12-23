@@ -48,7 +48,7 @@ struct SettingsScreen: View {
                     }
                     Section {
                         link(.backup, L("Daten und Sicherung", "Data and backup"), "externaldrive",
-                             L("iCloud, Sicherung, Import", "iCloud, backup, import"))
+                             L("Sicherung, Import, zuletzt Gelöschtes", "Backup, import, recently deleted"))
                         Picker(selection: $language) {
                             ForEach(LanguageChoice.allCases) { Text($0.title).tag($0.rawValue) }
                         } label: {
@@ -98,6 +98,7 @@ struct SettingsScreen: View {
         case .lists: ListSettingsView()
         case .notifications: ReminderSettingsView()
         case .backup: BackupView()
+        case .trash: TrashView()
         case .widgets: WidgetHelpView()
         case .about: AboutView()
         case .statistics: StatisticsContent()

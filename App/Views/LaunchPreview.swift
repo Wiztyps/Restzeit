@@ -135,7 +135,7 @@ struct LaunchPreview: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            RestValue(schedule: item.schedule, now: now)
+            RestValue(schedule: item.schedule, now: now, workdays: item.workdays)
         }
         .gridRow()
     }

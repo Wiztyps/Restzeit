@@ -9,6 +9,7 @@ import SwiftUI
 struct EntryRow: View {
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.workdays) private var workdays
     let item: CountdownItem
     let now: Date
     var style: CountdownStyle = .days
@@ -28,12 +29,12 @@ struct EntryRow: View {
                         .foregroundStyle(theme.ink2)
                 }
                 if typeSize.isAccessibilitySize {
-                    RestValue(schedule: schedule, now: now)
+                    RestValue(schedule: schedule, now: now, workdays: item.workdays(in: workdays))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if !typeSize.isAccessibilitySize {
-                RestValue(schedule: schedule, now: now)
+                RestValue(schedule: schedule, now: now, workdays: item.workdays(in: workdays))
             }
         }
     }
@@ -175,16 +176,30 @@ struct CompleteButton: View {
     }
 }
 
+private struct WorkdaysKey: EnvironmentKey {
+    static let defaultValue: HolidayRegion? = nil
+}
+
+extension EnvironmentValues {
+    /// Feiertage, wenn im Bereich Arbeit nur Arbeitstage zählen, sonst `nil`. Gesetzt in `RootView`.
+    var workdays: HolidayRegion? {
+        get { self[WorkdaysKey.self] }
+        set { self[WorkdaysKey.self] = newValue }
+    }
+}
+
 /// Restzeit rechts in der Zeile: große Zahl mit Einheit, „Heute“, „Morgen“ oder eine Uhrzeit.
 struct RestValue: View {
     @Environment(\.theme) private var theme
     let schedule: ItemSchedule
     let now: Date
+    /// Nur Arbeitstage zählen.
+    var workdays: HolidayRegion?
 
     var body: some View {
         let calendar = AppFormat.calendar
         let state = schedule.state(now: now, calendar: calendar)
-        let text = RestText(schedule: schedule, now: now)
+        let text = RestText(schedule: schedule, now: now, workdays: workdays)
         VStack(alignment: .trailing, spacing: 0) {
             Text(text.value)
                 .font(text.unit.isEmpty ? .callout.weight(.semibold) : .title3.weight(.bold))
@@ -200,7 +215,7 @@ struct RestValue: View {
         .lineLimit(1)
         .fixedSize()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Countdown.phrase(for: schedule, now: now, calendar: calendar))
+        .accessibilityLabel(Countdown.phrase(for: schedule, now: now, calendar: calendar, workdays: workdays))
     }
 }
 
@@ -209,10 +224,10 @@ struct RestText {
     var value: String
     var unit: String
 
-    init(schedule: ItemSchedule, now: Date) {
+    init(schedule: ItemSchedule, now: Date, workdays: HolidayRegion? = nil) {
         let calendar = AppFormat.calendar
         let state = schedule.state(now: now, calendar: calendar)
-        let badge = Countdown.badge(for: schedule, now: now, calendar: calendar)
+        let badge = Countdown.badge(for: schedule, now: now, calendar: calendar, workdays: workdays)
         value = badge.value
         unit = badge.unit
         switch state {
@@ -266,7 +281,7 @@ enum ItemFeedback {
         let title = item.title
         toasts.show(L("„\(title)“ hinzugefügt", "“\(title)” added"), systemImage: "plus.circle.fill", actionTitle: L("Rückgängig", "Undo")) {
             guard let item = ItemActions.item(with: id, in: context) else { return }
-            ItemActions.delete(item, alsoInCalendar: true, in: context)
+            ItemActions.delete(item, alsoInCalendar: true, keepsCopy: false, in: context)
         }
     }
 
@@ -308,6 +323,34 @@ enum ItemFeedback {
         }
     }
 
+    static func postpone(_ item: CountdownItem, to date: Date, context: ModelContext, toasts: ToastCenter) {
+        let before = [item.id: item.schedule]
+        let hadDate = item.hasDueDate
+        ItemActions.postpone(item, to: date, in: context)
+        let text = AppFormat.listDate(item.dueDate, isAllDay: item.isAllDay)
+        toasts.show(
+            hadDate ? L("Verschoben auf \(text)", "Moved to \(text)") : L("Termin festgelegt: \(text)", "Date set: \(text)"),
+            systemImage: "calendar", actionTitle: L("Rückgängig", "Undo")
+        ) {
+            ItemActions.resetSchedules(before, in: context)
+        }
+    }
+
+    /// „Alles auf heute“ bei „Überfällig“.
+    static func moveToToday(_ items: [CountdownItem], context: ModelContext, toasts: ToastCenter) {
+        let now = Date.now, calendar = AppFormat.calendar
+        let before = Dictionary(items.map { ($0.id, $0.schedule) }, uniquingKeysWith: { first, _ in first })
+        guard !before.isEmpty else { return }
+        ItemActions.postpone(items.map { ($0, PostponePlanner.date(in: 0, for: $0.schedule, now: now, calendar: calendar)) }, in: context)
+        toasts.show(
+            before.count == 1 ? L("1 Aufgabe auf heute verschoben", "1 task moved to today")
+                : L("\(before.count) Aufgaben auf heute verschoben", "\(before.count) tasks moved to today"),
+            systemImage: "calendar", actionTitle: L("Rückgängig", "Undo")
+        ) {
+            ItemActions.resetSchedules(before, in: context)
+        }
+    }
+
     /// Löscht sofort – oder fragt nach, ob ein verknüpfter Termin auch im Kalender verschwinden soll.
     /// Kopien im eigenen Kalender „Restzeit“ gehen ohne Rückfrage mit.
     static func delete(_ item: CountdownItem, context: ModelContext, toasts: ToastCenter) {
@@ -325,7 +368,7 @@ enum ItemFeedback {
         let isOwnCopy = MirrorService.shared.isOwnCopy(item)
         ItemActions.delete(item, alsoInCalendar: alsoInCalendar, in: context)
         let message = L("„\(title)“ gelöscht", "“\(title)” deleted")
-        // Fremde Termine (Gäste, Anhänge) lassen sich von hier aus nicht vollständig zurückholen.
+        // Fremde Termine kämen ohne Gäste und Anhänge zurück. Das geht nur bewusst unter „Zuletzt gelöscht“.
         guard !alsoInCalendar || isOwnCopy else {
             toasts.show(message, systemImage: "trash.fill")
             return
@@ -357,6 +400,59 @@ final class DeletionPrompt {
     }
 }
 
+/// „Verschieben“ mit den üblichen Tagen, sonst ein beliebiges Datum. Untermenü im Kontextmenü, in der Detailansicht eine Zeile.
+struct PostponeMenu: View {
+    let item: CountdownItem
+    @Environment(\.modelContext) private var context
+    @Environment(\.workdays) private var workdays
+    @Environment(AppRouter.self) private var router
+    @Environment(ToastCenter.self) private var toasts
+
+    var body: some View {
+        let schedule = item.schedule
+        let choices = PostponePlanner.choices(
+            for: schedule, now: .now, calendar: AppFormat.calendar, skipsWeekend: item.workdays(in: workdays) != nil
+        )
+        Menu {
+            ForEach(choices) { choice in
+                Button {
+                    ItemFeedback.postpone(item, to: choice.date, context: context, toasts: toasts)
+                } label: {
+                    Text(choice.target.title)
+                    Text(AppFormat.listDate(choice.date, isAllDay: schedule.isAllDay || !schedule.hasDueDate))
+                }
+            }
+            Divider()
+            Button {
+                router.postponing = item
+            } label: {
+                Label(L("Datum wählen …", "Pick a date …"), systemImage: "calendar")
+            }
+        } label: {
+            Label(schedule.hasDueDate ? L("Verschieben", "Postpone") : L("Termin festlegen", "Set a date"), systemImage: "calendar.badge.clock")
+        }
+    }
+}
+
+/// „Datum wählen …“ aus dem Menü „Verschieben“.
+struct PostponeSheet: View {
+    let item: CountdownItem
+    @Environment(\.modelContext) private var context
+    @Environment(ToastCenter.self) private var toasts
+
+    var body: some View {
+        DateChoiceSheet(
+            title: item.hasDueDate ? L("Verschieben auf", "Postpone to") : L("Termin festlegen", "Set a date"),
+            confirmTitle: L("Übernehmen", "Apply"),
+            initialDate: AppFormat.calendar.date(byAdding: .day, value: 1, to: item.hasDueDate ? max(item.dueDate, .now) : .now) ?? .now,
+            range: Date.now...,
+            includesTime: !item.isAllDay
+        ) { date in
+            ItemFeedback.postpone(item, to: date, context: context, toasts: toasts)
+        }
+    }
+}
+
 /// Kontextmenü für Einträge (Übersicht und Kalender).
 struct ItemContextMenu: View {
     let item: CountdownItem
@@ -377,6 +473,7 @@ struct ItemContextMenu: View {
                 } label: {
                     Label(L("Erledigt", "Done"), systemImage: "checkmark.circle")
                 }
+                PostponeMenu(item: item)
                 if item.rule.isRepeating {
                     Button {
                         ItemFeedback.skip(item, context: context, toasts: toasts)

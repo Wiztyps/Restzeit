@@ -273,8 +273,7 @@ struct ListScreen: View {
                     EntryLink(item: item, now: now, style: style) { editingItem = $0 }
                 }
             } header: {
-                SectionTitle(title: group.kind.title, detail: "\(group.ids.count)",
-                             tint: group.kind == .fresh ? theme.accent : (group.kind == .overdue ? theme.over : nil))
+                GroupTitle(group: group, items: group.ids.compactMap { byID[$0] })
             }
         }
     }

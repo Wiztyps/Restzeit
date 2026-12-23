@@ -22,6 +22,9 @@ Die App speichert deine Einträge, Listen, den Verlauf erledigter Aufgaben und d
 Damit Widgets und die Teilen-Funktion arbeiten können, liegt eine Kopie der offenen Einträge in einem gemeinsamen
 Speicherbereich der App (App Group). Auch dieser Bereich liegt nur auf deinem Gerät.
 
+Gelöschte Einträge bleiben ab Version 1.1 noch 30 Tage lang unter „Zuletzt gelöscht“, damit du sie zurückholen kannst.
+Danach entfernt die App sie von selbst.
+
 ## iCloud-Synchronisierung
 
 Ist auf deinem iPhone ein iCloud-Account angemeldet, speichert Taskpilot deine Inhalte zusätzlich in deiner **privaten
@@ -69,9 +72,12 @@ auf deinem Gerät gespeichert.
 Tippst du in einem Eintrag auf Ort, Link, Telefonnummer oder E-Mail-Adresse, öffnet iOS die passende App, z. B.
 Karten, Safari oder Telefon, und übergibt ihr diese Angabe. Von selbst passiert das nicht.
 
-## Mitteilungen
+## Mitteilungen und Sperrbildschirm
 
 Mitteilungen werden auf deinem Gerät geplant und angezeigt. Es gibt keinen Mitteilungsdienst von mir.
+
+Vor einem Termin kann die App ab Version 1.1 einen Countdown auf dem Sperrbildschirm zeigen, mit Titel, Uhrzeit und Ort. Er
+entsteht auf deinem Gerät. Unter *Einstellungen → Mitteilungen* schaltest du ihn ab.
 
 ## Datensicherung und Export
 
@@ -85,9 +91,17 @@ Nutzt du Taskpilot mit Siri oder Kurzbefehlen, verarbeitet Apple deine Anfragen 
 Datenschutzbestimmungen. Damit Siri deine Einträge beim Namen findet, stellt die App ihre Titel dem System auf deinem
 Gerät bereit.
 
+## Suche auf dem iPhone (ab Version 1.1)
+
+Damit du offene Einträge über die Suche von iOS findest, trägt die App Titel, Termin, Ort, Liste, Person und Notizen in den
+Suchindex deines iPhones ein. Er liegt auf deinem Gerät. Erledigte und gelöschte Einträge entfernt die App dort wieder. In
+den iOS-Einstellungen kannst du Taskpilot von der Suche ausnehmen.
+
 ## Daten löschen
 
-- In der App: *Einstellungen → Daten und Sicherung → Alle Daten löschen*. Mit iCloud wird die Löschung auf deine
+- Einzelne Einträge stehen nach dem Löschen noch 30 Tage unter *Einstellungen → Daten und Sicherung → Zuletzt gelöscht*.
+  Dort kannst du sie auch sofort endgültig löschen.
+- Alles auf einmal: *Einstellungen → Daten und Sicherung → Alle Daten löschen*. Mit iCloud wird die Löschung auf deine
   anderen Geräte übertragen. Kalender und Erinnerungen bleiben unverändert, auch die
   Kopien unter „Taskpilot“. Kalender und Liste löschst du bei Bedarf in den Apps von Apple.
 - Löschst du die App, werden die Daten auf dem Gerät entfernt, auch der Ordner der App mit ihren Sicherungen.

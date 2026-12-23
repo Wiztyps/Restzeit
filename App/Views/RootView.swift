@@ -17,6 +17,8 @@ struct RootView: View {
     @AppStorage(SettingsKey.appearance, store: AppGroup.defaults) private var appearance = AppearanceChoice.system.rawValue
     @AppStorage(SettingsKey.workspacesEnabled, store: AppGroup.defaults) private var workspacesEnabled = false
     @AppStorage(SettingsKey.workspace, store: AppGroup.defaults) private var workspace = Workspace.personal.rawValue
+    @AppStorage(SettingsKey.countsWorkdays, store: AppGroup.defaults) private var countsWorkdays = false
+    @AppStorage(SettingsKey.holidayRegion, store: AppGroup.defaults) private var holidayRegion = ""
     @AppStorage(SettingsKey.quickEntryOnLaunch, store: AppGroup.defaults) private var quickEntryOnLaunch = false
     @AppStorage(SettingsKey.connectOffered, store: AppGroup.defaults) private var connectOffered = false
     @AppStorage(SettingsKey.newsSeen, store: AppGroup.defaults) private var newsSeen = ""
@@ -31,6 +33,11 @@ struct RootView: View {
         return .theme(raw: colorTheme)
     }
 
+    /// Wie `AppSettings.workdays`, aber so, dass die Oberfläche einer Änderung sofort folgt.
+    private var workdays: HolidayRegion? {
+        workspacesEnabled && !hannahActive && countsWorkdays ? AppSettings.holidayRegion(raw: holidayRegion) : nil
+    }
+
     var body: some View {
         // Vor dem Aufbau: Alle Texte entstehen in der gerade gewählten Sprache.
         let _ = LanguageChoice.apply()
@@ -38,6 +45,7 @@ struct RootView: View {
             // Ein Sprachwechsel baut die Oberfläche einmal neu auf, damit überall die neue Sprache steht.
             .id("\(language)-\(hannahActive)")
             .environment(\.theme, theme)
+            .environment(\.workdays, workdays)
             .environment(\.locale, AppFormat.locale)
             .tint(theme.accent)
             .fontDesign(theme.fontDesign)
@@ -112,6 +120,7 @@ struct RootView: View {
     private func becameActive() {
         LanguageChoice.apply()
         DataCoordinator.shared.activate(toasts: toasts)
+        Task { await FocusSwitch.refresh() }
         guard wasInBackground else { return }
         wasInBackground = false
         NotificationService.shared.registerCategories()
@@ -138,6 +147,7 @@ private struct RootSheets: ViewModifier {
         content
             .sheet(item: $router.quickEntry) { QuickEntrySheet(request: $0) }
             .sheet(item: $router.newItem) { ItemEditorView(request: $0) }
+            .sheet(item: $router.postponing) { PostponeSheet(item: $0) }
             .sheet(isPresented: $router.showingImport) { ImportHubView() }
             .sheet(isPresented: $router.showingNews, onDismiss: offerConnection) { NewsView(buttonTitle: L("Weiter", "Continue")) }
             .sheet(isPresented: $router.showingConnectOffer) { ConnectOffer() }

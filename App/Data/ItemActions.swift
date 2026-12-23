@@ -98,8 +98,25 @@ enum ItemActions {
     }
 
     static func postpone(_ item: CountdownItem, to date: Date, in context: ModelContext) {
-        item.schedule = item.schedule.postponed(to: date, calendar: calendar)
-        item.touch()
+        postpone([(item, date)], in: context)
+    }
+
+    /// Mehrere auf einmal, damit nur einmal gespeichert und abgeglichen wird.
+    static func postpone(_ moves: [(item: CountdownItem, date: Date)], in context: ModelContext) {
+        for move in moves {
+            move.item.schedule = move.item.schedule.postponed(to: move.date, calendar: calendar)
+            move.item.touch()
+        }
+        save(context)
+    }
+
+    /// Setzt Termine auf einen früheren Stand zurück („Rückgängig“ nach dem Verschieben).
+    static func resetSchedules(_ schedules: [UUID: ItemSchedule], in context: ModelContext) {
+        for (id, schedule) in schedules {
+            guard let item = item(with: id, in: context) else { continue }
+            item.schedule = schedule
+            item.touch()
+        }
         save(context)
     }
 
@@ -153,9 +170,10 @@ enum ItemActions {
     // MARK: Löschen und Kopieren
 
     /// Löscht einen Eintrag. Bei verknüpften Einträgen entscheidet `alsoInCalendar`, ob auch das
-    /// Gegenstück in Kalender bzw. Erinnerungen verschwindet.
-    static func delete(_ item: CountdownItem, alsoInCalendar: Bool = false, in context: ModelContext) {
+    /// Gegenstück in Kalender bzw. Erinnerungen verschwindet. `keepsCopy`: Er steht noch unter „Zuletzt gelöscht“.
+    static func delete(_ item: CountdownItem, alsoInCalendar: Bool = false, keepsCopy: Bool = true, in context: ModelContext) {
         let id = item.id
+        if keepsCopy { TrashBin.keep(item, in: context) }
         if let key = item.sourceIdentifier, MirrorKey.kind(of: key) != nil {
             MirrorService.shared.entryDeleted(key: key, alsoRemote: alsoInCalendar)
         }
@@ -165,8 +183,9 @@ enum ItemActions {
         Task { await PendingActionQueue.removeScheduledReminders(for: id) }
     }
 
-    /// Stellt einen gelöschten Eintrag wieder her („Rückgängig“ nach dem Löschen).
+    /// Stellt einen gelöschten Eintrag wieder her („Rückgängig“ nach dem Löschen, „Zuletzt gelöscht“).
     static func reinsert(_ record: ItemRecord, in context: ModelContext) {
+        TrashBin.remove(id: record.id, in: context)
         let hasCounterpart = record.sourceIdentifier.map { MirrorService.shared.entryRestored(key: $0) } ?? true
         let item = CountdownItem(title: record.title, schedule: record.schedule)
         context.insert(item)
@@ -298,7 +317,8 @@ enum RewardBook {
 /// Wartung nach Synchronisation und Wiederherstellung.
 @MainActor
 enum Maintenance {
-    /// Führt doppelte Listen (gleicher Name) und doppelte Einträge zusammen und ersetzt Symbole, die es nicht mehr gibt.
+    /// Führt doppelte Listen (gleicher Name) und doppelte Einträge zusammen, ersetzt Symbole, die es nicht mehr gibt,
+    /// und leert, was lange genug unter „Zuletzt gelöscht“ stand.
     /// Das kann passieren, wenn auf zwei Geräten vor dem ersten Sync Daten angelegt werden oder
     /// beide denselben Kalender abgleichen.
     static func removeDuplicates(in context: ModelContext) {
@@ -344,6 +364,7 @@ enum Maintenance {
             }
         }
 
+        if TrashBin.cleanUp(in: context) { changed = true }
         if changed { ItemActions.save(context) }
     }
 }

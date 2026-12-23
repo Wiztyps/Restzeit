@@ -25,7 +25,7 @@ enum ListScope: Hashable {
 
 /// Seiten der Einstellungen.
 enum SettingsRoute: Hashable {
-    case appearance, sync, syncSelection, lists, notifications, backup, widgets, about, statistics, rewardRules
+    case appearance, sync, syncSelection, lists, notifications, backup, trash, widgets, about, statistics, rewardRules
 }
 
 /// Eine von außen geöffnete Kalenderdatei (.ics), z. B. aus Mail oder Dateien.
@@ -62,6 +62,8 @@ final class AppRouter {
     var settingsPath: [SettingsRoute] = []
     var newItem: NewItemRequest?
     var quickEntry: QuickEntryRequest?
+    /// Aufgabe, für die gerade ein anderes Datum gewählt wird.
+    var postponing: CountdownItem?
     var showingImport = false
     /// Neuigkeiten, einmal nach einem Update.
     var showingNews = false
@@ -73,8 +75,8 @@ final class AppRouter {
 
     /// Die Übersicht steht offen da, nichts liegt darüber.
     var isIdle: Bool {
-        quickEntry == nil && newItem == nil && incomingFile == nil && !showingImport && !showingNews && !showingConnectOffer
-            && !showingHannahReveal && overviewPath.isEmpty && selectedTab == .overview
+        quickEntry == nil && newItem == nil && postponing == nil && incomingFile == nil && !showingImport && !showingNews
+            && !showingConnectOffer && !showingHannahReveal && overviewPath.isEmpty && selectedTab == .overview
     }
 
     /// Öffnet die Detailansicht eines Eintrags.
@@ -127,6 +129,7 @@ final class AppRouter {
     private func dismissSheets() {
         newItem = nil
         quickEntry = nil
+        postponing = nil
         showingImport = false
         showingNews = false
         showingConnectOffer = false

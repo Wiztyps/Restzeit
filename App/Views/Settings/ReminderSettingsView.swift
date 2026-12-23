@@ -1,9 +1,10 @@
+import ActivityKit
 import RestzeitCore
 import SwiftUI
 import UIKit
 import UserNotifications
 
-/// Mitteilungen: Erlaubnis, Uhrzeit, Vorschläge für neue Einträge.
+/// Mitteilungen: Erlaubnis, Uhrzeit, Vorschläge für neue Einträge, Countdown auf dem Sperrbildschirm.
 struct ReminderSettingsView: View {
     @Environment(\.theme) private var theme
     @Environment(\.scenePhase) private var scenePhase
@@ -18,10 +19,12 @@ struct ReminderSettingsView: View {
     @AppStorage(SettingsKey.summaryMinute, store: AppGroup.defaults) private var summaryMinute = 0
     @AppStorage(SettingsKey.badgeEnabled, store: AppGroup.defaults) private var badgeEnabled = true
     @AppStorage(SettingsKey.mirrorReminders, store: AppGroup.defaults) private var alsoNotify = false
+    @AppStorage(SettingsKey.liveCountdown, store: AppGroup.defaults) private var liveCountdown = true
     @AppStorage(SettingsKey.defaultOffsetsAllDay, store: AppGroup.defaults) private var allDayOffsetsRaw = "0,1440"
     @AppStorage(SettingsKey.defaultOffsetsTimed, store: AppGroup.defaults) private var timedOffsetsRaw = "0,60"
 
     @State private var status: UNAuthorizationStatus = .notDetermined
+    @State private var allowsActivities = true
 
     var body: some View {
         Form {
@@ -63,6 +66,17 @@ struct ReminderSettingsView: View {
                     }
                 }
                 Section {
+                    Toggle(isOn: $liveCountdown.animation()) {
+                        SettingsText(L("Sperrbildschirm-Countdown", "Lock Screen countdown"), detail: LiveCountdown.summary)
+                    }
+                    if liveCountdown && !allowsActivities {
+                        Button(L("Live-Aktivitäten in iOS erlauben", "Allow Live Activities in iOS"), action: openSystemSettings)
+                    }
+                } footer: {
+                    Text(L("Für Termine mit Uhrzeit, an die dich \(AppInfo.name) erinnert. Es läuft immer nur einer.",
+                           "For dates with a time that \(AppInfo.name) notifies you about. Only one runs at a time."))
+                }
+                Section {
                     Toggle(L("Überfälliges täglich melden", "Daily nudge when overdue"), isOn: $overdueNudges)
                     Toggle(L("Tagesübersicht", "Daily summary"), isOn: $dailySummary.animation())
                     if dailySummary {
@@ -95,9 +109,7 @@ struct ReminderSettingsView: View {
         case .denied:
             Label(L("Mitteilungen sind ausgeschaltet", "Notifications are turned off"), systemImage: "bell.slash.fill")
                 .foregroundStyle(theme.over)
-            Button(L("In den iOS-Einstellungen erlauben", "Allow in iOS Settings")) {
-                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-            }
+            Button(L("In den iOS-Einstellungen erlauben", "Allow in iOS Settings"), action: openSystemSettings)
         default:
             Button {
                 Task {
@@ -112,11 +124,16 @@ struct ReminderSettingsView: View {
     }
 
     private var settingsSignature: String {
-        "\(reminderHour):\(reminderMinute)|\(overdueNudges)|\(dailySummary)|\(summaryHour):\(summaryMinute)|\(badgeEnabled)"
+        "\(reminderHour):\(reminderMinute)|\(overdueNudges)|\(dailySummary)|\(summaryHour):\(summaryMinute)|\(badgeEnabled)|\(liveCountdown)"
     }
 
     private func refreshStatus() async {
+        allowsActivities = ActivityAuthorizationInfo().areActivitiesEnabled
         status = await NotificationService.shared.authorizationStatus()
+    }
+
+    private func openSystemSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
     }
 
     private func timeBinding(hour: Binding<Int>, minute: Binding<Int>) -> Binding<Date> {

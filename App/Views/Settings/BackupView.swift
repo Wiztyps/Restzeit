@@ -87,6 +87,7 @@ struct BackupView: View {
     @Environment(MirrorService.self) private var mirror
     @Query private var items: [CountdownItem]
     @Query private var categories: [ItemCategory]
+    @Query private var deleted: [DeletedEntry]
 
     @AppStorage(SettingsKey.autoBackupEnabled, store: AppGroup.defaults) private var autoEnabled = false
     @AppStorage(SettingsKey.autoBackupInterval, store: AppGroup.defaults) private var intervalRaw = AutoBackupInterval.daily.rawValue
@@ -115,6 +116,21 @@ struct BackupView: View {
                 cloudSection
                 manualSection
                 importSection
+                Section {
+                    NavigationLink(value: SettingsRoute.trash) {
+                        HStack {
+                            SettingsLabel(L("Zuletzt gelöscht", "Recently deleted"), symbol: "trash",
+                                          detail: L("Lässt sich 30 Tage lang zurückholen", "Can be restored for 30 days"))
+                            Spacer(minLength: 8)
+                            if !deleted.isEmpty {
+                                Text("\(deleted.count)")
+                                    .monospacedDigit()
+                                    .foregroundStyle(theme.ink2)
+                                    .accessibilityLabel(AppText.entries(deleted.count))
+                            }
+                        }
+                    }
+                }
                 Section {
                     Button(L("Alle Daten löschen", "Delete all data"), role: .destructive) {
                         showDeleteAll = true
@@ -160,8 +176,8 @@ struct BackupView: View {
                 toasts.show(L("Alle Daten gelöscht", "All data deleted"), systemImage: "trash.fill")
             }
         } message: {
-            Text(L("Einträge, Listen und Verlauf werden gelöscht, mit iCloud auch auf deinen anderen Geräten. Kalender und Erinnerungen bleiben unverändert, auch die Kopien unter „\(AppInfo.name)“. Erstelle vorher eine Sicherung, wenn du die Daten noch brauchst.",
-                   "Entries, lists and history are deleted, with iCloud also on your other devices. Calendar and Reminders stay as they are, including the copies under “\(AppInfo.name)”. Create a backup first if you still need the data."))
+            Text(L("Einträge, Listen, Verlauf und zuletzt Gelöschtes verschwinden, mit iCloud auch auf deinen anderen Geräten. Kalender und Erinnerungen bleiben unverändert, auch die Kopien unter „\(AppInfo.name)“. Erstelle vorher eine Sicherung, wenn du die Daten noch brauchst.",
+                   "Entries, lists, history and recently deleted entries disappear, with iCloud also on your other devices. Calendar and Reminders stay as they are, including the copies under “\(AppInfo.name)”. Create a backup first if you still need the data."))
         }
         .alert(L("Das hat nicht geklappt", "That didn't work"), isPresented: $showError) {
             Button("OK", role: .cancel) {}

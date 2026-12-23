@@ -45,16 +45,19 @@ final class NotificationService {
         }
     }
 
+    static func inputs(_ items: [CountdownItem]) -> [ReminderInputItem] {
+        let hidden = AppSettings.hiddenLists
+        return items.map {
+            ReminderInputItem(id: $0.id, title: $0.title, schedule: $0.schedule, offsetsMinutes: $0.reminderOffsets, isHidden: hidden.hides($0))
+        }
+    }
+
     /// Gleicht die geplanten Mitteilungen mit dem Soll ab (iOS erlaubt maximal 64 – die nächsten 60
     /// werden geplant). Unverändertes bleibt stehen, das spart beim Start spürbar Zeit.
-    func reschedule(items: [CountdownItem]) async {
+    func reschedule(_ inputs: [ReminderInputItem]) async {
         guard isAllowed(await authorizationStatus()) else {
             center.removeAllPendingNotificationRequests()
             return
-        }
-        let hidden = AppSettings.hiddenLists
-        let inputs = items.map {
-            ReminderInputItem(id: $0.id, title: $0.title, schedule: $0.schedule, offsetsMinutes: $0.reminderOffsets, isHidden: hidden.hides($0))
         }
         let plan = ReminderPlanner.plan(
             items: inputs,
@@ -64,7 +67,7 @@ final class NotificationService {
             locale: AppFormat.locale
         )
         let wanted = Dictionary(plan.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let open = Set(items.filter { !$0.isCompleted }.map(\.id.uuidString))
+        let open = Set(inputs.filter { !$0.schedule.isCompleted }.map(\.id.uuidString))
         var unchanged = Set<String>()
         var obsolete: [String] = []
         for pending in await center.pendingNotificationRequests() {
@@ -107,18 +110,20 @@ final class NotificationService {
         try? await center.add(NotificationRequests.make(for: planned))
     }
 
-    /// Zahl am App-Symbol: überfällige und heute fällige Einträge.
-    func updateBadge(items: [CountdownItem]) async {
-        guard AppSettings.badgeEnabled else {
-            try? await center.setBadgeCount(0)
-            return
-        }
+    /// Zahl am App-Symbol: überfällige und heute fällige Einträge. Sie zählt nur, was die Übersicht auch zeigt.
+    static func badgeCount(_ items: [CountdownItem]) -> Int {
+        guard AppSettings.badgeEnabled else { return 0 }
         let now = Date.now
         let calendar = AppFormat.calendar
-        let count = items.filter { item in
+        let hidden = AppSettings.hiddenLists
+        return items.filter { item in
+            guard !hidden.hides(item) else { return false }
             let state = item.schedule.state(now: now, calendar: calendar)
             return state == .overdue || (state == .today && item.kind == .task)
         }.count
+    }
+
+    func updateBadge(_ count: Int) async {
         try? await center.setBadgeCount(count)
     }
 }
@@ -169,7 +174,7 @@ enum NotificationActionHandler {
     }
 }
 
-/// App-Delegate: Mitteilungen müssen schon beim Start verbunden sein.
+/// App-Delegate: Mitteilungen und Tasten aus dem Kontrollzentrum müssen schon beim Start verbunden sein.
 @MainActor
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(
@@ -177,6 +182,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
+        AppBridge.openEntryField = { AppRouter.shared.showQuickEntry(dictating: $0) }
         return true
     }
 }

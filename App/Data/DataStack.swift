@@ -84,7 +84,7 @@ enum DataStack {
 /// falls die Umstellung auf einem Gerät scheitert.
 enum StoreSafetyCopy {
     /// Erhöhen, wenn sich `RestzeitModels` ändert.
-    static let schemaVersion = 2
+    static let schemaVersion = 3
     private static let key = "storeSchemaVersion"
 
     static func makeIfNeeded(defaults: UserDefaults = .standard) {

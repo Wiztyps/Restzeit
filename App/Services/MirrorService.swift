@@ -412,11 +412,12 @@ final class MirrorService {
     /// dann zählt er als neu.
     func entryRestored(key: String) -> Bool {
         if deletedKeys.remove(key) != nil { return false }
-        guard state.ignored.contains(key) || state.deletionRequests.contains(key) else { return true }
-        state.ignored.remove(key)
-        state.deletionRequests.remove(key)
-        persistState()
-        return true
+        let wasIgnored = state.ignored.remove(key) != nil
+        let wasRequested = state.deletionRequests.remove(key) != nil
+        if wasIgnored || wasRequested { persistState() }
+        guard let kind = MirrorKey.kind(of: key), kind == .event ? access.hasEventAccess : access.hasReminderAccess else { return true }
+        // Aus „Zuletzt gelöscht“ kommt mancher Eintrag erst nach Tagen zurück.
+        return !access.store.calendarItems(withExternalIdentifier: MirrorKey.externalID(of: key)).isEmpty
     }
 
     func categoryMerged(from old: UUID, into new: UUID) {
@@ -806,6 +807,7 @@ final class MirrorService {
         case .deleteLocal(let id, let key):
             guard let item = items[id] else { return false }
             state.bases[key] = nil
+            TrashBin.keep(item, in: context)
             context.delete(item)
             return true
 

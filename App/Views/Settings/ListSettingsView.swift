@@ -21,6 +21,8 @@ struct ListSettingsView: View {
     @AppStorage(SettingsKey.hiddenCalendars, store: AppGroup.defaults) private var hiddenCalendarsRaw = ""
     @AppStorage(SettingsKey.eventsInOverview, store: AppGroup.defaults) private var eventsInOverview = true
     @AppStorage(SettingsKey.workspacesEnabled, store: AppGroup.defaults) private var workspacesEnabled = false
+    @AppStorage(SettingsKey.countsWorkdays, store: AppGroup.defaults) private var countsWorkdays = false
+    @AppStorage(SettingsKey.holidayRegion, store: AppGroup.defaults) private var holidayRegion = ""
     @AppStorage(SharedKey.hannahActive, store: AppGroup.defaults) private var hannahActive = false
     @State private var editingCategory: ItemCategory?
     @State private var showNewList = false
@@ -82,7 +84,7 @@ struct ListSettingsView: View {
         }
         .sheet(item: $editingCategory) { CategoryEditorView(category: $0) }
         .sheet(isPresented: $showNewList) { CategoryEditorView(category: nil) }
-        .onChange(of: hiddenRaw) { DataCoordinator.shared.dataChanged() }
+        .onChange(of: "\(hiddenRaw)|\(workspacesEnabled)|\(countsWorkdays)|\(holidayRegion)") { DataCoordinator.shared.dataChanged() }
     }
 
     private var workspaceSection: some View {
@@ -91,13 +93,28 @@ struct ListSettingsView: View {
                 SettingsText(L("Privat und Arbeit trennen", "Separate personal and work"),
                              detail: L("Umschalter oben in der Übersicht", "Switch at the top of the overview"))
             }
+            if workspacesEnabled {
+                Toggle(isOn: $countsWorkdays.animation()) {
+                    SettingsText(L("Nur Arbeitstage zählen", "Count only workdays"),
+                                 detail: L("Im Bereich Arbeit, ohne Wochenenden", "For work, without weekends"))
+                }
+                if countsWorkdays {
+                    Picker(L("Feiertage", "Public holidays"), selection: region) {
+                        ForEach([.weekendsOnly, .germany] + HolidayRegion.states + [.austria]) { Text($0.title).tag($0) }
+                    }
+                }
+            }
         } footer: {
             Text(workspacesEnabled
-                 ? L("Zu welchem Bereich eine Liste gehört, änderst du, indem du sie antippst. Arbeit hat eigene, ruhigere Farben.",
-                     "To change which space a list belongs to, tap it. Work has its own, calmer colors.")
+                 ? L("Zu welchem Bereich eine Liste gehört, änderst du, indem du sie antippst. Umschalten kann auch ein Fokus: iPhone-Einstellungen, Fokus, einen Fokus wählen, „Filter hinzufügen“, \(AppInfo.name).",
+                     "To change which space a list belongs to, tap it. A Focus can switch for you: iPhone Settings, Focus, choose a Focus, “Add Filter”, \(AppInfo.name).")
                  : L("Jede Liste gehört dann zu Privat, Arbeit oder beidem. Arbeit hat eigene, ruhigere Farben.",
                      "Every list then belongs to personal, work or both. Work has its own, calmer colors."))
         }
+    }
+
+    private var region: Binding<HolidayRegion> {
+        Binding(get: { AppSettings.holidayRegion(raw: holidayRegion) }, set: { holidayRegion = $0.rawValue })
     }
 
     // MARK: Listen

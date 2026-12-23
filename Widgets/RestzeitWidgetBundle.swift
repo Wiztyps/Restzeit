@@ -7,6 +7,8 @@ import WidgetKit
 /// - Countdown: ein Eintrag (Home: klein/mittel, Sperrbildschirm: rund/rechteckig/Zeile)
 /// - Anstehend: Liste der nächsten Einträge (Home: klein/mittel/groß, Sperrbildschirm: rechteckig)
 /// - Überblick: Zahlen zu Überfälligem, heute und den nächsten sieben Tagen
+/// - Countdown auf dem Sperrbildschirm (Live-Aktivität) in den Stunden vor einem Termin
+/// - Tasten für das Kontrollzentrum: Neuer Eintrag, Einsprechen
 @main
 struct RestzeitWidgetBundle: WidgetBundle {
     var body: some Widget {
@@ -14,5 +16,8 @@ struct RestzeitWidgetBundle: WidgetBundle {
         CountdownWidget()
         UpcomingWidget()
         SummaryWidget()
+        LiveCountdownWidget()
+        NewEntryControl()
+        DictateEntryControl()
     }
 }

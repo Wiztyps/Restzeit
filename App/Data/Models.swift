@@ -178,10 +178,28 @@ final class PointEntry {
     }
 }
 
+/// Gelöschter Eintrag, 30 Tage lang zum Zurückholen (siehe `TrashBin`). Ab Version 1.1.
+@Model
+final class DeletedEntry {
+    /// Kennung des Eintrags.
+    var id: UUID = UUID()
+    var title: String = ""
+    var deletedAt: Date = Date.now
+    /// Der ganze Eintrag samt Verlauf als JSON (`ItemRecord`).
+    var recordData: Data = Data()
+
+    init(id: UUID, title: String, recordData: Data) {
+        self.id = id
+        self.title = title
+        self.deletedAt = Date.now
+        self.recordData = recordData
+    }
+}
+
 /// Alle gespeicherten Typen.
 enum RestzeitModels {
     static let all: [any PersistentModel.Type] = [
-        CountdownItem.self, ItemCategory.self, CompletionRecord.self, RewardItem.self, PointEntry.self
+        CountdownItem.self, ItemCategory.self, CompletionRecord.self, RewardItem.self, PointEntry.self, DeletedEntry.self
     ]
 }
 
@@ -265,6 +283,11 @@ extension CountdownItem {
 
     /// Zugehörigkeit zu Privat oder Arbeit: Die Liste bestimmt, ohne Liste der Eintrag selbst.
     var workspaceRaw: String { category?.spaceRaw ?? spaceRaw }
+
+    /// Im Bereich Arbeit zählen auf Wunsch nur Arbeitstage: `region` nennt die Feiertage, `nil` heißt Kalendertage.
+    func workdays(in region: HolidayRegion?) -> HolidayRegion? {
+        region != nil && workspaceRaw == Workspace.work.rawValue ? region : nil
+    }
 
     /// Verknüpft mit einem Eintrag in Kalender oder Erinnerungen.
     var isMirrored: Bool { MirrorKey.kind(of: sourceIdentifier) != nil }

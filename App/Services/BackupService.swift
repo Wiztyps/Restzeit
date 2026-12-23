@@ -160,13 +160,15 @@ enum BackupService {
         }
     }
 
-    /// Löscht alle Einträge, Listen, Verläufe und Belohnungen (einzeln, damit iCloud die Löschung übernimmt).
+    /// Löscht alle Einträge, Listen, Verläufe und Belohnungen (einzeln, damit iCloud die Löschung übernimmt),
+    /// auch was noch unter „Zuletzt gelöscht“ steht.
     static func deleteAllData(context: ModelContext, save: Bool = true) {
         for item in (try? context.fetch(FetchDescriptor<CountdownItem>())) ?? [] { context.delete(item) }
         for category in (try? context.fetch(FetchDescriptor<ItemCategory>())) ?? [] { context.delete(category) }
         for record in (try? context.fetch(FetchDescriptor<CompletionRecord>())) ?? [] { context.delete(record) }
         for reward in (try? context.fetch(FetchDescriptor<RewardItem>())) ?? [] { context.delete(reward) }
         for entry in (try? context.fetch(FetchDescriptor<PointEntry>())) ?? [] { context.delete(entry) }
+        for entry in (try? context.fetch(FetchDescriptor<DeletedEntry>())) ?? [] { context.delete(entry) }
         if save { ItemActions.save(context) }
     }
 
@@ -275,7 +277,7 @@ enum AutoBackup {
         // Exportdatum weglassen, sonst sähe jede Sicherung neu aus.
         var comparable = archive
         comparable.exportedAt = Date(timeIntervalSince1970: 0)
-        let fingerprint = Self.fingerprint(of: try comparable.encoded())
+        let fingerprint = Fingerprint.of(try comparable.encoded())
         if fingerprint == previous { return Outcome(fingerprint: fingerprint, renewedBookmark: nil) }
 
         guard let bookmark else {
@@ -300,13 +302,6 @@ enum AutoBackup {
         try coordinatedWrite(try archive.encoded(), to: folder.appendingPathComponent(fileName))
         prune(folder: folder)
         return Outcome(fingerprint: fingerprint, renewedBookmark: renewed)
-    }
-
-    /// Kurze, stabile Prüfsumme (FNV-1a) – nur zum Vergleichen, nicht zur Absicherung.
-    nonisolated private static func fingerprint(of data: Data) -> String {
-        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in data { hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }
-        return String(hash, radix: 16) + "-\(data.count)"
     }
 
     nonisolated private static func coordinatedWrite(_ data: Data, to url: URL) throws {

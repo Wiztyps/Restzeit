@@ -127,11 +127,7 @@ struct OverviewScreen: View {
                 }
                 if group.isCollapsible { MoreRow(hidden: group.hiddenCount, isExpanded: isExpanded(group.kind)) }
             } header: {
-                SectionTitle(
-                    title: group.kind.title,
-                    detail: group.kind == .fresh ? nil : "\(group.ids.count)",
-                    tint: group.kind == .fresh ? theme.accent : (group.kind == .overdue ? theme.over : nil)
-                )
+                GroupTitle(group: group, items: group.ids.compactMap { byID[$0] })
             }
         }
     }

@@ -1,3 +1,4 @@
+import CoreSpotlight
 import RestzeitCore
 import SwiftData
 import SwiftUI
@@ -30,6 +31,11 @@ struct RestzeitApp: App {
             .environment(CalendarImportService.shared)
             // Schon hier, sonst ginge ein Antippen im Widget verloren, solange die Datenbank noch öffnet.
             .onOpenURL { AppRouter.shared.handle(url: $0) }
+            // Treffer in der iPhone-Suche (`SearchIndex`)
+            .onContinueUserActivity(CSSearchableItemActionType) { activity in
+                guard let text = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String, let id = UUID(uuidString: text) else { return }
+                AppRouter.shared.open(itemID: id)
+            }
             .task {
                 guard container == nil else { return }
                 let opened = await DataStack.open()
