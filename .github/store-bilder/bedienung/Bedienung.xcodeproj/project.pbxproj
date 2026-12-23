@@ -1,0 +1,23 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		A1B2C3D4E5F6000000000001 /* Aufnahmen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000002 /* Aufnahmen.swift */; };
+		A1B2C3D4E5F6000000000002 /* Aufnahmen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aufnahmen.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000003 /* Bedienung.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Bedienung.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B2C3D4E5F6000000000004 = {isa = PBXGroup; children = (A1B2C3D4E5F6000000000002 /* Aufnahmen.swift */, A1B2C3D4E5F6000000000005 /* Products */, ); sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000005 /* Products */ = {isa = PBXGroup; children = (A1B2C3D4E5F6000000000003 /* Bedienung.xctest */, ); name = Products; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000006 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1B2C3D4E5F6000000000001 /* Aufnahmen.swift in Sources */, ); runOnlyForDeploymentPostprocessing = 0; };
+		A1B2C3D4E5F6000000000007 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A1B2C3D4E5F6000000000008 /* Bedienung */ = {isa = PBXNativeTarget; buildConfigurationList = A1B2C3D4E5F6000000000009; buildPhases = (A1B2C3D4E5F6000000000006 /* Sources */, A1B2C3D4E5F6000000000007 /* Frameworks */, ); buildRules = (); dependencies = (); name = Bedienung; productName = Bedienung; productReference = A1B2C3D4E5F6000000000003 /* Bedienung.xctest */; productType = "com.apple.product-type.bundle.ui-testing"; };
+		A1B2C3D4E5F600000000000A /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2600; TargetAttributes = {A1B2C3D4E5F6000000000008 = {CreatedOnToolsVersion = 26.0; }; }; }; buildConfigurationList = A1B2C3D4E5F600000000000B; compatibilityVersion = "Xcode 14.0"; developmentRegion = de; hasScannedForEncodings = 0; knownRegions = (de, en, Base, ); mainGroup = A1B2C3D4E5F6000000000004; productRefGroup = A1B2C3D4E5F6000000000005 /* Products */; projectDirPath = ""; projectRoot = ""; targets = (A1B2C3D4E5F6000000000008 /* Bedienung */, ); };
+		A1B2C3D4E5F600000000000C /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 18.0; SUPPORTED_PLATFORMS = "iphonesimulator iphoneos"; SWIFT_VERSION = 5.0; ENABLE_TESTABILITY = YES; ONLY_ACTIVE_ARCH = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; DEBUG_INFORMATION_FORMAT = dwarf; COMPILER_INDEX_STORE_ENABLE = NO; CLANG_ENABLE_MODULES = YES; ALWAYS_SEARCH_USER_PATHS = NO; }; name = Debug; };
+		A1B2C3D4E5F600000000000D /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = kayu.restzeit.bedienung; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; CODE_SIGN_STYLE = Automatic; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks", ); }; name = Debug; };
+		A1B2C3D4E5F600000000000B /* Projekt */ = {isa = XCConfigurationList; buildConfigurations = (A1B2C3D4E5F600000000000C /* Debug */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		A1B2C3D4E5F6000000000009 /* Ziel */ = {isa = XCConfigurationList; buildConfigurations = (A1B2C3D4E5F600000000000D /* Debug */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+	};
+	rootObject = A1B2C3D4E5F600000000000A /* Project object */;
+}

@@ -1,10 +1,10 @@
 # Nimmt die App für den App Store auf: im Simulator, deutsch und englisch, mit Beispieldaten.
-# Läuft nur im Zweig „store-bilder“. Die Aufnahmen landen im Zweig „roh-<Rechner>“.
+# Die Aufnahmen landen in den Zweigen „roh-<Sprache>-<Teil>“, schon während der Arbeit.
 name: Store-Bilder
 
 on:
   push:
-    branches: [store-bilder, store-bilder-2]
+    branches: [store-bilder-3]
 
 permissions:
   contents: write
@@ -18,10 +18,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Mehrere Rechnertypen: GitHub hat zeitweise keinen Mac frei. Der erste, der fertig wird, genügt.
-        runner: ["macos-26-intel"]
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 200
+        sprache: [de, en]
+        teil: [seiten, widgets]
+    # Macs mit Apple-Chip hat GitHub oft nicht frei, Intel-Macs schon.
+    runs-on: macos-26-intel
+    timeout-minutes: 120
     steps:
       - name: Code holen
         uses: actions/checkout@v4
@@ -29,7 +30,5 @@ jobs:
       - name: Aufnehmen und ablegen
         env:
           ABLAGE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
-          ZWEIG: roh-zwei
-        run: |
-          bash .github/store-bilder/aufnehmen.sh "$RUNNER_TEMP/aus"
-          cd "$RUNNER_TEMP/aus" && git add -A && git commit -q -m "Fertig" && git push -q --force "$ABLAGE" "HEAD:refs/heads/$ZWEIG" || true
+          ZWEIG: roh-${{ matrix.sprache }}-${{ matrix.teil }}
+        run: bash .github/store-bilder/aufnehmen.sh "$RUNNER_TEMP/aus" "${{ matrix.sprache }}" "${{ matrix.teil }}"
