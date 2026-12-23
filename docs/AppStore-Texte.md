@@ -159,7 +159,7 @@ Restzeit heißt jetzt Taskpilot. Deine Einträge bleiben, wie sie sind.
 • Schreiben oder einsprechen: Datum, Uhrzeit und Ort erkennt die App selbst
 • Teile Texte, Webseiten, Bilder und Tickets an Taskpilot
 • Aufgaben ohne Termin, dazu Felder für Ort, Link, Person, Dauer, Priorität und Unterliste
-• Listen mit Kacheln, eine Gesamtliste und eine klarere Statistik
+• Übersicht nach Dringlichkeit oder nach Listen, dazu eine klarere Statistik
 • Kalender mit allen kommenden Tagen oder als reine Terminliste
 • Privat und Arbeit trennen und mit einem Tipp umschalten
 • PDF-Export und einfachere automatische Sicherung
@@ -178,7 +178,7 @@ Restzeit is now called Taskpilot. Your entries stay just as they are.
 • Type or dictate: the app recognizes date, time and place
 • Share text, web pages, images and tickets to Taskpilot
 • Tasks without a date, plus fields for place, link, person, duration, priority and checklist
-• Lists with tiles, one combined list and clearer statistics
+• An overview by urgency or by list, plus clearer statistics
 • Calendar with all upcoming days, or as a plain list of events
 • Separate personal and work, and switch with one tap
 • PDF export and simpler automatic backup
@@ -259,7 +259,7 @@ englischen Eintrag noch einmal mit *Einstellungen → Sprache → English*.
 1. Übersicht, Ansicht „Alles“, hell
 2. Home-Bildschirm mit den Widgets „Ablaufende Zeit“ und „Anstehend“
 3. Schreibfeld mit erkanntem Datum
-4. Listen mit Kacheln
+4. Übersicht, Ansicht „Listen“
 5. Statistik
 6. Kalender mit verbundenen Terminen
 7. Übersicht dunkel oder in einem anderen Farbthema

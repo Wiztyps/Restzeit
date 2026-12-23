@@ -54,11 +54,23 @@ struct OverviewScreen: View {
         .sheet(isPresented: $showNewList) { CategoryEditorView(category: nil) }
         .sheet(isPresented: $showPDFExport) { PDFExportSheet() }
         .sheet(isPresented: $showFilter) { ListSettingsSheet() }
-        // Neu Angelegtes bleibt oben, bis sich die Ansicht ändert.
-        .onChange(of: mode) { fresh.settle() }
+        // Neu Angelegtes bleibt oben, bis sich die Ansicht ändert (siehe auch `modeSelection`).
         .onChange(of: workspaceRaw) { fresh.settle() }
         .onChange(of: eventsInOverview) { fresh.settle() }
         .onChange(of: hiddenRaw) { fresh.settle() }
+    }
+
+    /// Neu Angelegtes reiht sich im selben Schritt ein, sonst stünde es nach dem Wechsel erst noch kurz oben.
+    private var modeSelection: Binding<OverviewMode> {
+        Binding(
+            get: { MainActor.assumeIsolated { mode } },
+            set: { newMode in
+                MainActor.assumeIsolated {
+                    fresh.settle()
+                    mode = newMode
+                }
+            }
+        )
     }
 
     // MARK: Inhalt
@@ -72,13 +84,12 @@ struct OverviewScreen: View {
             List {
                 Group {
                     if searchText.isEmpty {
+                        // In beiden Ansichten dasselbe: Beim Wechsel tauscht sich nur aus, was darunter steht.
                         Section {
-                            if mode == .all {
-                                SummaryBar(entries: visible.map(\.overviewEntry), now: now)
-                                    .mainRow(theme, insets: SummaryBar.insets)
-                            }
+                            SummaryBar(entries: visible.map(\.overviewEntry), now: now)
+                                .mainRow(theme)
                         } header: {
-                            SegmentBar(OverviewMode.allCases.map { ($0, $0.title) }, selection: $mode)
+                            SegmentBar(OverviewMode.allCases.map { ($0, $0.title) }, selection: modeSelection)
                                 .bareHeader(top: 2, bottom: 12)
                         }
                     }
@@ -265,19 +276,29 @@ struct RouteDestination: View {
 
 /// Letzte Zeile eines zugeklappten Abschnitts.
 struct MoreRow: View {
-    @Environment(\.theme) private var theme
     let hidden: Int
     @Binding var isExpanded: Bool
 
     var body: some View {
-        Button {
-            isExpanded.toggle()
-        } label: {
+        ActionRow(title: isExpanded ? L("Weniger anzeigen", "Show less") : L("\(hidden) weitere anzeigen", "Show \(hidden) more"),
+                  symbol: isExpanded ? "chevron.up" : "chevron.down") { isExpanded.toggle() }
+    }
+}
+
+/// Letzte Zeile einer Karte, die etwas auslöst: „5 weitere anzeigen“, „Neue Liste“.
+struct ActionRow: View {
+    @Environment(\.theme) private var theme
+    let title: String
+    let symbol: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                Image(systemName: symbol)
                     .font(.footnote.weight(.semibold))
                     .frame(width: 24)
-                Text(isExpanded ? L("Weniger anzeigen", "Show less") : L("\(hidden) weitere anzeigen", "Show \(hidden) more"))
+                Text(title)
                     .font(.subheadline.weight(.medium))
                 Spacer(minLength: 0)
             }
@@ -291,22 +312,22 @@ struct MoreRow: View {
     }
 }
 
-/// Kennzahlen als ruhiger Block in der Themenfarbe. Gehört in eine `mainRow`, die Karte zeichnet iOS.
+/// Kennzahlen als ruhiger Block in der Themenfarbe, unter „Alles“ und „Listen“ derselbe. Antippen zeigt, was dahintersteht.
+/// Gehört in eine `mainRow`, die Karte zeichnet iOS.
 struct SummaryBar: View {
-    static let insets = EdgeInsets(top: 13, leading: 0, bottom: 13, trailing: 0)
-
     @Environment(\.theme) private var theme
+    @Environment(AppRouter.self) private var router
     let entries: [OverviewEntry]
     let now: Date
 
     var body: some View {
         let counts = OverviewPlanner.counts(entries, now: now, calendar: AppFormat.calendar)
         HStack(spacing: 0) {
-            cell(counts.overdue, L("Überfällig", "Overdue"), isAlert: counts.overdue > 0)
+            cell(.overdue, L("Überfällig", "Overdue"), counts.overdue, isAlert: counts.overdue > 0)
             divider
-            cell(counts.today, L("Heute", "Today"))
+            cell(.today, L("Heute", "Today"), counts.today)
             divider
-            cell(counts.week, L("In 7 Tagen", "Next 7 days"))
+            cell(.week, L("In 7 Tagen", "Next 7 days"), counts.week)
         }
     }
 
@@ -314,22 +335,30 @@ struct SummaryBar: View {
         Rectangle().fill(theme.main2).frame(width: 1, height: 44)
     }
 
-    private func cell(_ value: Int, _ title: String, isAlert: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text("\(value)")
-                .font(.title2.weight(.bold))
-                .monospacedDigit()
-                .foregroundStyle(isAlert ? theme.signal : theme.onMain)
-                .contentTransition(.numericText())
-            Text(title)
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(theme.onMain.opacity(0.88))
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+    private func cell(_ scope: ListScope, _ title: String, _ value: Int, isAlert: Bool = false) -> some View {
+        // Schaltfläche statt NavigationLink: Der Weg führt über den Router, wie bei Widgets und Mitteilungen.
+        Button {
+            router.overviewPath.append(.list(scope))
+        } label: {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(value)")
+                    .font(.title2.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(isAlert ? theme.signal : theme.onMain)
+                    .contentTransition(.numericText())
+                Text(title)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(theme.onMain.opacity(0.88))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title), \(AppText.entries(value))")
     }
 }
 

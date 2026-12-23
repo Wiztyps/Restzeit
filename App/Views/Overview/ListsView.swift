@@ -2,7 +2,9 @@ import RestzeitCore
 import SwiftData
 import SwiftUI
 
-/// Ansicht „Listen“: Kacheln für schnelle Fragen, darunter die eigenen Listen – wie in der Erinnerungen-App.
+/// Ansicht „Listen“: alle zusammen, alles ohne Termin, dann die eigenen Listen – wie in der Erinnerungen-App.
+///
+/// Umschalter und Kennzahlen darüber sind dieselben wie unter „Alles“, die Zeilen stehen auf demselben Raster (`gridRow`).
 struct ListsSections: View {
     @Environment(\.modelContext) private var context
     @Environment(\.theme) private var theme
@@ -16,26 +18,14 @@ struct ListsSections: View {
     @State private var editingCategory: ItemCategory?
 
     var body: some View {
-        let entries = items.map(\.overviewEntry)
-        let counts = OverviewPlanner.counts(entries, now: now, calendar: AppFormat.calendar)
+        let counts = OverviewPlanner.counts(items.map(\.overviewEntry), now: now, calendar: AppFormat.calendar)
         Section {
-        } header: {
-            VStack(spacing: 10) {
-                HStack(spacing: 10) {
-                    ScopeTile(scope: .today, value: counts.today, isHighlighted: true)
-                    ScopeTile(scope: .overdue, value: counts.overdue)
-                }
-                HStack(spacing: 10) {
-                    ScopeTile(scope: .unscheduled, value: counts.unscheduled)
-                    ScopeTile(scope: .all, value: counts.active)
-                }
-            }
-            .bareHeader()
-        }
-        Section {
+            ListLink(scope: .all, symbol: "list.bullet", count: counts.active)
+            if counts.unscheduled > 0 { ListLink(scope: .unscheduled, symbol: "tray", count: counts.unscheduled) }
             let active = activeCounts
             ForEach(categories) { category in
-                ListLink(category: category, count: active[category.id] ?? 0, link: mirror.link(forCategory: category.id))
+                ListLink(scope: .category(category.id), category: category,
+                         link: mirror.link(forCategory: category.id), count: active[category.id] ?? 0)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button {
                             hide(category)
@@ -64,13 +54,9 @@ struct ListsSections: View {
                     }
             }
             .onMove(perform: move)
-            Button(action: onNewList) {
-                Label(L("Neue Liste", "New list"), systemImage: "plus")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(theme.accent)
-            }
+            ActionRow(title: L("Neue Liste", "New list"), symbol: "plus", action: onNewList)
         } header: {
-            SectionTitle(title: L("Meine Listen", "My lists"))
+            SectionTitle(title: L("Meine Listen", "My lists"), detail: "\(categories.count)")
         }
         .sheet(item: $editingCategory) { CategoryEditorView(category: $0) }
     }
@@ -107,6 +93,7 @@ extension ListScope {
         switch self {
         case .today: return L("Heute", "Today")
         case .overdue: return L("Überfällig", "Overdue")
+        case .week: return L("Nächste 7 Tage", "Next 7 days")
         case .scheduled: return L("Geplant", "Scheduled")
         case .unscheduled: return AppText.noDate
         case .all: return L("Alle Listen", "All lists")
@@ -115,23 +102,12 @@ extension ListScope {
         }
     }
 
-    var systemImage: String {
-        switch self {
-        case .today: return "sun.max"
-        case .overdue: return "exclamationmark.circle"
-        case .scheduled: return "calendar"
-        case .unscheduled: return "tray"
-        case .all: return "list.bullet"
-        case .completed: return "checkmark.circle"
-        case .category: return "folder"
-        }
-    }
-
     func contains(_ item: CountdownItem, now: Date) -> Bool {
         let state = item.schedule.state(now: now, calendar: AppFormat.calendar)
         switch self {
         case .today: return state == .today
         case .overdue: return state == .overdue
+        case .week: return item.schedule.isComingWeek(now: now, calendar: AppFormat.calendar)
         case .scheduled: return state == .today || state == .upcoming || state == .overdue
         case .unscheduled: return state == .unscheduled
         case .all: return true
@@ -141,86 +117,67 @@ extension ListScope {
     }
 }
 
-private struct ScopeTile: View {
-    @Environment(\.theme) private var theme
-    @Environment(AppRouter.self) private var router
-    let scope: ListScope
-    let value: Int
-    var isHighlighted = false
-
-    var body: some View {
-        // Schaltfläche statt NavigationLink: Der Weg führt über den Router, wie bei Widgets und Mitteilungen.
-        Button {
-            router.overviewPath.append(.list(scope))
-        } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Image(systemName: scope.systemImage)
-                        .font(.title3.weight(.medium))
-                        .foregroundStyle(symbolColor)
-                    Spacer()
-                    Text("\(value)")
-                        .font(.title2.weight(.bold))
-                        .monospacedDigit()
-                        .foregroundStyle(isHighlighted ? theme.onMain : theme.ink)
-                        .contentTransition(.numericText())
-                }
-                Text(scope.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isHighlighted ? theme.onMain : theme.ink2)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .frame(maxWidth: .infinity)
-        .background(isHighlighted ? theme.main : theme.card, in: RoundedRectangle(cornerRadius: theme.listRadius, style: .continuous))
-        .accessibilityLabel("\(scope.title), \(AppText.entries(value))")
-    }
-
-    private var symbolColor: Color {
-        if isHighlighted { return theme.signal }
-        return scope == .overdue && value > 0 ? theme.over : theme.accent
-    }
-}
-
+/// Zeile einer Liste, oder von „Alle Listen“ und „Ohne Termin“. Steht auf demselben Raster wie ein Eintrag (`EntryLink`).
 private struct ListLink: View {
     @Environment(\.theme) private var theme
-    let category: ItemCategory
+    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 24
+    let scope: ListScope
+    /// Nur ohne eigene Liste.
+    var symbol = ""
+    var category: ItemCategory?
+    var link: MirrorLink?
     let count: Int
-    let link: MirrorLink?
 
     var body: some View {
-        NavigationLink(value: Route.list(.category(category.id))) {
+        // Der Pfeil am Zeilenende entfällt, damit die Anzahl dort steht, wo unter „Alles“ die Restzeit steht.
+        ZStack {
+            NavigationLink(value: Route.list(scope)) { EmptyView() }
+                .opacity(0)
             HStack(spacing: 12) {
-                ItemIcon(symbol: category.symbolName, colorHex: category.colorHex, size: 32)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(category.name)
+                icon
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(category?.name ?? scope.title)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(theme.ink)
+                        .lineLimit(2)
                     if let link {
-                        Label(link.kind == .reminder ? L("Erinnerungen", "Reminders") : L("Kalender", "Calendar"),
-                              systemImage: "arrow.triangle.2.circlepath")
-                            .font(.caption)
-                            .foregroundStyle(theme.ink2)
+                        HStack(spacing: 5) {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .font(.caption2.weight(.semibold))
+                            Text(link.kind == .reminder ? L("Erinnerungen", "Reminders") : L("Kalender", "Calendar"))
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(theme.ink2)
                     }
                 }
-                Spacer(minLength: 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Text("\(count)")
-                    .font(.body)
+                    .font(.body.weight(.medium))
                     .monospacedDigit()
                     .foregroundStyle(theme.ink2)
+                    .accessibilityLabel(AppText.entries(count))
             }
         }
-        .listRowInsets(EdgeInsets(top: 9, leading: 14, bottom: 9, trailing: 14))
+        .gridRow()
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    @ViewBuilder
+    private var icon: some View {
+        if let category {
+            ItemIcon(symbol: category.symbolName, colorHex: category.colorHex, size: size)
+        } else {
+            Image(systemName: symbol)
+                .font(.body.weight(.medium))
+                .foregroundStyle(theme.accent)
+                .frame(width: size)
+                .accessibilityHidden(true)
+        }
     }
 }
 
-/// Inhalt einer Liste oder Kachel.
+/// Inhalt einer Liste oder das, was hinter einer Kennzahl steht.
 struct ListScreen: View {
     let scope: ListScope
 
@@ -284,10 +241,10 @@ struct ListScreen: View {
     private func content(now: Date) -> some View {
         let hidden = AppSettings.hiddenLists, showsEvents = AppSettings.eventsInOverview
         let visible = items.filter { item in
-            // Eine einzelne Liste zeigt immer alles, die Kacheln nur, was auch die Übersicht zeigt.
+            // Eine einzelne Liste zeigt immer alles, die übrigen Seiten nur, was auch die Übersicht zeigt.
             if category == nil {
                 guard !AppSettings.workspacesEnabled || AppSettings.workspace.contains(item.workspaceRaw) else { return false }
-                // Frisch Angelegtes ist auch dann zu sehen, wenn es (noch) nicht zur Kachel passt.
+                // Frisch Angelegtes ist auch dann zu sehen, wenn es (noch) nicht hierher gehört.
                 if fresh.ids.contains(item.id) { return true }
                 guard showsEvents || item.kind == .task, !hidden.hides(item) else { return false }
             }

@@ -127,6 +127,11 @@ public struct ItemSchedule: Codable, Hashable, Sendable {
         calendar.dayDistance(from: now, to: effectiveDueDate(now: now, calendar: calendar))
     }
 
+    /// Steht in den nächsten sieben Tagen an, heute ausgenommen. Entspricht `OverviewCounts.week`.
+    public func isComingWeek(now: Date, calendar: Calendar) -> Bool {
+        state(now: now, calendar: calendar) == .upcoming && dayDelta(now: now, calendar: calendar) <= 7
+    }
+
     public func state(now: Date, calendar: Calendar) -> DueState {
         if isCompleted { return .completed }
         guard hasDueDate else { return .unscheduled }

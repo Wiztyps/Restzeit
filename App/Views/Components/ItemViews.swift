@@ -36,9 +36,6 @@ struct EntryRow: View {
                 RestValue(schedule: schedule, now: now)
             }
         }
-        .padding(.vertical, 5)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
     }
 
     /// „In 1 Jahr, 1 Monat und 16 Tagen“ – nur mit der ausführlichen Darstellung und bei größerem Abstand.
@@ -422,8 +419,7 @@ struct EntryLink: View {
                 .opacity(0)
             EntryRow(item: item, now: now, style: style)
         }
-        .listRowInsets(EdgeInsets(top: 4, leading: 14, bottom: 4, trailing: 14))
-        .alignmentGuide(.listRowSeparatorLeading) { _ in 36 }
+        .gridRow()
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             if !item.isCompleted && (item.kind == .task || !item.rule.isRepeating) {
                 Button {

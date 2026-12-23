@@ -47,7 +47,7 @@ extension View {
     /// Auf Abschnitte oder eine Gruppe von Abschnitten.
     func themedRows() -> some View { modifier(ThemedRowsModifier()) }
 
-    /// Eigene Rahmen (Umschalter, Kacheln, Knöpfe) über einem Abschnitt, als dessen `header`.
+    /// Eigene Rahmen (Umschalter, Knöpfe) über einem Abschnitt, als dessen `header`.
     ///
     /// Nie als Zeile: iOS rundet die erste und die letzte Zeile eines Abschnitts ab, seit iOS 26 mit rund 26 Punkten,
     /// und schneidet ihren Inhalt darauf zu. Was eine eigene Rundung hat, sieht dann an den Ecken verzogen aus.
@@ -58,10 +58,20 @@ extension View {
     }
 
     /// Karte in der Themenfarbe als gewöhnliche Zeile. Ihre Ecken zeichnet iOS, so passen sie zu den Karten darunter.
-    func mainRow(_ theme: AppTheme, insets: EdgeInsets) -> some View {
+    func mainRow(_ theme: AppTheme, insets: EdgeInsets = EdgeInsets()) -> some View {
         listRowInsets(insets)
             .listRowBackground(theme.main)
             .listRowSeparator(.hidden)
+    }
+
+    /// Raster der Zeilen in „Alles“ und „Listen“: gleiche Höhe, das Symbol 24 Punkte breit, Titel und Werte auf
+    /// denselben Kanten. Beide Ansichten benutzen es, damit beim Wechsel nichts springt.
+    func gridRow() -> some View {
+        padding(.vertical, 5)
+            .frame(minHeight: 50)
+            .contentShape(Rectangle())
+            .listRowInsets(EdgeInsets(top: 4, leading: 14, bottom: 4, trailing: 14))
+            .alignmentGuide(.listRowSeparatorLeading) { _ in 36 }
     }
 
     /// Zeile ohne Karte, nur für Inhalt ohne eigenen Rahmen (siehe `bareHeader`).
@@ -124,13 +134,15 @@ struct SegmentBar<Value: Hashable>: View {
         }
         .padding(3)
         .background(theme.fill, in: RoundedRectangle(cornerRadius: theme.controlRadius, style: .continuous))
+        // Bewegt nur den Umschalter. Der Inhalt darunter wechselt sofort, sonst schieben sich die Zeilen durcheinander.
+        .animation(.snappy(duration: 0.22), value: selection)
         .sensoryFeedback(.selection, trigger: selection)
     }
 
     private func segment(_ option: Option) -> some View {
         let isSelected = selection == option.value
         return Button {
-            withAnimation(.snappy(duration: 0.22)) { selection = option.value }
+            selection = option.value
         } label: {
             Text(option.title)
                 .font(.subheadline.weight(isSelected ? .semibold : .medium))

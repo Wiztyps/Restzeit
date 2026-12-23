@@ -151,7 +151,7 @@ enum AppearanceChoice: String, CaseIterable, Identifiable {
 enum OverviewMode: String, CaseIterable, Identifiable {
     /// Alle Aufgaben und Ereignisse, nach Dringlichkeit in Abschnitte geteilt.
     case all
-    /// Kacheln und eigene Listen, wie in der Erinnerungen-App.
+    /// Die eigenen Listen, wie in der Erinnerungen-App.
     case lists
 
     var id: String { rawValue }

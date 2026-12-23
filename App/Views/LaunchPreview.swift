@@ -7,6 +7,7 @@ import SwiftUI
 /// Wer dort oben oder unten etwas ändert, ändert es bitte auch hier, sonst springt das Bild beim Start.
 struct LaunchPreview: View {
     private let theme: AppTheme
+    private let mode: OverviewMode
     private let entries: [OverviewEntry]
     private let groups: [OverviewGroup]
     private let items: [UUID: WidgetItem]
@@ -17,17 +18,18 @@ struct LaunchPreview: View {
     init() {
         // Privat und Arbeit unterscheiden sich nur in den Farben.
         theme = AppSettings.workspace == .work ? .theme(.arbeit) : .selected
-        let mode = OverviewMode(rawValue: AppSettings.defaults.string(forKey: SettingsKey.startMode) ?? "") ?? .all
-        // Nur die Standardansicht vorwegnehmen; für die anderen Aufbauten fehlen im Schnappschuss Angaben.
-        let showsList = mode == .all && !AppSettings.workspacesEnabled && !AppSettings.hannahActive
-        let snapshot = showsList ? SharedStore.loadSnapshot() : .empty
+        mode = OverviewMode(rawValue: AppSettings.defaults.string(forKey: SettingsKey.startMode) ?? "") ?? .all
+        // Mit getrennten Bereichen und im Spielmodus fehlen im Schnappschuss Angaben.
+        let showsEntries = !AppSettings.workspacesEnabled && !AppSettings.hannahActive
+        let snapshot = showsEntries ? SharedStore.loadSnapshot() : .empty
         let showsEvents = AppSettings.eventsInOverview
         let visible = snapshot.visibleItems.filter { showsEvents || $0.schedule.kind == .task }
         isFiltered = !showsEvents || !AppSettings.hiddenLists.isEmpty
         items = Dictionary(visible.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         lists = Dictionary(snapshot.categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         entries = visible.map(\.overviewEntry)
-        groups = OverviewPlanner.groups(entries, now: now, calendar: AppFormat.calendar, showCompleted: false)
+        // Beginnt die App mit „Listen“, steht schon der Kopf da. Er ist in beiden Ansichten derselbe.
+        groups = mode == .all ? OverviewPlanner.groups(entries, now: now, calendar: AppFormat.calendar, showCompleted: false) : []
     }
 
     var body: some View {
@@ -57,12 +59,12 @@ struct LaunchPreview: View {
         NavigationStack {
             List {
                 Group {
-                    if !groups.isEmpty {
+                    if !entries.isEmpty {
                         Section {
                             SummaryBar(entries: entries, now: now)
-                                .mainRow(theme, insets: SummaryBar.insets)
+                                .mainRow(theme)
                         } header: {
-                            SegmentBar(OverviewMode.allCases.map { ($0, $0.title) }, selection: .constant(.all))
+                            SegmentBar(OverviewMode.allCases.map { ($0, $0.title) }, selection: .constant(mode))
                                 .bareHeader(top: 2, bottom: 12)
                         }
                     }
@@ -99,7 +101,7 @@ struct LaunchPreview: View {
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if !groups.isEmpty { QuickEntryBar() }
+                if !entries.isEmpty { QuickEntryBar() }
             }
         }
     }
@@ -136,10 +138,7 @@ struct LaunchPreview: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             RestValue(schedule: item.schedule, now: now)
         }
-        .padding(.vertical, 5)
-        .frame(minHeight: 44)
-        .listRowInsets(EdgeInsets(top: 4, leading: 14, bottom: 4, trailing: 14))
-        .alignmentGuide(.listRowSeparatorLeading) { _ in 36 }
+        .gridRow()
     }
 
     private func meta(_ item: WidgetItem) -> String {
