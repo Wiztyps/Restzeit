@@ -70,11 +70,11 @@ struct PDFExportSheet: View {
 
     private func create() {
         let now = Date.now
-        let hidden = AppSettings.hiddenLists
+        let hidden = AppSettings.hiddenLists, showsEvents = AppSettings.eventsInOverview
         let visible = items.filter { item in
             guard scope.contains(item, now: now) else { return false }
             if case .category = scope { return true }
-            guard !hidden.hides(item) else { return false }
+            guard showsEvents || item.kind == .task, !hidden.hides(item) else { return false }
             return !AppSettings.workspacesEnabled || AppSettings.workspace.contains(item.workspaceRaw)
         }
         let byID = Dictionary(visible.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

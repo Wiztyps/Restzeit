@@ -8,6 +8,7 @@ struct ReminderSettingsView: View {
     @Environment(\.theme) private var theme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
+    @Environment(MirrorService.self) private var mirror
 
     @AppStorage(SettingsKey.reminderHour, store: AppGroup.defaults) private var reminderHour = 9
     @AppStorage(SettingsKey.reminderMinute, store: AppGroup.defaults) private var reminderMinute = 0
@@ -16,6 +17,7 @@ struct ReminderSettingsView: View {
     @AppStorage(SettingsKey.summaryHour, store: AppGroup.defaults) private var summaryHour = 8
     @AppStorage(SettingsKey.summaryMinute, store: AppGroup.defaults) private var summaryMinute = 0
     @AppStorage(SettingsKey.badgeEnabled, store: AppGroup.defaults) private var badgeEnabled = true
+    @AppStorage(SettingsKey.mirrorReminders, store: AppGroup.defaults) private var alsoNotify = false
     @AppStorage(SettingsKey.defaultOffsetsAllDay, store: AppGroup.defaults) private var allDayOffsetsRaw = "0,1440"
     @AppStorage(SettingsKey.defaultOffsetsTimed, store: AppGroup.defaults) private var timedOffsetsRaw = "0,60"
 
@@ -48,6 +50,17 @@ struct ReminderSettingsView: View {
                 } footer: {
                     Text(L("Die Uhrzeit gilt für ganztägige Termine. Pro Eintrag kannst du beides ändern.",
                            "The time applies to all-day dates. You can change both for each entry."))
+                }
+                if !mirror.links.isEmpty {
+                    Section {
+                        Toggle(isOn: $alsoNotify) {
+                            SettingsText(L("Auch an Übernommenes erinnern", "Also notify me about added entries"),
+                                         detail: L("Aus heißt: Das übernehmen Kalender und Erinnerungen", "Off means: Calendar and Reminders take care of that"))
+                        }
+                    } footer: {
+                        Text(L("Gilt für Einträge, die neu aus Kalender und Erinnerungen kommen. An deine eigenen erinnert \(AppInfo.name) immer.",
+                               "Applies to entries newly added from Calendar and Reminders. \(AppInfo.name) always notifies you about your own."))
+                    }
                 }
                 Section {
                     Toggle(L("Überfälliges täglich melden", "Daily nudge when overdue"), isOn: $overdueNudges)

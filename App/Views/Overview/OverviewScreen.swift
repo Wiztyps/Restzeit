@@ -8,6 +8,7 @@ struct OverviewScreen: View {
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toasts
     @Environment(FreshItems.self) private var fresh
+    @Environment(MirrorService.self) private var mirror
 
     @Query(sort: \CountdownItem.dueDate) private var items: [CountdownItem]
     @Query(sort: \ItemCategory.sortOrder) private var categories: [ItemCategory]
@@ -15,7 +16,7 @@ struct OverviewScreen: View {
     @AppStorage(SettingsKey.showCompleted, store: AppGroup.defaults) private var showCompleted = false
     @AppStorage(SettingsKey.countdownStyle, store: AppGroup.defaults) private var styleRaw = CountdownStyle.days.rawValue
     @AppStorage(SettingsKey.hiddenLists, store: AppGroup.defaults) private var hiddenRaw = ""
-    @AppStorage(SettingsKey.kindFilter, store: AppGroup.defaults) private var kindFilter = KindFilter.all
+    @AppStorage(SettingsKey.eventsInOverview, store: AppGroup.defaults) private var eventsInOverview = true
     @AppStorage(SettingsKey.workspacesEnabled, store: AppGroup.defaults) private var workspacesEnabled = false
     @AppStorage(SettingsKey.workspace, store: AppGroup.defaults) private var workspaceRaw = Workspace.personal.rawValue
 
@@ -52,11 +53,11 @@ struct OverviewScreen: View {
         .sheet(item: $editingItem) { ItemEditorView(item: $0) }
         .sheet(isPresented: $showNewList) { CategoryEditorView(category: nil) }
         .sheet(isPresented: $showPDFExport) { PDFExportSheet() }
-        .sheet(isPresented: $showFilter) { ListFilterSheet() }
+        .sheet(isPresented: $showFilter) { ListSettingsSheet() }
         // Neu Angelegtes bleibt oben, bis sich die Ansicht ändert.
         .onChange(of: mode) { fresh.settle() }
         .onChange(of: workspaceRaw) { fresh.settle() }
-        .onChange(of: kindFilter) { fresh.settle() }
+        .onChange(of: eventsInOverview) { fresh.settle() }
         .onChange(of: hiddenRaw) { fresh.settle() }
     }
 
@@ -86,9 +87,9 @@ struct OverviewScreen: View {
                     } else {
                         switch mode {
                         case .all: timeSections(visible, now: now)
-                        case .lists: ListsSections(items: visible, categories: visibleCategories, now: now) { showNewList = true }
+                        case .lists: ListsSections(items: visible, categories: listedCategories(visible), now: now) { showNewList = true }
                         }
-                        if isFiltered { FilterHint(hiddenLists: hiddenListCount, kind: kindFilter) { showFilter = true } }
+                        if isFiltered { FilterHint(hiddenLists: hiddenListCount, showsEvents: eventsInOverview) { showFilter = true } }
                     }
                 }
                 .themedRows()
@@ -172,7 +173,7 @@ struct OverviewScreen: View {
             if workspacesEnabled && !workspace.contains(item.workspaceRaw) { return false }
             guard !query.isEmpty else {
                 // Gerade Angelegtes ist auch dann kurz zu sehen, wenn seine Liste ausgeblendet ist.
-                return (kindFilter.matches(item.kind) && !hidden.hides(item)) || fresh.ids.contains(item.id)
+                return ((eventsInOverview || item.kind == .task) && !hidden.hides(item)) || fresh.ids.contains(item.id)
             }
             // Die Suche findet auch Ausgeblendetes.
             let fields = [item.title, item.notes, item.location, item.contact, item.category?.name ?? "", item.checklistRaw]
@@ -180,9 +181,14 @@ struct OverviewScreen: View {
         }
     }
 
-    private var visibleCategories: [ItemCategory] {
+    private func listedCategories(_ visible: [CountdownItem]) -> [ItemCategory] {
         let hidden = HiddenLists(raw: hiddenRaw)
-        return categories.filter { !hidden.contains($0.id) && (!workspacesEnabled || workspace.contains($0.spaceRaw)) }
+        // Stehen Ereignisse nur im Kalender, wären dessen Listen hier leer.
+        let used = eventsInOverview ? [] : Set(visible.compactMap { $0.category?.id })
+        return categories.filter { category in
+            guard !hidden.contains(category.id), !workspacesEnabled || workspace.contains(category.spaceRaw) else { return false }
+            return eventsInOverview || used.contains(category.id) || mirror.link(forCategory: category.id)?.kind != .event
+        }
     }
 
     private var hiddenListCount: Int {
@@ -192,7 +198,7 @@ struct OverviewScreen: View {
             + (hidden.contains(nil) ? 1 : 0)
     }
 
-    private var isFiltered: Bool { kindFilter != .all || hiddenListCount > 0 }
+    private var isFiltered: Bool { !eventsInOverview || hiddenListCount > 0 }
 
     // MARK: Leiste
 
@@ -225,20 +231,8 @@ struct OverviewScreen: View {
                     } label: {
                         Label(L("Neue Liste", "New list"), systemImage: "folder.badge.plus")
                     }
-                    Button {
-                        router.showingImport = true
-                    } label: {
-                        Label(L("Importieren", "Import"), systemImage: "square.and.arrow.down")
-                    }
                 }
                 Section {
-                    Picker(selection: $styleRaw) {
-                        Text(L("In Tagen", "In days")).tag(CountdownStyle.days.rawValue)
-                        Text(L("Jahre, Monate, Tage", "Years, months, days")).tag(CountdownStyle.detailed.rawValue)
-                    } label: {
-                        Label(L("Zeitangabe", "Time format"), systemImage: "clock")
-                    }
-                    .pickerStyle(.menu)
                     Toggle(isOn: $showCompleted) {
                         Label(L("Erledigte anzeigen", "Show completed"), systemImage: "checkmark.circle")
                     }

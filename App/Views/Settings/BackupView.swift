@@ -78,10 +78,13 @@ enum CloudStatus {
     }
 }
 
+/// Alles, was Daten bewegt: Sicherung, iCloud, Export, Import und Löschen.
 struct BackupView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.theme) private var theme
     @Environment(ToastCenter.self) private var toasts
+    @Environment(AppRouter.self) private var router
+    @Environment(MirrorService.self) private var mirror
     @Query private var items: [CountdownItem]
     @Query private var categories: [ItemCategory]
 
@@ -111,6 +114,7 @@ struct BackupView: View {
                 autoBackupSection
                 cloudSection
                 manualSection
+                importSection
                 Section {
                     Button(L("Alle Daten löschen", "Delete all data"), role: .destructive) {
                         showDeleteAll = true
@@ -125,7 +129,7 @@ struct BackupView: View {
             .themedRows()
         }
         .themedList()
-        .navigationTitle(L("Sicherung und iCloud", "Backup and iCloud"))
+        .navigationTitle(L("Daten und Sicherung", "Data and backup"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             let status = await CloudStatus.describe()
@@ -310,6 +314,19 @@ struct BackupView: View {
         } footer: {
             Text(L("Eine Sicherung enthält alle Einträge, Listen und den Verlauf. Die Tabelle lässt sich in Numbers oder Excel öffnen.",
                    "A backup contains all entries, lists and the history. The table opens in Numbers or Excel."))
+        }
+    }
+
+    private var importSection: some View {
+        Section {
+            Button {
+                router.showingImport = true
+            } label: {
+                SettingsLabel(L("Importieren", "Import"), symbol: "square.and.arrow.down",
+                              detail: mirror.isAutomatic
+                                  ? L("Kalenderdatei oder Abo-Adresse", "Calendar file or subscription")
+                                  : L("Einmalig aus Kalendern, Erinnerungen oder einer Datei", "Once, from calendars, reminders or a file"))
+            }
         }
     }
 

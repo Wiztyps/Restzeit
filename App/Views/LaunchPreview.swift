@@ -21,9 +21,9 @@ struct LaunchPreview: View {
         // Nur die Standardansicht vorwegnehmen; für die anderen Aufbauten fehlen im Schnappschuss Angaben.
         let showsList = mode == .all && !AppSettings.workspacesEnabled && !AppSettings.hannahActive
         let snapshot = showsList ? SharedStore.loadSnapshot() : .empty
-        let kind = AppSettings.kindFilter
-        let visible = snapshot.visibleItems.filter { kind.matches($0.schedule.kind) }
-        isFiltered = kind != .all || !AppSettings.hiddenLists.isEmpty
+        let showsEvents = AppSettings.eventsInOverview
+        let visible = snapshot.visibleItems.filter { showsEvents || $0.schedule.kind == .task }
+        isFiltered = !showsEvents || !AppSettings.hiddenLists.isEmpty
         items = Dictionary(visible.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         lists = Dictionary(snapshot.categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         entries = visible.map(\.overviewEntry)

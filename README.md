@@ -45,9 +45,10 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 - Übersicht in zwei Ansichten: *Alles* (Aufgaben und Ereignisse nach Dringlichkeit: Überfällig, Heute, Ohne Termin, Morgen
   und so weiter) und *Listen* (Kacheln und eigene Listen wie in der App Erinnerungen, auf Wunsch alle zusammen auf einer
   Seite). Womit die App beginnt, steht unter *Einstellungen → Darstellung → Startansicht*.
-- **Ein- und ausblenden** (Filter-Symbol oben): einzelne Kalender und Listen, in der Übersicht auch nur Aufgaben oder nur
-  Ereignisse. Ausgeblendete Listen fehlen in Übersicht, Kalender und Widgets und zählen am App-Symbol nicht mit. Die Suche
-  findet weiterhin alles. Feiertage und Geburtstage stehen nur im Kalender und lassen sich dort genauso ausblenden.
+- **Listen** auf einer Seite (Filter-Symbol oben oder *Einstellungen → Listen*): Der Schalter blendet eine Liste oder einen
+  Kalender aus, ein Tipp auf den Namen bearbeitet sie, Ziehen ändert die Reihenfolge. Ausgeblendetes fehlt in Übersicht,
+  Kalender und Widgets und zählt am App-Symbol nicht mit, nur die Suche findet es weiterhin. Mit *Ereignisse in der
+  Übersicht* aus zeigt die Übersicht nur Aufgaben, Ereignisse stehen dann nur im Kalender.
 - Lange Abschnitte („Nächste 30 Tage“, „Später“) zeigen erst fünf Einträge und klappen auf Wunsch auf.
 - Aufgaben ohne Termin stehen gleich nach „Heute“, Wichtiges und Neues zuerst. Ab sechs sind vier zu sehen, der Rest
   klappt auf Wunsch auf. So gehen sie auch unter vielen Kalenderterminen nicht verloren.
@@ -64,11 +65,11 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 
 **Aussehen**
 - Vier Farbthemen (Marine, Tanne, Pflaume, Graphit), hell und dunkel. App-Symbol zur Wahl: Treppe, Uhr oder Schlange.
-- Privat und Arbeit lassen sich trennen und oben in der Übersicht umschalten. „Arbeit“ hat eigene Farben, der Aufbau ist
-  derselbe.
+- Privat und Arbeit lassen sich trennen (*Einstellungen → Listen*) und oben in der Übersicht umschalten. „Arbeit“ hat eigene
+  Farben, der Aufbau ist derselbe.
 - Deutsch und Englisch, umschaltbar in den Einstellungen.
-- Einführung auf vier Seiten vor dem ersten Start, später unter *Einstellungen → Über Taskpilot → Einführung ansehen*.
-- „Hannahconda Beta“: Spielmodus in Pink oder Marine, mit Punkten und eigenen Belohnungen (*Einstellungen → Über Taskpilot*, dort
+- Einführung auf vier Seiten vor dem ersten Start, später unter *Einstellungen → Hilfe und Info → Einführung ansehen*.
+- „Hannahconda Beta“: Spielmodus in Pink oder Marine, mit Punkten und eigenen Belohnungen (*Einstellungen → Hilfe und Info*, dort
   steht ein kleiner Tipp). Der Name erscheint nur beim Freischalten und am Schalter in den Einstellungen.
 
 **Widgets** für Home-Bildschirm und Sperrbildschirm, Aufgaben lassen sich direkt im Widget abhaken.
@@ -140,7 +141,7 @@ Beispielen oder aus einer Sicherung los. Beispiele lassen sich später in den Ei
 die App Group und den iCloud-Container anlegen, dann in Xcode *Try Again*
 (Details in [`docs/Launch-Anleitung.md`](docs/Launch-Anleitung.md), Phase 4).
 Lässt sich die iCloud-Datenbank beim Start nicht einrichten, arbeitet die App mit der lokalen Datenbank weiter.
-Den Stand zeigt *Einstellungen → Sicherung und iCloud*.
+Den Stand zeigt *Einstellungen → Daten und Sicherung*.
 
 ### Den Namen ändern
 
@@ -184,18 +185,19 @@ Ein Tipp auf **Verbinden** und die Erlaubnis von iOS genügen. Die App bietet da
 - **Löschen:** Eigene Einträge verschwinden zusammen mit ihrer Kopie unter „Taskpilot“. Kommt ein Eintrag aus einem anderen
   Kalender, fragt die App, ob er auch dort weg soll. Fehlen auf einmal sehr viele Termine (z. B. weil ein Account abgemeldet
   wurde), fragt sie ebenfalls nach.
-- **Feinauswahl:** Jede Liste und jeder Kalender lässt sich einzeln abschalten oder auf *Nur anzeigen* stellen. In Kalender
-  und Erinnerungen bleibt dabei alles, wie es ist.
+- **Feinauswahl** unter *Einzelne Kalender trennen*: Jeder Kalender ist *Verbunden*, steht *Nur im Kalender* oder ist
+  *Getrennt*, jede Erinnerungsliste an oder aus. In Kalender und Erinnerungen bleibt dabei alles, wie es ist. Wer etwas nur
+  nicht sehen will, blendet es besser unter *Listen* aus.
 - Übernommen werden Termine der nächsten 6 Monate (einstellbar von 30 Tagen bis 1 Jahr).
-- An übernommene Einträge erinnern Kalender und Erinnerungen selbst, an deine eigenen erinnert Taskpilot. Wer von Taskpilot an alles
-  erinnert werden möchte, schaltet das dort ein.
+- An übernommene Einträge erinnern Kalender und Erinnerungen selbst, an deine eigenen erinnert Taskpilot. Wer von Taskpilot
+  an alles erinnert werden möchte, schaltet das unter *Einstellungen → Mitteilungen* ein.
 - Serien mit ungewöhnlichem Rhythmus (z. B. „jeden 2. Dienstag“) zeigt Taskpilot an, ihre Regel ändert es nicht.
 
 ### Einmalig importieren
 
-*Übersicht → Mehr (…) → Importieren* oder *Einstellungen → Importieren*: Termine aus Kalendern, Erinnerungen,
-Kalenderdateien (.ics) oder Abo-Adressen auswählen und als Kopie übernehmen. Eine .ics-Datei öffnest du auch direkt aus
-Mail oder Dateien mit *Teilen → Taskpilot*.
+*Einstellungen → Daten und Sicherung → Importieren*: Termine aus Kalendern, Erinnerungen, Kalenderdateien (.ics) oder
+Abo-Adressen auswählen und als Kopie übernehmen. Ist die App verbunden, bleiben hier nur Datei und Abo-Adresse, denn alles
+andere kommt von selbst. Eine .ics-Datei öffnest du auch direkt aus Mail oder Dateien mit *Teilen → Taskpilot*.
 
 **Abo-Adresse von Google:** Im Browser unter *Google Kalender → Einstellungen → Kalender auswählen → Kalender integrieren*
 die „Privatadresse im iCal-Format“ kopieren und in Taskpilot einfügen. Sie bleibt nur auf dem Gerät gespeichert.
@@ -224,7 +226,7 @@ Umgekehrt trägt *Mehr (…) → In Kalender eintragen* auf der Detailseite eine
 ## Datensicherung und Wiederherstellung
 
 iOS löscht beim Entfernen einer App alle ihre Daten. Taskpilot bietet deshalb mehrere Wege, die Daten außerhalb
-der App aufzubewahren. Einstellbar unter *Einstellungen → Sicherung und iCloud*.
+der App aufzubewahren. Einstellbar unter *Einstellungen → Daten und Sicherung*.
 
 1. **iCloud-Synchronisierung** (mit Developer Program): Die Daten liegen in deiner privaten iCloud-Datenbank. Nach einer
    Neuinstallation mit derselben Apple-ID kommen sie von selbst zurück.
@@ -253,7 +255,7 @@ fertige Texte für den App Store in [`docs/AppStore-Texte.md`](docs/AppStore-Tex
 2. **Eindeutige Kennung:** `RZ_BUNDLE_PREFIX` auf eine eigene Kennung setzen, am besten die eigene Domain rückwärts (`de.meinedomain`).
    Bundle-IDs lassen sich nach der Veröffentlichung nicht mehr ändern.
 3. **iCloud** (optional, empfohlen): `RZ_ENABLE_CLOUDKIT = YES`. Vor der Veröffentlichung im Build aus Xcode
-   *Einstellungen → Sicherung und iCloud → Entwicklung → iCloud-Schema anlegen* tippen. Das legt alle Datentypen und
+   *Einstellungen → Daten und Sicherung → Entwicklung → iCloud-Schema anlegen* tippen. Das legt alle Datentypen und
    Felder in der Development-Umgebung an, auch Felder, die beim Testen leer geblieben sind. Danach im
    [CloudKit-Dashboard](https://icloud.developer.apple.com) das Schema mit *Deploy Schema Changes* nach **Production** übertragen.
    Ohne diesen Schritt synchronisiert die App-Store-Version nicht.

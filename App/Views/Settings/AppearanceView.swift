@@ -14,7 +14,6 @@ struct AppearanceView: View {
     @AppStorage(SettingsKey.appearance, store: AppGroup.defaults) private var appearance = AppearanceChoice.system.rawValue
     @AppStorage(SettingsKey.startMode, store: AppGroup.defaults) private var startMode = OverviewMode.all
     @AppStorage(SettingsKey.quickEntryOnLaunch, store: AppGroup.defaults) private var quickEntryOnLaunch = false
-    @AppStorage(SettingsKey.workspacesEnabled, store: AppGroup.defaults) private var workspacesEnabled = false
 
     var body: some View {
         Form {
@@ -43,22 +42,6 @@ struct AppearanceView: View {
                     }
                 } header: {
                     SectionTitle(title: L("Beim Öffnen", "On opening"))
-                }
-                if !hannahActive {
-                    Section {
-                        Toggle(isOn: $workspacesEnabled) {
-                            SettingsText(L("Privat und Arbeit trennen", "Separate personal and work"),
-                                         detail: L("Umschalter oben in der Übersicht", "Switch at the top of the overview"))
-                        }
-                        if workspacesEnabled {
-                            NavigationLink(value: SettingsRoute.lists) {
-                                Text(L("Listen zuordnen", "Assign lists"))
-                            }
-                        }
-                    } footer: {
-                        Text(L("Arbeit hat eigene, ruhigere Farben. Der Aufbau bleibt gleich. Jede Liste gehört zu Privat, Arbeit oder beidem.",
-                               "Work has its own, calmer colors. The layout stays the same. Every list belongs to personal, work or both."))
-                    }
                 }
                 Section {
                     Picker(L("Zeitangabe", "Time format"), selection: $styleRaw) {

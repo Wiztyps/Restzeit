@@ -41,8 +41,8 @@ enum SettingsKey {
     static let hiddenLists = "hiddenLists"
     /// Dasselbe für Kalender, die nur angezeigt werden. Betrifft allein den Kalender der App.
     static let hiddenCalendars = "hiddenCalendars"
-    /// Aufgaben, Ereignisse oder beides (`KindFilter`).
-    static let kindFilter = "kindFilter"
+    /// Aus heißt: Die Übersicht zeigt nur Aufgaben, Ereignisse stehen nur im Kalender der App.
+    static let eventsInOverview = "eventsInOverview"
     /// Beim Öffnen sofort ein Schreibfeld zeigen.
     static let quickEntryOnLaunch = "quickEntryOnLaunch"
     /// Verbundene Kalender und Erinnerungslisten (gilt nur für dieses Gerät).
@@ -76,6 +76,7 @@ enum AppSettings {
             SettingsKey.iconDesign: AppIconDesign.treppe.rawValue,
             SettingsKey.matchIcon: true,
             SettingsKey.startMode: OverviewMode.all.rawValue,
+            SettingsKey.eventsInOverview: true,
             SettingsKey.mirrorReminders: false,
             SettingsKey.mirrorDays: 180
         ])
@@ -115,7 +116,7 @@ enum AppSettings {
 
     static var hiddenLists: HiddenLists { HiddenLists(raw: defaults.string(forKey: SettingsKey.hiddenLists) ?? "") }
 
-    static var kindFilter: KindFilter { KindFilter(rawValue: defaults.string(forKey: SettingsKey.kindFilter) ?? "") ?? .all }
+    static var eventsInOverview: Bool { defaults.bool(forKey: SettingsKey.eventsInOverview) }
 
     static var rewardRules: RewardRules {
         get { RewardRules.decode(defaults.string(forKey: SettingsKey.rewardRules) ?? "") }
@@ -159,37 +160,6 @@ enum OverviewMode: String, CaseIterable, Identifiable {
         switch self {
         case .all: return L("Alles", "All")
         case .lists: return L("Listen", "Lists")
-        }
-    }
-}
-
-/// Womit sich die Übersicht einschränken lässt.
-enum KindFilter: String, CaseIterable, Identifiable {
-    case all, tasks, events
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .all: return L("Aufgaben und Ereignisse", "Tasks and events")
-        case .tasks: return L("Nur Aufgaben", "Tasks only")
-        case .events: return L("Nur Ereignisse", "Events only")
-        }
-    }
-
-    /// Für den Umschalter.
-    var shortTitle: String {
-        switch self {
-        case .all: return L("Beides", "Both")
-        case .tasks: return L("Aufgaben", "Tasks")
-        case .events: return L("Ereignisse", "Events")
-        }
-    }
-
-    func matches(_ kind: ItemKind) -> Bool {
-        switch self {
-        case .all: return true
-        case .tasks: return kind == .task
-        case .events: return kind == .event
         }
     }
 }

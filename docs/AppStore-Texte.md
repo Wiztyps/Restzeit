@@ -164,7 +164,7 @@ Restzeit heißt jetzt Taskpilot. Deine Einträge bleiben, wie sie sind.
 • Privat und Arbeit trennen und mit einem Tipp umschalten
 • PDF-Export und einfachere automatische Sicherung
 • Jetzt auch auf Englisch
-• Für Neugierige: Unter „Über Taskpilot“ wartet ein verspielter Modus mit Belohnungen
+• Für Neugierige: Unter „Hilfe und Info“ wartet ein verspielter Modus mit Belohnungen
 ```
 
 Englisch:
@@ -183,7 +183,7 @@ Restzeit is now called Taskpilot. Your entries stay just as they are.
 • Separate personal and work, and switch with one tap
 • PDF export and simpler automatic backup
 • Now in English, too
-• For the curious: a playful mode with rewards is waiting under “About Taskpilot”
+• For the curious: a playful mode with rewards is waiting under “Help and info”
 ```
 
 ## Hinweise für die App-Prüfung („Hinweise“ unter „Informationen zur App-Prüfung“)
@@ -210,11 +210,11 @@ NEW IN 1.1
 4. Personal and work: Settings > Appearance > "Separate personal and work". A switch then appears at the top of the Overview; work has its own colors.
 5. Color themes, light/dark and three app icons: Settings > Appearance.
 6. PDF export: Overview > "..." > Export as PDF.
-7. Automatic backup: Settings > Backup and iCloud. Files are saved to the app's folder in the Files app or to a folder chosen by the user.
+7. Automatic backup: Settings > Data and backup. Files are saved to the app's folder in the Files app or to a folder chosen by the user.
 8. Widgets: Running out, Countdown, Coming up, Overview (Home Screen and Lock Screen).
 
 PLAYFUL MODE ("Hannahconda Beta")
-Settings > About Taskpilot > tap the app icon at the top four times until the ball has left the stairs. A hint on that page explains this, and a sheet with the name of the mode confirms it. The mode turns the overview into a snake fed with completed tasks; points can be redeemed for rewards the user defines for themselves (for example "pizza night"). Points have no monetary value, nothing is sold. The mode can be turned off at the top of Settings. The word "Beta" is part of the playful name, the feature is complete.
+Settings > Help and info > tap the app icon at the top four times until the ball has left the stairs. A hint on that page explains this, and a sheet with the name of the mode confirms it. The mode turns the overview into a snake fed with completed tasks; points can be redeemed for rewards the user defines for themselves (for example "pizza night"). Points have no monetary value, nothing is sold. The mode can be turned off at the top of Settings. The word "Beta" is part of the playful name, the feature is complete.
 
 TESTED ON
 [iPhone-Modell], iOS [Version]
@@ -234,7 +234,7 @@ keinen Browser, keinen Chat, keine nutzergenerierten Inhalte und keine Werbung. 
 
 Die Seiten liegen im Zweig `gh-pages` dieses Repositorys und kommen über GitHub Pages
 (Einrichtung: [`Launch-Anleitung.md`](Launch-Anleitung.md), Phase 7). Dieselben Adressen stehen in der App
-unter *Einstellungen → Über Taskpilot*. Deutsch und Englisch stehen auf derselben Seite.
+unter *Einstellungen → Hilfe und Info*. Deutsch und Englisch stehen auf derselben Seite.
 
 - **Support-URL:** `https://wiztyps.github.io/Restzeit/support.html`
 - **URL der Datenschutzrichtlinie:** `https://wiztyps.github.io/Restzeit/datenschutz.html`

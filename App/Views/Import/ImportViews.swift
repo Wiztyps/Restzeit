@@ -12,35 +12,41 @@ struct CandidateBatch: Identifiable, Hashable {
     let candidates: [ImportCandidate]
 }
 
-/// Einmaliger Import. Dauerhaft verbinden lässt sich ein Kalender in den Einstellungen.
+/// Einmaliger Import. Dauerhaft verbinden lässt sich ein Kalender in den Einstellungen; ist das geschehen,
+/// bleibt hier nur die Datei, denn alles andere kommt von selbst.
 struct ImportHubView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
     @Environment(AppRouter.self) private var router
+    @Environment(MirrorService.self) private var mirror
 
     var body: some View {
         NavigationStack {
             List {
                 Group {
-                    Section {
-                        Button {
-                            dismiss()
-                            router.openSettings(.sync)
-                        } label: {
-                            SettingsLabel(L("Dauerhaft verbinden", "Connect permanently"), symbol: "arrow.triangle.2.circlepath",
-                                          detail: L("Kalender und Erinnerungen in beide Richtungen abgleichen", "Keep Calendar and Reminders in sync both ways"))
+                    if !mirror.isAutomatic {
+                        Section {
+                            Button {
+                                dismiss()
+                                router.openSettings(.sync)
+                            } label: {
+                                SettingsLabel(L("Dauerhaft verbinden", "Connect permanently"), symbol: "arrow.triangle.2.circlepath",
+                                              detail: L("Kalender und Erinnerungen in beide Richtungen abgleichen", "Keep Calendar and Reminders in sync both ways"))
+                            }
                         }
                     }
                     Section {
-                        NavigationLink {
-                            CalendarImportView(kind: .events) { dismiss() }
-                        } label: {
-                            SettingsLabel(L("Termine aus Kalendern", "Events from calendars"), symbol: "calendar")
-                        }
-                        NavigationLink {
-                            CalendarImportView(kind: .reminders) { dismiss() }
-                        } label: {
-                            SettingsLabel(L("Erinnerungen", "Reminders"), symbol: "checklist")
+                        if !mirror.isAutomatic {
+                            NavigationLink {
+                                CalendarImportView(kind: .events) { dismiss() }
+                            } label: {
+                                SettingsLabel(L("Termine aus Kalendern", "Events from calendars"), symbol: "calendar")
+                            }
+                            NavigationLink {
+                                CalendarImportView(kind: .reminders) { dismiss() }
+                            } label: {
+                                SettingsLabel(L("Erinnerungen", "Reminders"), symbol: "checklist")
+                            }
                         }
                         NavigationLink {
                             ICSImportView { dismiss() }
@@ -51,8 +57,11 @@ struct ImportHubView: View {
                     } header: {
                         SectionTitle(title: L("Einmalig übernehmen", "Import once"))
                     } footer: {
-                        Text(L("\(AppInfo.name) sieht alle Kalender, die in iOS eingerichtet sind, auch von Google, Outlook und Yahoo. Zugangsdaten bekommt die App nicht.",
-                               "\(AppInfo.name) sees every calendar set up in iOS, including Google, Outlook and Yahoo. The app never receives any login details."))
+                        Text(mirror.isAutomatic
+                             ? L("Kalender und Erinnerungen sind verbunden, ihre Einträge kommen von selbst.",
+                                 "Calendar and Reminders are connected; their entries appear by themselves.")
+                             : L("\(AppInfo.name) sieht alle Kalender, die in iOS eingerichtet sind, auch von Google, Outlook und Yahoo. Zugangsdaten bekommt die App nicht.",
+                                 "\(AppInfo.name) sees every calendar set up in iOS, including Google, Outlook and Yahoo. The app never receives any login details."))
                     }
                     Section {
                         DisclosureGroup(L("Google oder Outlook auf dem iPhone einrichten", "Set up Google or Outlook on your iPhone")) {

@@ -78,7 +78,7 @@ struct CalendarScreen: View {
             .navigationDestination(for: Route.self) { RouteDestination(route: $0) }
         }
         .sheet(item: $editingItem) { ItemEditorView(item: $0) }
-        .sheet(isPresented: $showFilter) { ListFilterSheet(showsKinds: false) }
+        .sheet(isPresented: $showFilter) { ListSettingsSheet() }
         .task(id: overlayKey) { await loadOverlay() }
     }
 
@@ -101,7 +101,7 @@ struct CalendarScreen: View {
                                   message: L("Bis dahin steht nichts im Kalender.", "Nothing in the calendar until then."))
                     }
                 }
-                if hiddenCount > 0 { FilterHint(hiddenLists: hiddenCount, kind: .all) { showFilter = true } }
+                if hiddenCount > 0 { FilterHint(hiddenLists: hiddenCount) { showFilter = true } }
                 AgendaEnd(date: agenda.end, onChange: mirror.links.isEmpty ? nil : { router.openSettings(.sync) })
             }
             .themedRows()

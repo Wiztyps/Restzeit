@@ -1,7 +1,7 @@
 import RestzeitCore
 import SwiftUI
 
-/// Über die App – und der Ort, an dem sich der Spielmodus versteckt.
+/// Hilfe und Info: Einführung, Widgets, Datenschutz – und der Ort, an dem sich der Spielmodus versteckt.
 struct AboutView: View {
     @Environment(\.theme) private var theme
     @Environment(AppRouter.self) private var router
@@ -46,6 +46,10 @@ struct AboutView: View {
                         SettingsLabel(L("Einführung ansehen", "Watch the introduction"), symbol: "play.circle")
                             .padding(.vertical, 2)
                     }
+                    NavigationLink(value: SettingsRoute.widgets) {
+                        SettingsLabel(L("Widgets einrichten", "Set up widgets"), symbol: "square.grid.2x2")
+                            .padding(.vertical, 2)
+                    }
                     row("sparkles", L("Kleiner Tipp", "Little tip"), L("Tippe oben auf das Symbol, bis die Kugel unten ist. Was wartet da wohl?", "Tap the icon above until the ball is at the bottom. I wonder what's waiting there."))
                 } header: {
                     SectionTitle(title: L("So funktioniert es", "How it works"))
@@ -71,7 +75,7 @@ struct AboutView: View {
         .fullScreenCover(isPresented: $showsIntro) {
             IntroPager(page: $introPage, finishTitle: L("Fertig", "Done")) { showsIntro = false }
         }
-        .navigationTitle(L("Über \(AppInfo.name)", "About \(AppInfo.name)"))
+        .navigationTitle(L("Hilfe und Info", "Help and info"))
         .navigationBarTitleDisplayMode(.inline)
     }
 

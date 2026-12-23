@@ -282,14 +282,14 @@ struct ListScreen: View {
     }
 
     private func content(now: Date) -> some View {
-        let hidden = AppSettings.hiddenLists, kind = AppSettings.kindFilter
+        let hidden = AppSettings.hiddenLists, showsEvents = AppSettings.eventsInOverview
         let visible = items.filter { item in
             // Eine einzelne Liste zeigt immer alles, die Kacheln nur, was auch die Übersicht zeigt.
             if category == nil {
                 guard !AppSettings.workspacesEnabled || AppSettings.workspace.contains(item.workspaceRaw) else { return false }
                 // Frisch Angelegtes ist auch dann zu sehen, wenn es (noch) nicht zur Kachel passt.
                 if fresh.ids.contains(item.id) { return true }
-                guard kind.matches(item.kind), !hidden.hides(item) else { return false }
+                guard showsEvents || item.kind == .task, !hidden.hides(item) else { return false }
             }
             return scope.contains(item, now: now)
         }

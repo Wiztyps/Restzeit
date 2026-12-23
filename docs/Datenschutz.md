@@ -87,7 +87,7 @@ Gerät bereit.
 
 ## Daten löschen
 
-- In der App: *Einstellungen → Sicherung und iCloud → Alle Daten löschen*. Mit iCloud wird die Löschung auf deine
+- In der App: *Einstellungen → Daten und Sicherung → Alle Daten löschen*. Mit iCloud wird die Löschung auf deine
   anderen Geräte übertragen. Kalender und Erinnerungen bleiben unverändert, auch die
   Kopien unter „Taskpilot“. Kalender und Liste löschst du bei Bedarf in den Apps von Apple.
 - Löschst du die App, werden die Daten auf dem Gerät entfernt, auch der Ordner der App mit ihren Sicherungen.

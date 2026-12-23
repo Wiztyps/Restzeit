@@ -37,7 +37,7 @@ enum IntroPage: Int, CaseIterable, Identifiable {
 
 /// Zeigt auf vier Seiten, was die App kann. Jede Seite spielt ihre Szene ab, sobald sie zu sehen ist.
 ///
-/// Kommt vor dem ersten Start und lässt sich in den Einstellungen unter „Über“ noch einmal ansehen.
+/// Kommt vor dem ersten Start und lässt sich in den Einstellungen unter „Hilfe und Info“ noch einmal ansehen.
 struct IntroPager: View {
     @Binding var page: IntroPage
     /// Beschriftung des Knopfs auf der letzten Seite.

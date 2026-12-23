@@ -391,7 +391,7 @@ struct WidgetMessageView: View {
         case .empty: return L("Tippe, um etwas einzutragen.", "Tap to add an entry.")
         case .missing: return L("Der Eintrag ist erledigt oder gelöscht. Halte das Widget gedrückt, um einen anderen zu wählen.",
                                 "This entry is done or deleted. Touch and hold the widget to choose another.")
-        case .unavailable: return L("Wie das geht, steht in der App unter Einstellungen, Widgets.", "The app explains how in Settings, Widgets.")
+        case .unavailable: return L("Wie das geht, steht in der App unter Einstellungen, Hilfe und Info.", "The app explains how in Settings, Help and info.")
         }
     }
 }

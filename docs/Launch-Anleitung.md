@@ -39,7 +39,7 @@ Bei 1.0 ist das erledigt.
    dafür die Kennung `kayu.restzeit.share` selbst an. Bei einem roten Fehler auf **Try Again** klicken.
 3. **Vorher sichern:** in der App auf dem iPhone eine Sicherung exportieren und in „Dateien“ ablegen.
 4. **Auf das iPhone bauen** (⌘R) und testen:
-   - Sind alle Einträge noch da? Stimmt der iCloud-Stand unter *Einstellungen → Sicherung und iCloud*?
+   - Sind alle Einträge noch da? Stimmt der iCloud-Stand unter *Einstellungen → Daten und Sicherung*?
    - Beim ersten Öffnen erscheint **„Immer synchron“**. Auf **Verbinden** tippen und beides erlauben. Danach stehen
      deine Aufgaben in Erinnerungen in der Liste „Taskpilot“ und deine Ereignisse im Kalender „Taskpilot“. Fehlen die Aufgaben im Apple
      Kalender: dort unter *Kalender* den Eintrag *Geplante Erinnerungen* einschalten.
@@ -51,7 +51,7 @@ Bei 1.0 ist das erledigt.
    - Widgets neu hinzufügen, vor allem „Ablaufende Zeit“, und eine Aufgabe im Widget abhaken.
 5. **iCloud-Schema neu übertragen** (Phase 6 komplett wiederholen). 1.1 bringt neue Felder und zwei neue Datentypen mit.
    **Ohne diesen Schritt synchronisiert die App-Store-Version nicht mehr richtig.** Der Weg in der App heißt jetzt
-   *Einstellungen → Sicherung und iCloud → Entwicklung → iCloud-Schema anlegen*. Danach stehen unter *Record Types* fünf
+   *Einstellungen → Daten und Sicherung → Entwicklung → iCloud-Schema anlegen*. Danach stehen unter *Record Types* fünf
    Einträge: `CD_CountdownItem`, `CD_ItemCategory`, `CD_CompletionRecord`, `CD_RewardItem`, `CD_PointEntry`.
 6. **Archivieren und hochladen** (Phase 10), dann am besten kurz über **TestFlight** testen (Phase 11).
 7. **Webseiten:** Claude Bescheid sagen. Die neuen Fassungen von Datenschutzerklärung und Support-Seite sind vorbereitet und
@@ -171,9 +171,9 @@ Alle eigenen Einstellungen stehen in einer einzigen Datei.
    - Einführung durchblättern, dann „Mit Beispielen starten“ wählen und Mitteilungen erlauben.
    - Neue Einträge anlegen: einmalig, fester Rhythmus, „ab Erledigung“ und ohne Termin.
    - Eine Aufgabe erledigen: Stimmt der nächste Termin?
-   - Kalender-Import: *Übersicht → Mehr (…) → Importieren*.
+   - Kalender-Import: *Einstellungen → Daten und Sicherung → Importieren*.
    - Widgets auf Home- und Sperrbildschirm hinzufügen, eine Aufgabe im Widget abhaken.
-   - *Einstellungen → Sicherung und iCloud*: Der iCloud-Stand zeigt „Aktiv“. **Sicherung exportieren** ausprobieren.
+   - *Einstellungen → Daten und Sicherung*: Der iCloud-Stand zeigt „Aktiv“. **Sicherung exportieren** ausprobieren.
    - Für 1.1 zusätzlich die Liste oben unter [Version 1.1 veröffentlichen](#version-11-veröffentlichen).
 
 ## 6. iCloud für den App Store freischalten
@@ -182,7 +182,7 @@ Builds aus Xcode nutzen die Testumgebung von iCloud („Development“), die App
 Die Datenstruktur, das „Schema“, muss einmal von Development nach Production übertragen werden.
 **Ohne diesen Schritt synchronisiert die App-Store-Version nicht.**
 
-1. In der App auf dem iPhone (aus Xcode gestartet): *Einstellungen → Sicherung und iCloud* → ganz unten im
+1. In der App auf dem iPhone (aus Xcode gestartet): *Einstellungen → Daten und Sicherung* → ganz unten im
    Abschnitt **Entwicklung** auf **iCloud-Schema anlegen** tippen. Warten, bis „iCloud-Schema angelegt“ erscheint
    (bis zu einer Minute). Das iPhone muss dafür in iCloud angemeldet sein. Der Abschnitt fehlt in der App-Store-Version.
 2. Im Browser [icloud.developer.apple.com](https://icloud.developer.apple.com) öffnen, anmelden → **CloudKit Database**.
@@ -209,7 +209,7 @@ Anschrift nötig. Ein Postfach genügt dort nicht.
 Einschalten: auf GitHub im Repository **Settings → Pages**, bei **Source** „Deploy from a branch“, **Branch**
 `gh-pages` mit Ordner `/ (root)`, dann **Save**. Nach ein bis zwei Minuten sind die Seiten erreichbar unter
 `https://wiztyps.github.io/Restzeit/support.html` und `https://wiztyps.github.io/Restzeit/datenschutz.html`.
-Dieselben Adressen stehen in der App (*Einstellungen → Über Taskpilot*) und in [`AppStore-Texte.md`](AppStore-Texte.md).
+Dieselben Adressen stehen in der App (*Einstellungen → Hilfe und Info*) und in [`AppStore-Texte.md`](AppStore-Texte.md).
 
 Tipp: Die E-Mail-Adresse wird öffentlich. Eine eigene Adresse nur für die App hält dein privates Postfach frei.
 
@@ -295,7 +295,7 @@ Gut zu wissen:
 
 TestFlight installiert genau die Version, die Apple prüft, und nutzt die echte iCloud.
 
-1. **Vorher sichern:** In der Xcode-Version der App *Einstellungen → Sicherung und iCloud →*
+1. **Vorher sichern:** In der Xcode-Version der App *Einstellungen → Daten und Sicherung →*
    **Sicherung exportieren** und die Datei in „Dateien“ speichern, z. B. in iCloud Drive.
    Grund: Development und Production sind in iCloud getrennt. Was du bisher eingegeben hast, gibt es in der echten
    iCloud noch nicht.

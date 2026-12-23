@@ -106,7 +106,7 @@ enum StoreSafetyCopy {
 
 #if DEBUG
 /// Nur in Builds aus Xcode: legt das vollständige iCloud-Schema an
-/// (Einstellungen → Datensicherung & iCloud → Entwicklung).
+/// (Einstellungen → Daten und Sicherung → Entwicklung).
 ///
 /// CloudKit legt ein Feld in der Entwicklungsumgebung erst an, wenn ein Datensatz es
 /// tatsächlich enthält. Felder, die beim Testen immer leer waren, fehlten sonst im Schema –

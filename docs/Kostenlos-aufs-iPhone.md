@@ -66,7 +66,7 @@ Ab jetzt brauchst du den Computer nicht mehr.
 2. LocalDevVPN verbinden.
 3. **SideStore** → **My Apps** → **„+“** → `Restzeit.ipa` auswählen. SideStore installiert die App.
 4. Taskpilot öffnen, Mitteilungen erlauben, mit Beispielen oder leer starten.
-5. **Gleich die Sicherung einschalten:** *Einstellungen → Sicherung und iCloud →* **Automatisch sichern** einschalten →
+5. **Gleich die Sicherung einschalten:** *Einstellungen → Daten und Sicherung →* **Automatisch sichern** einschalten →
    **Eigenen Ordner wählen …** → in iCloud Drive einen Ordner „Taskpilot“ anlegen und wählen.
 
 ## Alle 7 Tage

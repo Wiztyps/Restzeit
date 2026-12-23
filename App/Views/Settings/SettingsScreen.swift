@@ -41,17 +41,14 @@ struct SettingsScreen: View {
                         link(.sync, L("Kalender und Erinnerungen", "Calendar and Reminders"), "arrow.triangle.2.circlepath",
                              mirror.isAutomatic ? L("Automatisch verbunden", "Connected automatically")
                                  : L("In beide Richtungen abgleichen", "Keep in sync both ways"))
-                        link(.lists, L("Listen", "Lists"), "folder", nil)
+                        link(.lists, L("Listen", "Lists"), "folder",
+                             hannahActive ? L("Ein- und ausblenden, bearbeiten", "Show, hide and edit")
+                                 : L("Ein- und ausblenden, Privat und Arbeit", "Show and hide, personal and work"))
                         link(.notifications, L("Mitteilungen", "Notifications"), "bell", nil)
                     }
                     Section {
-                        link(.backup, L("Sicherung und iCloud", "Backup and iCloud"), "externaldrive", nil)
-                        Button {
-                            router.showingImport = true
-                        } label: {
-                            SettingsLabel(L("Importieren", "Import"), symbol: "square.and.arrow.down",
-                                          detail: L("Einmalig aus Kalendern, Erinnerungen oder einer Datei", "Once, from calendars, reminders or a file"))
-                        }
+                        link(.backup, L("Daten und Sicherung", "Data and backup"), "externaldrive",
+                             L("iCloud, Sicherung, Import", "iCloud, backup, import"))
                         Picker(selection: $language) {
                             ForEach(LanguageChoice.allCases) { Text($0.title).tag($0.rawValue) }
                         } label: {
@@ -60,8 +57,8 @@ struct SettingsScreen: View {
                     }
                     Section {
                         if hannahActive { link(.statistics, L("Statistik", "Statistics"), "chart.bar", nil) }
-                        link(.widgets, "Widgets", "square.grid.2x2", nil)
-                        link(.about, L("Über \(AppInfo.name)", "About \(AppInfo.name)"), "info.circle", nil)
+                        link(.about, L("Hilfe und Info", "Help and info"), "info.circle",
+                             L("Einführung, Widgets, Datenschutz", "Introduction, widgets, privacy"))
                     }
                     if hasSamples {
                         Section {
@@ -97,14 +94,14 @@ struct SettingsScreen: View {
         switch route {
         case .appearance: AppearanceView()
         case .sync: SyncView()
-        case .lists: CategoriesView()
+        case .syncSelection: SyncSelectionView()
+        case .lists: ListSettingsView()
         case .notifications: ReminderSettingsView()
         case .backup: BackupView()
         case .widgets: WidgetHelpView()
         case .about: AboutView()
         case .statistics: StatisticsContent()
         case .rewardRules: RewardRulesView()
-        case .listFilter: ListFilterView()
         }
     }
 }

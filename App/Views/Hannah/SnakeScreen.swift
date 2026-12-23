@@ -11,7 +11,7 @@ struct SnakeScreen: View {
     @Query private var points: [PointEntry]
     @Query(sort: \RewardItem.cost) private var rewards: [RewardItem]
     @AppStorage(SettingsKey.hiddenLists, store: AppGroup.defaults) private var hiddenRaw = ""
-    @AppStorage(SettingsKey.kindFilter, store: AppGroup.defaults) private var kindFilter = KindFilter.all
+    @AppStorage(SettingsKey.eventsInOverview, store: AppGroup.defaults) private var eventsInOverview = true
     @State private var showFilter = false
 
     private var balance: Int { points.reduce(0) { $0 + $1.amount } }
@@ -37,12 +37,12 @@ struct SnakeScreen: View {
             .navigationDestination(for: Route.self) { RouteDestination(route: $0) }
             .safeAreaInset(edge: .bottom, spacing: 0) { feedBar }
         }
-        .sheet(isPresented: $showFilter) { ListFilterSheet() }
+        .sheet(isPresented: $showFilter) { ListSettingsSheet() }
     }
 
     /// Kurze Schlange statt hundert Kalendertermine: einzelne Listen und Kalender ausblenden.
     private var filterButton: some View {
-        let isActive = kindFilter != .all || !HiddenLists(raw: hiddenRaw).isEmpty
+        let isActive = !eventsInOverview || !HiddenLists(raw: hiddenRaw).isEmpty
         return Button {
             showFilter = true
         } label: {
@@ -57,7 +57,7 @@ struct SnakeScreen: View {
     }
 
     private func isVisible(_ item: CountdownItem, hidden: HiddenLists) -> Bool {
-        (kindFilter.matches(item.kind) && !hidden.hides(item)) || fresh.ids.contains(item.id)
+        ((eventsInOverview || item.kind == .task) && !hidden.hides(item)) || fresh.ids.contains(item.id)
     }
 
     private func content(now: Date) -> some View {
