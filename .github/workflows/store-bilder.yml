@@ -1,0 +1,41 @@
+# Nimmt die App für den App Store auf: im Simulator, deutsch und englisch, mit Beispieldaten.
+# Läuft nur im Zweig „store-bilder“. Die Aufnahmen landen im Zweig „roh-<Rechner>“.
+name: Store-Bilder
+
+on:
+  push:
+    branches: [store-bilder]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: store-bilder
+  cancel-in-progress: true
+
+jobs:
+  aufnehmen:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Mehrere Rechnertypen: GitHub hat zeitweise keinen Mac frei. Der erste, der fertig wird, genügt.
+        runner: ["macos-26", "macos-26-intel", "macos-15"]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 70
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Aufnehmen
+        run: bash .github/store-bilder/aufnehmen.sh "$RUNNER_TEMP/aus"
+
+      - name: Aufnahmen ablegen
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/aus" || exit 0
+          git init -q -b "roh-${{ matrix.runner }}"
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add -A
+          git commit -q -m "Aufnahmen vom Rechner ${{ matrix.runner }}" || exit 0
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:refs/heads/roh-${{ matrix.runner }}"
