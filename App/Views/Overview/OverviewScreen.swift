@@ -28,6 +28,7 @@ struct OverviewScreen: View {
     @State private var showPDFExport = false
     @State private var showNewList = false
     @State private var showFilter = false
+    @State private var slide = ContentSlide()
 
     private var style: CountdownStyle { CountdownStyle(rawValue: styleRaw) ?? .days }
     private var workspace: Workspace { workspacesEnabled ? Workspace(rawValue: workspaceRaw) ?? .personal : .personal }
@@ -61,13 +62,17 @@ struct OverviewScreen: View {
     }
 
     /// Neu Angelegtes reiht sich im selben Schritt ein, sonst stünde es nach dem Wechsel erst noch kurz oben.
+    /// Alles unter dem Umschalter gleitet mit ihm zur Seite.
     private var modeSelection: Binding<OverviewMode> {
         Binding(
             get: { MainActor.assumeIsolated { mode } },
             set: { newMode in
                 MainActor.assumeIsolated {
-                    fresh.settle()
-                    mode = newMode
+                    guard newMode != mode else { return }
+                    slide.run(forward: newMode == .lists, page: theme.page) {
+                        fresh.settle()
+                        mode = newMode
+                    }
                 }
             }
         )
@@ -88,6 +93,7 @@ struct OverviewScreen: View {
                             OverviewHead(entries: visible.map(\.overviewEntry), now: now, mode: mode)
                         } header: {
                             SegmentBar(OverviewMode.allCases.map { ($0, $0.title) }, selection: modeSelection)
+                                .background(SlideAnchor(slide: slide))
                                 .bareHeader(top: 2, bottom: 12)
                         }
                     }

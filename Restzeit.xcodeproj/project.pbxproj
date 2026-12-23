@@ -26,6 +26,7 @@
 		2FE4B55604BF091A2D39A563 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0EED712972175C971A69329 /* AppRouter.swift */; };
 		319DFF1F83AD927BB7D8273C /* SyncSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58AA581328B0955F87CC3085 /* SyncSelectionView.swift */; };
 		3224E1FF01425E2FCA765CA2 /* LogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49B5067826B468F6BAE17992 /* LogoView.swift */; };
+		34ECE643A7DC38D7246C1B98 /* ContentSlide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12616110AAD031575491E3C8 /* ContentSlide.swift */; };
 		37C3B8B4F93AD530F38E55DC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2F02531563EE550EF6B3A007 /* Assets.xcassets */; };
 		393AF2B7604213C0F85E1B0F /* RestzeitWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A2768B9F8AC042F99BC424 /* RestzeitWidgetBundle.swift */; };
 		3A13009224F08D5826ACF1AC /* PDFExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54E0D63F2759C05BFEDB32CE /* PDFExportSheet.swift */; };
@@ -164,6 +165,7 @@
 		04B13406824B2D9D414666F8 /* SnakeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnakeScreen.swift; sourceTree = "<group>"; };
 		04F0231BC61F21293283B560 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		0D77408A0DA49B45465C6E9A /* Restzeit-AppGroup-iCloud.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Restzeit-AppGroup-iCloud.entitlements"; sourceTree = "<group>"; };
+		12616110AAD031575491E3C8 /* ContentSlide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentSlide.swift; sourceTree = "<group>"; };
 		12FB0F0121EABF6F35549A05 /* ImportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportService.swift; sourceTree = "<group>"; };
 		138F2301B2052133331E8A1C /* Restzeit.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Restzeit.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13EA63B3279F6AD10F21BD2F /* RestzeitApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestzeitApp.swift; sourceTree = "<group>"; };
@@ -410,6 +412,7 @@
 		65EFA06256D6591CC5C6AF78 /* Components */ = {
 			isa = PBXGroup;
 			children = (
+				12616110AAD031575491E3C8 /* ContentSlide.swift */,
 				46DDA0C7319C8E2BE8D670B7 /* ItemViews.swift */,
 				49B5067826B468F6BAE17992 /* LogoView.swift */,
 				F8BD8E30C095181B1A69A822 /* Pickers.swift */,
@@ -849,6 +852,7 @@
 				EC951F2341EB139AE3BD36F2 /* CalendarScreen.swift in Sources */,
 				D6A30ECDF14E28A2CA01F966 /* CategoryEditorView.swift in Sources */,
 				AF58A5C642813C784AAC726C /* ConnectOffer.swift in Sources */,
+				34ECE643A7DC38D7246C1B98 /* ContentSlide.swift in Sources */,
 				F208C18E12130B972C3D14A8 /* CountdownAttributes.swift in Sources */,
 				EBE93DB9355AA6B459D57AC5 /* DataStack.swift in Sources */,
 				518F21B9DA48DFD14954779E /* DerivedData.swift in Sources */,

@@ -43,6 +43,8 @@ struct PointsBadge: View {
                 .foregroundStyle(theme.ink)
                 .contentTransition(.numericText())
         }
+        .lineLimit(1)
+        .fixedSize()
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(theme.card, in: Capsule())

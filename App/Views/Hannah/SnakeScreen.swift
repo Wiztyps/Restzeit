@@ -30,9 +30,16 @@ struct SnakeScreen: View {
             .background(theme.page.ignoresSafeArea())
             .navigationTitle(AppInfo.name)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { TodayLabel() }.withoutGlass()
-                ToolbarItem(placement: .topBarTrailing) { filterButton }.withoutGlass()
-                ToolbarItem(placement: .topBarTrailing) { PointsBadge(points: balance) }.withoutGlass()
+                ToolbarItem(placement: .topBarLeading) { TodayLabel(isShort: true) }.withoutGlass()
+                // Zusammen in einem Feld: Zwei brauchen in der Leiste so viel Rand, dass der Punktestand auf kleinen iPhones
+                // über den Bildschirm hinausragt.
+                ToolbarItem(placement: .topBarTrailing) {
+                    HStack(spacing: 3) {
+                        filterButton
+                        PointsBadge(points: balance)
+                    }
+                    .barTextSize()
+                }.withoutGlass()
             }
             .navigationDestination(for: Route.self) { RouteDestination(route: $0) }
             .safeAreaInset(edge: .bottom, spacing: 0) { feedBar }
@@ -51,6 +58,9 @@ struct SnakeScreen: View {
                 .foregroundStyle(isActive ? theme.onAccent : theme.accent)
                 .frame(width: 34, height: 34)
                 .background(isActive ? theme.accent : theme.card, in: Circle())
+                // Die Fläche zum Antippen ist größer als der Kreis.
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L("Ein- und ausblenden", "Show and hide"))

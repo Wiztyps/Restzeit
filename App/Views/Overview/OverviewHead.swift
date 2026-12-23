@@ -4,7 +4,7 @@ import SwiftUI
 /// Karte unter dem Umschalter: Kennzahlen („Alles“) oder vier Kacheln („Listen“).
 ///
 /// Beides ist dieselbe Zeile. Ihre Höhe geben immer die Kennzahlen vor, ihre Rundung iOS. So bleibt beim Wechsel alles
-/// darunter an seinem Platz, auch mit großer Schrift.
+/// darunter an seinem Platz, auch mit großer Schrift. Die Bewegung zur Seite übernimmt `ContentSlide`.
 struct OverviewHead: View {
     @Environment(\.theme) private var theme
     let entries: [OverviewEntry]
@@ -19,7 +19,6 @@ struct OverviewHead: View {
                 ListTiles(counts: counts)
                     .shown(mode == .lists)
             }
-            .animation(.easeOut(duration: 0.18), value: mode)
             .listRowInsets(EdgeInsets())
             .listRowBackground(HeadCard(theme: theme, isSplit: mode == .lists))
             .listRowSeparator(.hidden)
@@ -42,9 +41,7 @@ private struct HeadCard: View {
     let isSplit: Bool
 
     var body: some View {
-        ZStack {
-            theme.main
-                .opacity(isSplit ? 0 : 1)
+        if isSplit {
             TileGrid { index in
                 UnevenRoundedRectangle(
                     topLeadingRadius: index == 0 ? 0 : 8, bottomLeadingRadius: index == 2 ? 0 : 8,
@@ -52,9 +49,9 @@ private struct HeadCard: View {
                 )
                 .fill(index == 0 ? theme.main : theme.card)
             }
-            .opacity(isSplit ? 1 : 0)
+        } else {
+            theme.main
         }
-        .animation(.easeOut(duration: 0.18), value: isSplit)
     }
 }
 

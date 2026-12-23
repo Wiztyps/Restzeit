@@ -117,30 +117,53 @@ struct SegmentBar<Value: Hashable>: View {
     }
 
     @Environment(\.theme) private var theme
-    @Namespace private var namespace
     let options: [Option]
     @Binding var selection: Value
+    /// Wo die Markierung steht. Eigener Zustand, damit sie auch dann gleitet, wenn der Inhalt darunter ohne Animation wechselt.
+    @State private var marked: Value
+
+    private static var spacing: CGFloat { 2 }
 
     init(_ options: [(Value, String)], selection: Binding<Value>) {
         self.options = options.map { Option(value: $0.0, title: $0.1) }
         _selection = selection
+        _marked = State(initialValue: selection.wrappedValue)
     }
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: Self.spacing) {
             ForEach(options) { option in
                 segment(option)
             }
         }
+        .background(alignment: .leading) { marker }
         .padding(3)
         .background(theme.fill, in: RoundedRectangle(cornerRadius: theme.controlRadius, style: .continuous))
-        // Bewegt nur den Umschalter. Der Inhalt darunter wechselt sofort, sonst schieben sich die Zeilen durcheinander.
-        .animation(.snappy(duration: 0.22), value: selection)
+        // Bewegt nur den Umschalter, nicht den Inhalt darunter.
+        .animation(SlideMotion.animation, value: marked)
+        .onChange(of: selection) { _, new in
+            // In einer eigenen Transaktion: Beim Wechsel des Inhalts sind Animationen aus, die Markierung soll trotzdem gleiten.
+            withTransaction(Transaction()) { marked = new }
+        }
         .sensoryFeedback(.selection, trigger: selection)
     }
 
+    /// Ein einziges Feld, das von Platz zu Platz gleitet. Zwei, die einander ablösen, wären unterwegs durchscheinend.
+    private var marker: some View {
+        GeometryReader { proxy in
+            if let index = options.firstIndex(where: { $0.value == marked }) {
+                let width = max(0, (proxy.size.width - CGFloat(options.count - 1) * Self.spacing) / CGFloat(options.count))
+                RoundedRectangle(cornerRadius: max(2, theme.controlRadius - 3), style: .continuous)
+                    .fill(theme.raised)
+                    .shadow(color: .black.opacity(0.10), radius: 1, y: 1)
+                    .frame(width: width)
+                    .offset(x: CGFloat(index) * (width + Self.spacing))
+            }
+        }
+    }
+
     private func segment(_ option: Option) -> some View {
-        let isSelected = selection == option.value
+        let isSelected = marked == option.value
         return Button {
             selection = option.value
         } label: {
@@ -150,18 +173,10 @@ struct SegmentBar<Value: Hashable>: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
                 .frame(maxWidth: .infinity, minHeight: 32)
-                .background {
-                    if isSelected {
-                        RoundedRectangle(cornerRadius: max(2, theme.controlRadius - 3), style: .continuous)
-                            .fill(theme.raised)
-                            .shadow(color: .black.opacity(0.10), radius: 1, y: 1)
-                            .matchedGeometryEffect(id: "segment", in: namespace)
-                    }
-                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAddTraits(selection == option.value ? .isSelected : [])
     }
 }
 
@@ -335,16 +350,24 @@ struct ToastOverlay: View {
 /// Heutiges Datum über dem großen Titel.
 struct TodayLabel: View {
     @Environment(\.theme) private var theme
+    /// „Mi., 23. Dez.“ statt „Mittwoch, 23. Dezember“, wo rechts daneben viel steht.
+    var isShort = false
 
     var body: some View {
         TimelineView(.everyMinute) { timeline in
-            Text(AppFormat.fullDay(timeline.date))
+            Text(isShort ? AppFormat.dates.short(timeline.date) : AppFormat.fullDay(timeline.date))
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(theme.ink2)
                 .lineLimit(1)
                 .fixedSize()
+                .barTextSize()
         }
     }
+}
+
+extension View {
+    /// In der Titelleiste ist der Platz fest. Schrift wächst dort nur bis hierhin mit, sonst schiebt sie die Knöpfe hinaus.
+    func barTextSize() -> some View { dynamicTypeSize(...DynamicTypeSize.xLarge) }
 }
 
 extension ToolbarContent {
