@@ -37,7 +37,7 @@ struct SettingsScreen: View {
                     }
                     Section {
                         link(.appearance, L("Darstellung", "Appearance"), "paintpalette",
-                             L("Farbthema, hell und dunkel, Startansicht", "Color theme, light and dark, start view"))
+                             L("Farbthema, Schreibfeld, Startansicht", "Color theme, entry field, start view"))
                         link(.sync, L("Kalender und Erinnerungen", "Calendar and Reminders"), "arrow.triangle.2.circlepath",
                              mirror.isAutomatic ? L("Automatisch verbunden", "Connected automatically")
                                  : L("In beide Richtungen abgleichen", "Keep in sync both ways"))

@@ -1,7 +1,7 @@
 import RestzeitCore
 import SwiftUI
 
-/// Farbthema, hell oder dunkel, Verhalten beim Öffnen.
+/// Farbthema, hell oder dunkel, Schreibfeld und Übersicht.
 struct AppearanceView: View {
     @Environment(\.theme) private var theme
 
@@ -14,6 +14,7 @@ struct AppearanceView: View {
     @AppStorage(SettingsKey.appearance, store: AppGroup.defaults) private var appearance = AppearanceChoice.system.rawValue
     @AppStorage(SettingsKey.startMode, store: AppGroup.defaults) private var startMode = OverviewMode.all
     @AppStorage(SettingsKey.quickEntryOnLaunch, store: AppGroup.defaults) private var quickEntryOnLaunch = false
+    @AppStorage(SettingsKey.quickEntryStaysOpen, store: AppGroup.defaults) private var quickEntryStaysOpen = false
 
     var body: some View {
         Form {
@@ -34,20 +35,26 @@ struct AppearanceView: View {
                 }
                 Section {
                     Toggle(isOn: $quickEntryOnLaunch) {
-                        SettingsText(L("Schreibfeld sofort zeigen", "Show entry field right away"),
-                                     detail: L("Beim Öffnen lostippen oder das Feld wegwischen", "Start typing when you open the app, or swipe it away"))
+                        SettingsText(L("Beim Öffnen sofort zeigen", "Show when the app opens"),
+                                     detail: L("Lostippen oder das Feld wegwischen", "Start typing, or swipe it away"))
                     }
+                    Toggle(isOn: $quickEntryStaysOpen) {
+                        SettingsText(L("Nach dem Hinzufügen offen lassen", "Keep open after adding"),
+                                     detail: L("Für mehrere Einträge hintereinander, getippt oder gesprochen", "For several entries in a row, typed or spoken"))
+                    }
+                } header: {
+                    SectionTitle(title: L("Schreibfeld", "Entry field"))
+                }
+                Section {
                     Picker(L("Startansicht", "Start view"), selection: $startMode) {
                         ForEach(OverviewMode.allCases) { Text($0.title).tag($0) }
                     }
-                } header: {
-                    SectionTitle(title: L("Beim Öffnen", "On opening"))
-                }
-                Section {
                     Picker(L("Zeitangabe", "Time format"), selection: $styleRaw) {
                         Text(L("In Tagen", "In days")).tag(CountdownStyle.days.rawValue)
                         Text(L("Jahre, Monate, Tage", "Years, months, days")).tag(CountdownStyle.detailed.rawValue)
                     }
+                } header: {
+                    SectionTitle(title: L("Übersicht", "Overview"))
                 } footer: {
                     Text(styleRaw == CountdownStyle.days.rawValue
                          ? L("Beispiel: „In 412 Tagen“", "Example: “In 412 days”")

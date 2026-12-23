@@ -600,7 +600,7 @@ struct ItemEditorView: View {
         newItem.category = selectedCategory
         FreshItems.shared.add(newItem.id)
         ItemActions.save(context)
-        toasts.show(L("„\(title)“ hinzugefügt", "“\(title)” added"), systemImage: "plus.circle.fill")
+        ItemFeedback.added(newItem, context: context, toasts: toasts)
     }
 
     private func deleteAndClose() {

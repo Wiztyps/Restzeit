@@ -45,6 +45,8 @@ enum SettingsKey {
     static let eventsInOverview = "eventsInOverview"
     /// Beim Öffnen sofort ein Schreibfeld zeigen.
     static let quickEntryOnLaunch = "quickEntryOnLaunch"
+    /// Das Schreibfeld nach dem Hinzufügen offen lassen, für den nächsten Eintrag. Sonst schließt es sich.
+    static let quickEntryStaysOpen = "quickEntryStaysOpen"
     /// Verbundene Kalender und Erinnerungslisten (gilt nur für dieses Gerät).
     static let mirrorLinks = "mirrorLinks"
     /// Auch für abgeglichene Einträge Mitteilungen planen (sonst meldet sich nur Kalender bzw. Erinnerungen).

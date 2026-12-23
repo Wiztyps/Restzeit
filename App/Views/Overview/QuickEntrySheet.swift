@@ -4,7 +4,8 @@ import SwiftUI
 
 /// Schnelleingabe: Text tippen oder einsprechen, Datum, Ort und Liste werden erkannt.
 ///
-/// Nach dem Hinzufügen bleibt das Feld offen für den nächsten Eintrag. Wegwischen schließt es.
+/// Nach dem Hinzufügen schließt sich das Feld. Wer mehrere Einträge hintereinander tippt oder einspricht, lässt es
+/// offen (Einstellungen → Darstellung), dann schließt es Wegwischen.
 struct QuickEntrySheet: View {
     let request: QuickEntryRequest
 
@@ -12,10 +13,14 @@ struct QuickEntrySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
     @Environment(AppRouter.self) private var router
+    @Environment(ToastCenter.self) private var toasts
     @Query(sort: \ItemCategory.sortOrder) private var categories: [ItemCategory]
+    @AppStorage(SettingsKey.quickEntryStaysOpen, store: AppGroup.defaults) private var staysOpen = false
 
     @State private var text = ""
     @State private var dictation = DictationService()
+    /// Eingesprochen und nicht mehr von Hand geändert.
+    @State private var wasSpoken = false
     /// Von Hand gewählt; hat Vorrang vor dem Erkannten.
     @State private var chosenDate: DateChoice?
     @State private var chosenCategoryID: UUID?
@@ -86,8 +91,12 @@ struct QuickEntrySheet: View {
         }
         .onDisappear { dictation.stop() }
         .onChange(of: dictation.transcript) { _, transcript in
-            if !transcript.isEmpty { text = transcript }
+            if !transcript.isEmpty {
+                text = transcript
+                wasSpoken = true
+            }
         }
+        .onChange(of: isFocused) { if isFocused { wasSpoken = false } }
         .sheet(isPresented: $showDatePicker) { datePicker }
     }
 
@@ -272,11 +281,19 @@ struct QuickEntrySheet: View {
             return
         }
         dictation.stop()
-        let entry = parsed
-        ItemActions.create(from: entry, category: category, space: AppSettings.workspace == .work ? Workspace.work.rawValue : "", in: context)
-        withAnimation { added.append(entry.title) }
+        let item = ItemActions.create(
+            from: parsed, category: category, space: AppSettings.workspace == .work ? Workspace.work.rawValue : "", in: context
+        )
+        guard staysOpen else {
+            ItemFeedback.added(item, context: context, toasts: toasts)
+            dismiss()
+            return
+        }
+        withAnimation { added.append(item.title) }
         text = ""
         chosenDate = nil
-        isFocused = true
+        // Nach dem Einsprechen soll nicht die Tastatur aufspringen, das Mikrofon ist gleich daneben.
+        if !wasSpoken { isFocused = true }
+        wasSpoken = false
     }
 }

@@ -34,7 +34,8 @@ Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 **Schnell eintragen**
 - Ein Satz genügt: „Zahnarzt am 5. Januar 10 Uhr in der Kantstraße“ wird zu Titel, Datum, Uhrzeit und Ort (Deutsch und
   Englisch).
-- Das Schreibfeld lässt sich beim Öffnen der App sofort zeigen (*Einstellungen → Darstellung*).
+- Nach dem Hinzufügen schließt sich das Schreibfeld. Wer mehrere Einträge hintereinander tippt oder einspricht, lässt es
+  unter *Einstellungen → Darstellung* offen. Dort lässt es sich auch gleich beim Öffnen der App zeigen.
 - **Einsprechen** über das Mikrofon, die Erkennung läuft auf dem iPhone. Ohne App geht es über Siri: „Neuer Eintrag in
   Taskpilot“.
 - **Teilen an Taskpilot** aus anderen Apps: Text, Webseiten, Links, Bilder, PDF- und Kalenderdateien, Kontakte und Orte.

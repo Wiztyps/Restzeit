@@ -260,6 +260,16 @@ struct ProgressRing: View {
 /// Aktionen mit Rückmeldung und „Rückgängig“.
 @MainActor
 enum ItemFeedback {
+    /// Sagt nach dem Anlegen, was eingetragen wurde, und nimmt es auf Wunsch zurück, etwa nach einem Hörfehler.
+    static func added(_ item: CountdownItem, context: ModelContext, toasts: ToastCenter) {
+        let id = item.id
+        let title = item.title
+        toasts.show(L("„\(title)“ hinzugefügt", "“\(title)” added"), systemImage: "plus.circle.fill", actionTitle: L("Rückgängig", "Undo")) {
+            guard let item = ItemActions.item(with: id, in: context) else { return }
+            ItemActions.delete(item, alsoInCalendar: true, in: context)
+        }
+    }
+
     static func complete(_ item: CountdownItem, at date: Date = .now, context: ModelContext, toasts: ToastCenter) {
         let title = item.title
         let isAllDay = item.isAllDay
