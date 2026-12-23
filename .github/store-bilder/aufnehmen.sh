@@ -121,6 +121,8 @@ kalender-tanne-dunkel -bild kalender -farbe tanne -aussehen dunkel
 schlange -bild schlange
 schlange-marine -bild schlange -farbe hannahmarine
 belohnung -bild belohnung
+eintrag-tanne -bild eintrag -farbe tanne
+listen-tanne -bild listen -farbe tanne
 LISTE
     uhr_zurueck
     ablegen "$1: Seiten der App"
@@ -140,7 +142,7 @@ LISTE
     done
 }
 
-aufnehmen de de-DE de_DE
 aufnehmen en en-US en_US
+aufnehmen de de-DE de_DE
 xcrun simctl shutdown "$UDID" >/dev/null 2>&1
 schritt "Fertig"; ls -la "$AUS"/de "$AUS"/en
