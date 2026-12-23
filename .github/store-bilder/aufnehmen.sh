@@ -75,6 +75,12 @@ PLIST
 <plist version="1.0"><dict><key>KeyboardContinuousPathEnabled</key><false/></dict></plist>
 PLIST
 }
+# Zwischenstände gleich hochladen, falls der Rechner die Zeit überschreitet.
+ablegen() {
+    [ -n "${ABLAGE:-}" ] || return 0
+    ( cd "$AUS" && { [ -d .git ] || { git init -q -b "$ZWEIG"; git config user.name Claude; git config user.email noreply@anthropic.com; }; } \
+        && git add -A && git commit -q -m "$1" && git push -q --force "$ABLAGE" "HEAD:refs/heads/$ZWEIG" ) >/dev/null 2>&1 && echo "abgelegt: $1"
+}
 foto() { xcrun simctl io "$UDID" screenshot --type=png --mask=ignored "$1" >/dev/null 2>&1 || xcrun simctl io "$UDID" screenshot "$1" >/dev/null 2>&1; }
 
 aufnehmen() { # de|en, de-DE, de_DE
@@ -117,6 +123,7 @@ schlange-marine -bild schlange -farbe hannahmarine
 belohnung -bild belohnung
 LISTE
     uhr_zurueck
+    ablegen "$1: Seiten der App"
 
     [ -n "$LAUF" ] || return 0
     for TEST in testWidgets testSperrbildschirm; do
@@ -129,6 +136,7 @@ LISTE
         wait "$PID"; echo "  Ergebnis: $?"; kill "$WACHE" 2>/dev/null
         uhr_zurueck
         grep -E "BILD|error:|failed" "$TMP/$TEST.log" | cut -c1-300 | head -40
+        ablegen "$1: $TEST"
     done
 }
 
