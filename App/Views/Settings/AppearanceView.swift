@@ -38,9 +38,9 @@ struct AppearanceView: View {
                         SettingsText(L("Beim Öffnen sofort zeigen", "Show when the app opens"),
                                      detail: L("Lostippen oder das Feld wegwischen", "Start typing, or swipe it away"))
                     }
-                    Toggle(isOn: $quickEntryStaysOpen) {
-                        SettingsText(L("Nach dem Hinzufügen offen lassen", "Keep open after adding"),
-                                     detail: L("Für mehrere Einträge hintereinander, getippt oder gesprochen", "For several entries in a row, typed or spoken"))
+                    Picker(L("Nach dem Hinzufügen", "After adding"), selection: $quickEntryStaysOpen) {
+                        Text(L("Schließen", "Close")).tag(false)
+                        Text(L("Offen lassen", "Keep open")).tag(true)
                     }
                 } header: {
                     SectionTitle(title: L("Schreibfeld", "Entry field"))

@@ -53,78 +53,101 @@ private struct SummaryBar: View {
     }
 
     private var divider: some View {
-        Rectangle().fill(theme.main2).frame(width: 1, height: 44)
+        Rectangle().fill(theme.main2).frame(width: 1, height: 58)
     }
 
     private func cell(_ scope: ListScope, _ title: String, _ value: Int, tint: Color? = nil) -> some View {
-        HeadField(scope: scope, title: title, value: value, tint: tint ?? theme.onMain, titleTint: theme.onMain.opacity(0.88))
+        HeadField(scope: scope, title: title, value: value) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(value)")
+                    .font(.title.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(tint ?? theme.onMain)
+                    .contentTransition(.numericText())
+                Text(title)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(theme.onMain.opacity(0.88))
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+        }
     }
 }
 
-/// „Listen“: Kacheln für alles, was quer durch die Listen geht. Dieselben drei Spalten wie die Kennzahlen.
+/// „Listen“: vier Kacheln wie in der Erinnerungen-App. Zusammen haben sie den Umriss der Kennzahlen, als wäre deren
+/// Block in vier Stücke geteilt. So bleibt die Form beim Wechsel stehen.
 private struct ListTiles: View {
+    private static let gap: CGFloat = 6
+
     @Environment(\.theme) private var theme
     let counts: OverviewCounts
 
     var body: some View {
-        HStack(spacing: 9) {
-            tile(.today, counts.today, symbol: "sun.max", isMain: true)
-            tile(.unscheduled, counts.unscheduled, symbol: "tray")
-            tile(.all, counts.active, symbol: "list.bullet")
+        VStack(spacing: Self.gap) {
+            HStack(spacing: Self.gap) {
+                tile(.today, counts.today, symbol: "sun.max", corner: \.topLeading, isMain: true)
+                tile(.overdue, counts.overdue, symbol: "exclamationmark.circle", corner: \.topTrailing, symbolTint: counts.overdue > 0 ? theme.over : nil)
+            }
+            HStack(spacing: Self.gap) {
+                tile(.unscheduled, counts.unscheduled, symbol: "tray", corner: \.bottomLeading)
+                tile(.all, counts.active, symbol: "list.bullet", corner: \.bottomTrailing)
+            }
         }
     }
 
-    private func tile(_ scope: ListScope, _ value: Int, symbol: String, isMain: Bool = false) -> some View {
-        HeadField(
-            scope: scope, title: scope.title, value: value,
-            tint: isMain ? theme.onMain : theme.ink, titleTint: isMain ? theme.onMain.opacity(0.88) : theme.ink2,
-            symbol: symbol, symbolTint: isMain ? theme.signal : theme.accent, inset: 14
-        )
-        .background(isMain ? theme.main : theme.card, in: RoundedRectangle(cornerRadius: theme.listRadius, style: .continuous))
+    private func tile(
+        _ scope: ListScope, _ value: Int, symbol: String, corner: WritableKeyPath<RectangleCornerRadii, CGFloat>,
+        isMain: Bool = false, symbolTint: Color? = nil
+    ) -> some View {
+        HeadField(scope: scope, title: scope.title, value: value) {
+            HStack(spacing: 7) {
+                Image(systemName: symbol)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(symbolTint ?? (isMain ? theme.signal : theme.accent))
+                    .frame(width: 22)
+                Text(scope.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(isMain ? theme.onMain : theme.ink2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text("\(value)")
+                    .font(.title3.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(isMain ? theme.onMain : theme.ink)
+                    .contentTransition(.numericText())
+                    .layoutPriority(1)
+            }
+            .padding(.horizontal, 13)
+            .padding(.vertical, 10)
+            .frame(minHeight: 45)
+        }
+        .background(isMain ? theme.main : theme.card, in: shape(corner))
+    }
+
+    private func shape(_ corner: WritableKeyPath<RectangleCornerRadii, CGFloat>) -> UnevenRoundedRectangle {
+        var radii = RectangleCornerRadii(topLeading: 10, bottomLeading: 10, bottomTrailing: 10, topTrailing: 10)
+        radii[keyPath: corner] = theme.listRadius
+        return UnevenRoundedRectangle(cornerRadii: radii, style: .continuous)
     }
 }
 
-/// Zahl mit Beschriftung, in Kennzahlen und Kacheln gleich gesetzt. Antippen zeigt die Einträge dahinter.
-private struct HeadField: View {
+/// Feld im Kopf der Übersicht. Antippen zeigt die Einträge dahinter.
+private struct HeadField<Content: View>: View {
     @Environment(AppRouter.self) private var router
     let scope: ListScope
     let title: String
     let value: Int
-    let tint: Color
-    let titleTint: Color
-    var symbol: String?
-    var symbolTint: Color = .primary
-    var inset: CGFloat = 16
+    @ViewBuilder let content: Content
 
     var body: some View {
         // Schaltfläche statt NavigationLink: Der Weg führt über den Router, wie bei Widgets und Mitteilungen.
         Button {
             router.overviewPath.append(.list(scope))
         } label: {
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 4) {
-                    Text("\(value)")
-                        .font(.title2.weight(.bold))
-                        .monospacedDigit()
-                        .foregroundStyle(tint)
-                        .contentTransition(.numericText())
-                    if let symbol {
-                        Spacer(minLength: 0)
-                        Image(systemName: symbol)
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(symbolTint)
-                    }
-                }
-                Text(title)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(titleTint)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-            .padding(.horizontal, inset)
-            .padding(.vertical, 13)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            content
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title), \(AppText.entries(value))")
