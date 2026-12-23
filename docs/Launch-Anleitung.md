@@ -67,10 +67,13 @@ Bei 1.0 ist das erledigt.
 7. **Webseiten:** erledigt. Datenschutzerklärung und Support-Seite für 1.1 sind seit dem 23. Dezember 2026 online.
 8. **App Store Connect:** Version 1.1 ist angelegt, mit Name, Untertitel und allen Texten auf Deutsch und Englisch. Zum Vergleich
    stehen sie in [`AppStore-Texte.md`](AppStore-Texte.md). Der neue Name erscheint im Store zusammen mit Version 1.1.
-9. **Bilder:** im Projektordner **`Store-Bilder aufnehmen.command`** doppelklicken und etwa 10 Minuten warten. Fragt der Mac nach
-   Zugriff auf den Schreibtisch: erlauben. Dann in App Store Connect bei Version 1.1 auf **Kopfzeile und Suchergebnisse** →
-   **App-Vorschauen und Bildschirmfotos** → **Alle entfernen** → die acht Bilder aus dem Ordner „Deutsch“ hineinziehen →
-   **Sichern**. Danach oben rechts die Sprache auf **Englisch (USA)** stellen und dasselbe mit dem Ordner „Englisch“.
+9. **Bilder:** Die neun deutschen Bildschirmfotos und die Kopfzeile (deutsch und englisch) sind seit dem 23. Dezember 2026 in App
+   Store Connect. Auf der englischen Seite zeigt Apple bis auf Weiteres die deutschen Bildschirmfotos. Wer eigene möchte:
+   im Projektordner **`Store-Bilder aufnehmen.command`** doppelklicken und etwa 10 Minuten warten. Fragt der Mac nach Zugriff auf
+   den Schreibtisch: erlauben. Dann bei Version 1.1 oben rechts die Sprache auf **Englisch (USA)** stellen, auf **Kopfzeile und
+   Suchergebnisse** klicken, **App-Vorschauen und Bildschirmfotos** wählen und die Bilder aus dem Ordner „Englisch“ hineinziehen.
+   Meldet Apple „Die Dateiabmessungen sind ungültig“, liegen sie im falschen Feld: *Kopfzeile* nimmt nur 3840 × 1646 und
+   5244 × 2950 an, Bildschirmfotos gehören eins weiter.
 10. **App-Datenschutz** bleibt bei „Daten werden nicht erfasst“.
 11. **Build** auswählen → **Zur Prüfung hinzufügen** → **An App-Prüfung übermitteln** (Phase 12).
 
@@ -281,8 +284,9 @@ Am einfachsten mit **`Store-Bilder aufnehmen.command`** im Projektordner (Doppel
 3. Mit Xcode 27 erscheint der Simulator im **Device Hub**: unter dem iPhone auf den Knopf für **Screenshot** klicken. In älteren
    Xcode-Versionen im Simulator-Fenster **File → Save Screen** (⌘S). Die Bilder landen auf dem Schreibtisch.
 4. Die gewünschten Ansichten nacheinander aufnehmen (Liste in `AppStore-Texte.md`), auch den Home-Bildschirm mit Widgets.
-5. In App Store Connect in den Screenshot-Bereich ziehen (1 bis 10 Bilder). Nötig ist derzeit nur das mittlere iPhone mit
-   Dynamic Island (1206 × 2622 oder 1179 × 2556, z. B. iPhone 17 Pro). Für andere iPhones rechnet Apple die Bilder um.
+5. In App Store Connect auf **Kopfzeile und Suchergebnisse** klicken, **App-Vorschauen und Bildschirmfotos** wählen und die Bilder
+   dort hineinziehen (1 bis 10 Stück). Nötig ist derzeit nur das mittlere iPhone mit Dynamic Island (1206 × 2622 oder
+   1179 × 2556, z. B. iPhone 17 Pro oder 18 Pro). Für andere iPhones rechnet Apple die Bilder um. Transparenz ist nicht erlaubt.
 
 ## 10. Hochladen
 

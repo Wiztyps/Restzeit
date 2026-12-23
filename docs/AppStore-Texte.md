@@ -276,8 +276,17 @@ entstehen auf dem Gerät. Beim Entwickler kommt nichts an.
 
 ## Bilder
 
-**`Store-Bilder aufnehmen.command`** im Projektordner doppelklicken. Nach etwa 10 Minuten liegt auf dem Schreibtisch ein Ordner
-mit je acht Bildern auf Deutsch und Englisch, schon in der richtigen Größe und Reihenfolge:
+**Für 1.1 hochgeladen** am 23. Dezember 2026, die Dateien liegen in [`Store-Bilder/1.1`](Store-Bilder/1.1):
+
+- **Bildschirmfotos, deutsch** (1206 × 2622, ohne Transparenz), in dieser Reihenfolge: Übersicht „Alles“, Widgets auf dem
+  Home-Bildschirm, „Ein Satz genügt“, Kalender, „Listen“, Statistik, „Nichts geht unter“, „Überall dabei“, Schlange. In den
+  Suchergebnissen zeigt der App Store die ersten drei.
+- **Kopfzeile, deutsch und englisch** (3840 × 1646, PNG): das Bild ganz oben auf der Produktseite, ab iOS 27 und freiwillig. Es
+  zeigt das Widget „Ablaufende Zeit“. Entfernen lässt es sich jederzeit, dann beginnt die Seite wieder mit Symbol und Name.
+- **Bildschirmfotos, englisch:** fehlen noch. Solange nimmt Apple dort die deutschen.
+
+**Neue Bilder aufnehmen:** **`Store-Bilder aufnehmen.command`** im Projektordner doppelklicken. Nach etwa 10 Minuten liegt auf dem
+Schreibtisch ein Ordner mit je acht Bildern auf Deutsch und Englisch, schon in der richtigen Größe:
 
 1. Übersicht, Ansicht „Alles“
 2. Schreibfeld mit erkanntem Datum und Ort
@@ -288,4 +297,4 @@ mit je acht Bildern auf Deutsch und Englisch, schon in der richtigen Größe und
 7. Übersicht dunkel
 8. Übersicht im Bereich „Arbeit“
 
-Wer mag, ergänzt von Hand ein Bild vom Home-Bildschirm mit den Widgets „Ablaufende Zeit“ und „Anstehend“ (Anleitung, Phase 9).
+Den Home-Bildschirm mit den Widgets nimmst du von Hand auf (Anleitung, Phase 9).

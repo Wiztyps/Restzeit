@@ -370,6 +370,7 @@ Restzeit/
 │   ├── Kostenlos-aufs-iPhone.md  Ohne Developer Program und ohne Mac aufs eigene iPhone
 │   ├── Launch-Anleitung.md     Veröffentlichen Schritt für Schritt
 │   ├── AppStore-Texte.md       Texte für App Store Connect zum Kopieren (deutsch und englisch)
+│   ├── Store-Bilder/           Bildschirmfotos und Kopfzeile, wie sie in App Store Connect liegen
 │   └── Datenschutz.md          Vorlage für die Datenschutzerklärung
 ├── project.yml                 XcodeGen-Beschreibung des Projekts
 └── Restzeit.xcodeproj          Fertiges Xcode-Projekt
