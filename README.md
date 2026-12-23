@@ -9,7 +9,7 @@ Kennungen heißen weiter „Restzeit“ bzw. `kayu.restzeit`, sonst wäre es fü
 Abschnitt [Den Namen ändern](#den-namen-ändern).
 
 **Stand:** Version 1.0 ist seit dem 21. Dezember 2026 [im App Store](https://apps.apple.com/de/app/restzeit-t/id6848832170)
-(dort als „Restzeit T-“). Version 1.1 entsteht im Zweig `version-1.1`. Ihre Kernlogik
+(dort als „Restzeit T-“). Version 1.1 liegt im Zweig `version-1.1` und seit dem 23. Dezember 2026 bei Apple zur Prüfung. Ihre Kernlogik
 (Termine, Wiederholungen, Texterkennung, Abgleich, Sicherung, Statistik) ist mit 146 Unit-Tests abgesichert. App,
 Widgets und Teilen-Funktion baut GitHub zur Probe (siehe [Tests](#tests)).
 

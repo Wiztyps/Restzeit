@@ -6,8 +6,9 @@ Fertige Texte zum Kopieren stehen in [`AppStore-Texte.md`](AppStore-Texte.md).
 > **Zum Namen:** Bis 1.0 hieß die App „Restzeit“, ab 1.1 heißt sie „Taskpilot“. Das Xcode-Projekt, seine Targets und
 > alle Kennungen heißen weiter „Restzeit“. Das ist Absicht und nach außen nicht zu sehen.
 >
-> **Stand:** Version 1.0 ist seit dem 21. Dezember 2026 im App Store. Für das nächste Update gilt der
-> Abschnitt [Version 1.1 veröffentlichen](#version-11-veröffentlichen). Die Phasen 1 bis 13 beschreiben den Weg von Anfang an.
+> **Stand:** Version 1.0 ist seit dem 21. Dezember 2026 im App Store. Version 1.1 (Build 2) liegt seit dem 23. Dezember 2026,
+> 23:20 Uhr, bei Apple zur Prüfung. Was danach noch zu tun ist, steht am Ende des Abschnitts
+> [Version 1.1 veröffentlichen](#version-11-veröffentlichen). Die Phasen 1 bis 13 beschreiben den Weg von Anfang an.
 
 Xcode gibt es nur auf Englisch, deshalb stehen Menüs und Schaltflächen hier englisch. App Store Connect zeigt
 je nach Spracheinstellung deutsche oder englische Bezeichnungen. Bei Phase 8 bis 13 stehen die englischen; die deutschen
@@ -28,6 +29,10 @@ liegen meist an derselben Stelle.
 ---
 
 ## Version 1.1 veröffentlichen
+
+**Schritte 1 bis 11 sind erledigt:** Das iCloud-Schema ist seit dem 23. Dezember 2026 in Production, Build 2 ist hochgeladen, 1.1
+ist eingereicht. **Offen ist nur Schritt 12.** Muss ein neuer Build her, gelten 1, 2, 4, 6 und 11 noch einmal, mit höherer
+`CURRENT_PROJECT_VERSION` in `Config/Restzeit.xcconfig`. Schritt 5 nur, wenn sich das Datenmodell geändert hat.
 
 **Voraussetzung:** Die vorige Version ist „Bereit für den Vertrieb“, sonst lässt sich in App Store Connect keine neue anlegen.
 Bei 1.0 ist das erledigt.
@@ -75,7 +80,9 @@ Bei 1.0 ist das erledigt.
    Meldet Apple „Die Dateiabmessungen sind ungültig“, liegen sie im falschen Feld: *Kopfzeile* nimmt nur 3840 × 1646 und
    5244 × 2950 an, Bildschirmfotos gehören eins weiter.
 10. **App-Datenschutz** bleibt bei „Daten werden nicht erfasst“.
-11. **Build** auswählen → **Zur Prüfung hinzufügen** → **An App-Prüfung übermitteln** (Phase 12).
+11. **Build** auswählen → **Sichern** → **Zur Prüfung hinzufügen** → **Zur Prüfung übermitteln** (Phase 12).
+12. **Nach der Genehmigung** kommt eine E-Mail. Dann in App Store Connect die Version von Hand freigeben (Phase 13). Bis dahin
+    müssen die Webseiten erreichbar bleiben, das Repository also öffentlich.
 
 **Fragt Apple nach („Guideline 2.1 - Information Needed“):** Das ist keine Ablehnung. Über **App-Prüfung** im Seitenmenü auf
 die Nachricht antworten, ohne die Übermittlung abzubrechen. Verlangt Apple ein Video, die Funktionen auf dem iPhone mit der
