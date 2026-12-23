@@ -76,6 +76,27 @@ private struct TileGrid<Content: View>: View {
     }
 }
 
+/// Feld der Karte: Antippen zeigt die Einträge dahinter.
+private struct HeadButton<Content: View>: View {
+    @Environment(AppRouter.self) private var router
+    let scope: ListScope
+    let title: String
+    let value: Int
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        // Schaltfläche statt NavigationLink: Der Weg führt über den Router, wie bei Widgets und Mitteilungen.
+        Button {
+            router.overviewPath.append(.list(scope))
+        } label: {
+            content
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title), \(AppText.entries(value))")
+    }
+}
+
 /// „Alles“: überfällig, heute, in sieben Tagen.
 private struct SummaryBar: View {
     @Environment(\.theme) private var theme
@@ -83,42 +104,42 @@ private struct SummaryBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            cell(counts.overdue, L("Überfällig", "Overdue"), isAlert: counts.overdue > 0)
+            cell(.overdue, L("Überfällig", "Overdue"), counts.overdue, isAlert: counts.overdue > 0)
             divider
-            cell(counts.today, L("Heute", "Today"))
+            cell(.today, L("Heute", "Today"), counts.today)
             divider
-            cell(counts.week, L("In 7 Tagen", "Next 7 days"))
+            cell(.week, L("In 7 Tagen", "Next 7 days"), counts.week)
         }
-        .padding(.vertical, 13)
     }
 
     private var divider: some View {
         Rectangle().fill(theme.main2).frame(width: 1, height: 44)
     }
 
-    private func cell(_ value: Int, _ title: String, isAlert: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text("\(value)")
-                .font(.title2.weight(.bold))
-                .monospacedDigit()
-                .foregroundStyle(isAlert ? theme.signal : theme.onMain)
-                .contentTransition(.numericText())
-            Text(title)
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(theme.onMain.opacity(0.88))
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+    private func cell(_ scope: ListScope, _ title: String, _ value: Int, isAlert: Bool = false) -> some View {
+        HeadButton(scope: scope, title: title, value: value) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(value)")
+                    .font(.title2.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(isAlert ? theme.signal : theme.onMain)
+                    .contentTransition(.numericText())
+                Text(title)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(theme.onMain.opacity(0.88))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 }
 
-/// „Listen“: vier Kacheln für schnelle Fragen, wie in der Erinnerungen-App. Antippen zeigt die Einträge dahinter.
+/// „Listen“: vier Kacheln für schnelle Fragen, wie in der Erinnerungen-App.
 private struct ListTiles: View {
     @Environment(\.theme) private var theme
-    @Environment(AppRouter.self) private var router
     let counts: OverviewCounts
 
     var body: some View {
@@ -133,10 +154,7 @@ private struct ListTiles: View {
     }
 
     private func tile(_ scope: ListScope, _ value: Int, _ symbol: String, symbolTint: Color, isMain: Bool = false) -> some View {
-        // Schaltfläche statt NavigationLink: Der Weg führt über den Router, wie bei Widgets und Mitteilungen.
-        Button {
-            router.overviewPath.append(.list(scope))
-        } label: {
+        HeadButton(scope: scope, title: scope.title, value: value) {
             HStack(spacing: 8) {
                 Image(systemName: symbol)
                     .font(.subheadline.weight(.medium))
@@ -157,9 +175,6 @@ private struct ListTiles: View {
             .minimumScaleFactor(0.75)
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(scope.title), \(AppText.entries(value))")
     }
 }

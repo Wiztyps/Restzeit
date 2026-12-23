@@ -13,13 +13,13 @@ enum TabID: Hashable {
 
 enum Route: Hashable {
     case item(UUID)
-    /// Kachel oder eigene Liste.
+    /// Kennzahl, Kachel oder eigene Liste.
     case list(ListScope)
 }
 
-/// Auswahl hinter den Kacheln der Ansicht „Listen“.
+/// Auswahl hinter den Kennzahlen und Kacheln der Übersicht.
 enum ListScope: Hashable {
-    case today, overdue, scheduled, unscheduled, all, completed
+    case today, overdue, week, scheduled, unscheduled, all, completed
     case category(UUID)
 }
 

@@ -257,6 +257,17 @@ final class Version11Tests: XCTestCase {
         XCTAssertEqual(counts.completed, 2)
     }
 
+    /// Die Zahl „In 7 Tagen“ und die Seite dahinter müssen dasselbe meinen.
+    func testComingWeekMatchesItsCount() {
+        let days = [19, 22, 23, 29, 30]
+        let done = ItemSchedule(kind: .task, dueDate: T.date(2026, 12, 24), isCompleted: true, completedAt: now)
+        let all = days.map { entry("Tag \($0)", ItemSchedule(kind: $0.isMultiple(of: 2) ? .event : .task, dueDate: T.date(2026, 12, $0))) }
+            + [entry("Idee", .unscheduled(createdAt: now)), entry("Erledigt", done)]
+        let coming = all.filter { $0.schedule.isComingWeek(now: now, calendar: cal) }
+        XCTAssertEqual(coming.map(\.title), ["Tag 23", "Tag 29"])
+        XCTAssertEqual(OverviewPlanner.counts(all, now: now, calendar: cal).week, coming.count)
+    }
+
     func testRemainingShare() {
         func share(_ day: Int, month: Int = 12) -> Double {
             Countdown.remainingShare(for: ItemSchedule(kind: .task, dueDate: T.date(2026, month, day)), now: now, calendar: cal)

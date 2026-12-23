@@ -89,6 +89,7 @@ extension ListScope {
         switch self {
         case .today: return L("Heute", "Today")
         case .overdue: return L("Überfällig", "Overdue")
+        case .week: return L("Nächste 7 Tage", "Next 7 days")
         case .scheduled: return L("Geplant", "Scheduled")
         case .unscheduled: return AppText.noDate
         case .all: return L("Alle Listen", "All lists")
@@ -102,6 +103,7 @@ extension ListScope {
         switch self {
         case .today: return state == .today
         case .overdue: return state == .overdue
+        case .week: return item.schedule.isComingWeek(now: now, calendar: AppFormat.calendar)
         case .scheduled: return state == .today || state == .upcoming || state == .overdue
         case .unscheduled: return state == .unscheduled
         case .all: return true
@@ -157,7 +159,7 @@ private struct ListLink: View {
     }
 }
 
-/// Inhalt einer Liste oder Kachel.
+/// Inhalt einer Liste oder das, was hinter einer Kennzahl oder Kachel steht.
 struct ListScreen: View {
     let scope: ListScope
 
