@@ -10,3 +10,7 @@ iOS 26.5 (26.5 - 23F77) - com.apple.CoreSimulator.SimRuntime.iOS-26-5
 iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-26-5 379758F1-B9AE-483B-B2F2-A3136C1206BB
 
 == [78 s] App bauen
+kayu.restzeit 
+-rw-r--r--  1 runner  staff  10083946 Dec 24 01:32 /Users/runner/work/_temp/aus/app.zip
+
+== [516 s] Auf den Simulator warten
