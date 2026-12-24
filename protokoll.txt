@@ -25,3 +25,14 @@ App ist drauf
 == [737 s] Erster Start
 
 == [797 s] testSperrbildschirm
+.github/store-bilder/aufnehmen.sh: line 29:  8927 Terminated: 15          ( sleep 420; kill "$PID" ) > /dev/null 2>&1
+  Ergebnis: 0
+BILD sperre-app
+BILD insel
+BILD sperre
+BILD Knöpfe ["1 Notification", "", "", "", "SETTINGS, 12/24, 1:46 AM, Ready for Apple Intelligence, Time to experience the new personal intelligence system.", "Don’t Allow", "Allow", "12/24, 1:46 AM, Ready for Apple Intelligence, Time to experience the new personal intelligence system."]
+BILD sperre-erlaubt
+Test Case '-[Bedienung.Aufnahmen testSperrbildschirm]' passed (154.126 seconds).
+Test Suite 'Aufnahmen' passed at 2026-05-19 09:44:53.921.
+Test Suite 'Bedienung.xctest' passed at 2026-05-19 09:44:53.930.
+Test Suite 'Selected tests' passed at 2026-05-19 09:44:53.934.
