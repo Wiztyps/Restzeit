@@ -22,3 +22,7 @@ App ist drauf
 == [1135 s] Erster Start
 
 == [1189 s] Aufnehmen
+  [1207 s] alles
+  [1231 s] schreiben
+  [1271 s] listen
+  [1294 s] kalender
