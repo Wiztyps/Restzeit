@@ -34,3 +34,7 @@ App ist drauf
   [1488 s] statistik-pflaume
   [1507 s] tanne-dunkel
   [1527 s] pflaume
+  [1581 s] graphit-dunkel
+  [1602 s] dunkel
+  [1621 s] tanne
+  [1641 s] pflaume-dunkel
