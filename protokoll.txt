@@ -40,3 +40,5 @@ BILD spur-08-abgelegt
 Test Case '-[Bedienung.Aufnahmen testWidgets]' failed (130.300 seconds).
 Test Suite 'Bedienung.xctest' passed at 2026-05-19 09:44:19.827.
 Test Suite 'Selected tests' passed at 2026-05-19 09:44:19.831.
+
+== [1553 s] testSperrbildschirm
