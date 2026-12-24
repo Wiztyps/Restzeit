@@ -283,9 +283,34 @@ entstehen auf dem Gerät. Beim Entwickler kommt nichts an.
   Suchergebnissen zeigt der App Store die ersten drei.
 - **Kopfzeile, deutsch und englisch** (3840 × 1646, PNG): das Bild ganz oben auf der Produktseite, ab iOS 27 und freiwillig. Es
   zeigt das Widget „Ablaufende Zeit“. Entfernen lässt es sich jederzeit, dann beginnt die Seite wieder mit Symbol und Name.
-- **Bildschirmfotos, englisch:** fehlen noch. Solange nimmt Apple dort die deutschen.
+- **Bildschirmfotos, englisch:** keine eigenen. Solange nimmt Apple dort die deutschen.
 
-**Neue Bilder aufnehmen:** **`Store-Bilder aufnehmen.command`** im Projektordner doppelklicken. Nach etwa 10 Minuten liegt auf dem
+**Für die Zeit nach der Freigabe** ist die ganze Seite neu gestaltet, deutsch und englisch, die Dateien liegen in
+[`Store-Bilder/Neue-Seite`](Store-Bilder/Neue-Seite). Wie sie in den App Store kommen, steht in
+[`Nach-der-Freigabe.md`](Nach-der-Freigabe.md). Eine neue Version braucht es dafür nicht.
+
+| Dateien | Größe | Feld |
+|---|---|---|
+| `neu-de-01` bis `neu-de-10`, `neu-en-01` bis `neu-en-10` | 1206 × 2622 | Bildschirmfotos, in dieser Reihenfolge |
+| `neu-kopfzeile-deutsch`, `neu-kopfzeile-englisch` | 3840 × 1646 | Kopfzeile |
+| `neu-suchbild-deutsch`, `neu-suchbild-englisch` | 3840 × 2560 | Suchergebnisse |
+
+Die Überschriften auf den Bildern:
+
+| | Deutsch | Englisch |
+|---|---|---|
+| 1 | **Wie viel Zeit bleibt noch?** Aufgaben, Fristen und Termine, nach Dringlichkeit sortiert. | **How much time is left?** Tasks, deadlines and events, sorted by urgency. |
+| 2 | **Ein Blick genügt.** Widgets zeigen, was ansteht, und zählen live herunter. | **One glance is enough.** Widgets show what’s coming up and count down live. |
+| 3 | **Ein Satz genügt.** Tippen oder sprechen. Datum, Uhrzeit und Ort erkennt die App. | **One sentence is enough.** Type or speak. The app picks out date, time and place. |
+| 4 | **Einmal abhaken, überall erledigt.** Gleicht sich von selbst mit Kalender und Erinnerungen ab. | **Check it off once, done everywhere.** Stays in sync with Calendar and Reminders by itself. |
+| 5 | **Nichts geht unter.** Ölwechsel, Filter, Vorsorge: Der nächste Termin zählt ab der Erledigung. | **Nothing slips through.** Oil change, filters, checkups: the next date counts from the day you did it. |
+| 6 | **Alles an seinem Platz.** Eigene Listen. Was gerade stört, blendest du aus. | **Everything in its place.** Your own lists. Hide what you don’t need right now. |
+| 7 | **Schaffst du deine Termine?** Die Statistik beantwortet genau diese Frage. | **Do you meet your deadlines?** The statistics answer exactly this question. |
+| 8 | **Feierabend ist Feierabend.** Privat und Arbeit getrennt. Umschalten mit einem Tipp oder einem Fokus. | **Work stays at work.** Personal and work, kept apart. Switch with a tap or a Focus. |
+| 9 | **Vier Farben, hell und dunkel.** Dazu drei App-Symbole zur Wahl. | **Four colors, light and dark.** Plus three app icons to choose from. |
+| 10 | **Und zum Spaß: eine Schlange.** Im Spielmodus füttert sie alles, was du erledigst. | **And for fun: a snake.** In playful mode, everything you finish feeds it. |
+
+**Einfache Bilder selbst aufnehmen:** **`Store-Bilder aufnehmen.command`** im Projektordner doppelklicken. Nach etwa 10 Minuten liegt auf dem
 Schreibtisch ein Ordner mit je acht Bildern auf Deutsch und Englisch, schon in der richtigen Größe:
 
 1. Übersicht, Ansicht „Alles“

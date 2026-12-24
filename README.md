@@ -369,8 +369,9 @@ Restzeit/
 ├── docs/
 │   ├── Kostenlos-aufs-iPhone.md  Ohne Developer Program und ohne Mac aufs eigene iPhone
 │   ├── Launch-Anleitung.md     Veröffentlichen Schritt für Schritt
+│   ├── Nach-der-Freigabe.md    Was nach der Genehmigung von 1.1 zu tun ist: Store-Seite, Webseiten, GitHub
 │   ├── AppStore-Texte.md       Texte für App Store Connect zum Kopieren (deutsch und englisch)
-│   ├── Store-Bilder/           Bildschirmfotos und Kopfzeile, wie sie in App Store Connect liegen
+│   ├── Store-Bilder/           1.1: wie in App Store Connect. Neue-Seite: Gestaltung für die Zeit nach der Freigabe
 │   └── Datenschutz.md          Vorlage für die Datenschutzerklärung
 ├── project.yml                 XcodeGen-Beschreibung des Projekts
 └── Restzeit.xcodeproj          Fertiges Xcode-Projekt

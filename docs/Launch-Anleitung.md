@@ -73,16 +73,15 @@ Bei 1.0 ist das erledigt.
 8. **App Store Connect:** Version 1.1 ist angelegt, mit Name, Untertitel und allen Texten auf Deutsch und Englisch. Zum Vergleich
    stehen sie in [`AppStore-Texte.md`](AppStore-Texte.md). Der neue Name erscheint im Store zusammen mit Version 1.1.
 9. **Bilder:** Die neun deutschen Bildschirmfotos und die Kopfzeile (deutsch und englisch) sind seit dem 23. Dezember 2026 in App
-   Store Connect. Auf der englischen Seite zeigt Apple bis auf Weiteres die deutschen Bildschirmfotos. Wer eigene möchte:
-   im Projektordner **`Store-Bilder aufnehmen.command`** doppelklicken und etwa 10 Minuten warten. Fragt der Mac nach Zugriff auf
-   den Schreibtisch: erlauben. Dann bei Version 1.1 oben rechts die Sprache auf **Englisch (USA)** stellen, auf **Kopfzeile und
-   Suchergebnisse** klicken, **App-Vorschauen und Bildschirmfotos** wählen und die Bilder aus dem Ordner „Englisch“ hineinziehen.
-   Meldet Apple „Die Dateiabmessungen sind ungültig“, liegen sie im falschen Feld: *Kopfzeile* nimmt nur 3840 × 1646 und
-   5244 × 2950 an, Bildschirmfotos gehören eins weiter.
+   Store Connect. Auf der englischen Seite zeigt Apple so lange die deutschen Bildschirmfotos. Die neu gestaltete Seite in beiden
+   Sprachen ist fertig und wird nach der Freigabe eingesetzt, siehe [`Nach-der-Freigabe.md`](Nach-der-Freigabe.md).
+   Meldet Apple „Die Dateiabmessungen sind ungültig“, liegen Bilder im falschen Feld: *Kopfzeile* nimmt nur 3840 × 1646 und
+   5244 × 2950 an, Bildschirmfotos gehören eins weiter unter **App-Vorschauen und Bildschirmfotos**.
 10. **App-Datenschutz** bleibt bei „Daten werden nicht erfasst“.
 11. **Build** auswählen → **Sichern** → **Zur Prüfung hinzufügen** → **Zur Prüfung übermitteln** (Phase 12).
-12. **Nach der Genehmigung** kommt eine E-Mail. Dann in App Store Connect die Version von Hand freigeben (Phase 13). Bis dahin
-    müssen die Webseiten erreichbar bleiben, das Repository also öffentlich.
+12. **Nach der Genehmigung** kommt eine E-Mail. Dann in App Store Connect die Version von Hand freigeben (Phase 13). Alles, was
+    danach kommt, steht in [`Nach-der-Freigabe.md`](Nach-der-Freigabe.md). Bis dahin müssen die Webseiten erreichbar bleiben, das
+    Repository also öffentlich.
 
 **Fragt Apple nach („Guideline 2.1 - Information Needed“):** Das ist keine Ablehnung. Über **App-Prüfung** im Seitenmenü auf
 die Nachricht antworten, ohne die Übermittlung abzubrechen. Verlangt Apple ein Video, die Funktionen auf dem iPhone mit der
