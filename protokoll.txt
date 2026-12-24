@@ -36,3 +36,5 @@ Test Case '-[Bedienung.Aufnahmen testSperrbildschirm]' passed (84.888 seconds).
 Test Suite 'Aufnahmen' passed at 2026-05-19 09:43:02.256.
 Test Suite 'Bedienung.xctest' passed at 2026-05-19 09:43:02.257.
 Test Suite 'Selected tests' passed at 2026-05-19 09:43:02.258.
+
+== [835 s] Fertig
