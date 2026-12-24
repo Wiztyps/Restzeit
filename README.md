@@ -33,6 +33,7 @@ bash /home/claude/tools/roh_holen.sh <leerer Ordner mit git init>     # zeigt di
 Der Ablauf baut die App auf GitHub-Macs, nimmt rund 20 Seiten je Sprache auf und legt sie laufend in den Zweigen `roh-de-seiten` und
 `roh-en-seiten` ab. Danach nach `store11/roh/{de,en}` übernehmen, die Zweige löschen, `store_ausgeben.sh` laufen lassen.
 
+- Solange das Repository öffentlich ist, kostet das nichts. In einem privaten zählen Mac-Läufe auf die kostenlosen Minuten.
 - Den Patch nie in `version-1.1` oder `main` übernehmen: Er enthält Kopien der Widgets und Änderungen, die nur für die Bilder da sind.
 - Seiten und Farben stehen als Liste in `aufnehmen.sh`, die Beispieldaten in `ScreenshotMode.swift` (beides auch in `aufnahmen/zum-lesen`).
 - `store/roh/{de,en}/widgets.png` ist zusammengesetzt, siehe `entwurf/quellen/store_home.py`. Die reine Aufnahme heißt `widgets-roh.png`.
