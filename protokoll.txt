@@ -27,3 +27,7 @@ App ist drauf
   [1095 s] schreiben
   [1118 s] listen
   [1139 s] kalender
+  [1194 s] statistik-pflaume
+  [1217 s] eintrag-tanne
+  [1241 s] arbeit
+  [1263 s] schlange
