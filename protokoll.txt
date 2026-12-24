@@ -45,3 +45,28 @@ App ist drauf
   [1809 s] belohnung
 
 == [1816 s] Fertig
+total 18064
+drwxr-xr-x  24 runner  staff     768 May 19  2026 .
+drwxr-xr-x   5 runner  staff     160 Dec 24 00:53 ..
+-rw-r--r--@  1 runner  staff  523553 May 19  2026 alles.png
+-rw-r--r--@  1 runner  staff  491885 May 19  2026 arbeit.png
+-rw-r--r--@  1 runner  staff  375774 May 19  2026 belohnung.png
+-rw-r--r--@  1 runner  staff  376048 May 19  2026 dunkel.png
+-rw-r--r--@  1 runner  staff  392144 May 19  2026 eintrag-tanne.png
+-rw-r--r--@  1 runner  staff  384728 May 19  2026 eintrag.png
+-rw-r--r--@  1 runner  staff  365529 May 19  2026 graphit-dunkel.png
+-rw-r--r--@  1 runner  staff  502615 May 19  2026 graphit.png
+-rw-r--r--@  1 runner  staff  368922 May 19  2026 kalender-tanne-dunkel.png
+-rw-r--r--@  1 runner  staff  451748 May 19  2026 kalender.png
+-rw-r--r--@  1 runner  staff  446025 May 19  2026 listen-tanne.png
+-rw-r--r--@  1 runner  staff  457629 May 19  2026 listen.png
+-rw-r--r--@  1 runner  staff  376500 May 19  2026 pflaume-dunkel.png
+-rw-r--r--@  1 runner  staff  516012 May 19  2026 pflaume.png
+-rw-r--r--@  1 runner  staff  523176 Dec 24 01:13 probe.png
+-rw-r--r--@  1 runner  staff  379529 May 19  2026 schlange-marine.png
+-rw-r--r--@  1 runner  staff  381910 May 19  2026 schlange.png
+-rw-r--r--@  1 runner  staff  221056 May 19  2026 schreiben.png
+-rw-r--r--@  1 runner  staff  395480 May 19  2026 statistik-pflaume.png
+-rw-r--r--@  1 runner  staff  402857 May 19  2026 statistik.png
+-rw-r--r--@  1 runner  staff  367541 May 19  2026 tanne-dunkel.png
+-rw-r--r--@  1 runner  staff  513198 May 19  2026 tanne.png
