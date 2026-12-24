@@ -7,3 +7,6 @@ iOS 26.4 (26.4.1 - 23E254a) - com.apple.CoreSimulator.SimRuntime.iOS-26-4
 iOS 26.5 (26.5 - 23F77) - com.apple.CoreSimulator.SimRuntime.iOS-26-5
 
 == [74 s] Simulator anlegen
+iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-26-5 379758F1-B9AE-483B-B2F2-A3136C1206BB
+
+== [78 s] App bauen
