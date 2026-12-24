@@ -29,11 +29,13 @@ Lehnt Apple ab oder fragt nach: die Nachricht unter **App-Prüfung** kopieren un
 
 ## 2. Die 24 neuen Bilder einreichen
 
-Alle liegen schon in App Store Connect in der **Inhalts-Mediathek**, ihre Namen beginnen mit `neu-`. Dieselben Dateien sind in
-[`Store-Bilder/Neue-Seite`](Store-Bilder/Neue-Seite).
+Die Dateien liegen in [`Store-Bilder/Neue-Seite`](Store-Bilder/Neue-Seite), auf dem Mac also im Projektordner unter
+`docs/Store-Bilder/Neue-Seite` (vorher in Xcode **Integrate → Pull…**). Ihre Namen beginnen mit `neu-`.
 
-1. Links **Inhalts-Mediathek** → im Suchfeld `neu-` eingeben → oben rechts **Bearbeiten** → alle 24 anhaken.
-2. **Zur Prüfung hinzufügen** → neue Übermittlung, Plattform iOS → **Zur Prüfung übermitteln**.
+1. Links **Inhalts-Mediathek** → im Suchfeld `neu-` eingeben. Stehen dort weniger als 24, die fehlenden hochladen: blaues **Plus** →
+   **App-Vorschauen und Bildschirmfotos hochladen** für `neu-de-…` und `neu-en-…`, **Kreativ-Inhalte hochladen** für Kopfzeile und Suchbild.
+2. Oben rechts **Bearbeiten** → alle 24 anhaken → **Zur Prüfung hinzufügen** → neue Übermittlung, Plattform iOS →
+   **Zur Prüfung übermitteln**.
 
 Erst einreichen, wenn 1.1 genehmigt ist: Apple vergleicht einzelne Bilder mit der zuletzt genehmigten Version. Das wäre vorher noch
 1.0, und dort fehlt vieles, was die Bilder zeigen.
