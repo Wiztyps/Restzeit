@@ -104,25 +104,11 @@ if [ "$TEIL" = seiten ]; then
         uhr_zurueck; N=$((N + 1)); echo "  [$(( $(monoton) - START )) s] $NAME"
         sleep 6; [ $((N % 4)) -eq 0 ] && { ablegen "$N Seiten"; sleep 30; }
     done 3<<LISTE
-alles -bild alles
-schreiben -bild schreiben
-listen -bild listen
-kalender -bild kalender
-statistik-pflaume -bild statistik -farbe pflaume
-eintrag-tanne -bild eintrag -farbe tanne
-arbeit -bild arbeit
-schlange -bild schlange
-tanne-dunkel -bild alles -farbe tanne -aussehen dunkel
-pflaume -bild alles -farbe pflaume
-graphit-dunkel -bild alles -farbe graphit -aussehen dunkel
-dunkel -bild dunkel
-eintrag -bild eintrag
-statistik -bild statistik
-schlange-marine -bild schlange -farbe hannahmarine
-belohnung -bild belohnung
-tanne -bild alles -farbe tanne
-graphit -bild alles -farbe graphit
-pflaume-dunkel -bild alles -farbe pflaume -aussehen dunkel
+widgets -bild widgets
+widgets-2 -bild widgets
+widgets-tanne -bild widgets -farbe tanne
+widgets-dunkel -bild widgets -aussehen dunkel
+widgets-3 -bild widgets
 LISTE
 else
     for TEST in testWidgets testSperrbildschirm; do

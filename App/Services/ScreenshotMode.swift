@@ -15,6 +15,8 @@ enum ScreenshotMode {
         case schlange, belohnung
         /// Dazu ein Termin in gut einer Stunde, damit der Countdown auf dem Sperrbildschirm läuft.
         case sperre
+        /// Die Widgets selbst, ohne Home-Bildschirm.
+        case widgets
     }
 
     private static func argument(_ name: String) -> String? { UserDefaults.standard.string(forKey: name) }
@@ -62,7 +64,7 @@ enum ScreenshotMode {
         if page == .arbeit { insertWork(into: context) }
         let router = AppRouter.shared
         switch page {
-        case .alles, .listen, .dunkel, .arbeit, .schlange, .sperre:
+        case .alles, .listen, .dunkel, .arbeit, .schlange, .sperre, .widgets:
             break
         case .belohnung:
             router.selectedTab = .rewards

@@ -30,7 +30,7 @@ enum DerivedData {
 
     private static var lastSnapshot: WidgetSnapshot?
 
-    static func writeWidgetSnapshot(items: [CountdownItem], categories: [ItemCategory]) {
+    static func snapshot(items: [CountdownItem], categories: [ItemCategory]) -> WidgetSnapshot {
         let workdays = AppSettings.workdays
         let widgetItems = items
             .filter { !$0.isCompleted }
@@ -50,7 +50,7 @@ enum DerivedData {
         let widgetCategories = categories.map {
             WidgetCategory(id: $0.id, name: $0.name, colorHex: $0.colorHex, symbolName: $0.symbolName)
         }
-        var snapshot = WidgetSnapshot(
+        return WidgetSnapshot(
             generatedAt: .now,
             countdownStyle: AppFormat.countdownStyle,
             items: widgetItems,
@@ -58,6 +58,10 @@ enum DerivedData {
             styleID: "\(AppTheme.selected.id.rawValue)-\(L10n.language.rawValue)",
             hiddenLists: AppSettings.hiddenLists.raw
         )
+    }
+
+    static func writeWidgetSnapshot(items: [CountdownItem], categories: [ItemCategory]) {
+        var snapshot = Self.snapshot(items: items, categories: categories)
         // Hat sich nichts geändert, brauchen Widgets auch nicht neu zu laden (spart Akku und Startzeit).
         if var last = lastSnapshot {
             last.generatedAt = snapshot.generatedAt

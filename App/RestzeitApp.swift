@@ -20,8 +20,13 @@ struct RestzeitApp: App {
         WindowGroup {
             Group {
                 if let container {
-                    RootView()
-                        .modelContainer(container)
+                    if ScreenshotMode.page == .widgets {
+                        WidgetStage()
+                            .modelContainer(container)
+                    } else {
+                        RootView()
+                            .modelContainer(container)
+                    }
                 } else {
                     // Der letzte Stand steht sofort da, während die Datenbank im Hintergrund öffnet.
                     LaunchPreview()
