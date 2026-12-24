@@ -38,3 +38,7 @@ App ist drauf
   [1602 s] dunkel
   [1621 s] tanne
   [1641 s] pflaume-dunkel
+  [1694 s] graphit
+  [1713 s] listen-tanne
+  [1734 s] kalender-tanne-dunkel
+  [1754 s] schlange-marine
