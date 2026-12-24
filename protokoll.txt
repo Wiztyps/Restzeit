@@ -53,3 +53,18 @@ Test Suite 'Bedienung.xctest' passed at 2026-05-19 09:42:46.058.
 Test Suite 'Selected tests' passed at 2026-05-19 09:42:46.061.
 
 == [1770 s] Fertig
+total 38984
+drwxr-xr-x  14 runner  staff      448 May 19  2026 .
+drwxr-xr-x   5 runner  staff      160 Dec 24 00:53 ..
+-rw-r--r--   1 runner  staff  2417820 May 19  2026 insel.png
+-rw-r--r--@  1 runner  staff   523176 Dec 24 01:14 probe.png
+-rw-r--r--   1 runner  staff  2630079 May 19  2026 sperre-erlaubt.png
+-rw-r--r--   1 runner  staff  2722244 May 19  2026 sperre.png
+-rw-r--r--   1 runner  staff  2202655 May 19  2026 spur-01-home.png
+-rw-r--r--   1 runner  staff  2286756 May 19  2026 spur-02-bearbeiten.png
+-rw-r--r--   1 runner  staff  1797459 May 19  2026 spur-03-menue.png
+-rw-r--r--   1 runner  staff   905701 May 19  2026 spur-04-galerie.png
+-rw-r--r--   1 runner  staff   795927 May 19  2026 spur-05-suche.png
+-rw-r--r--   1 runner  staff  1802305 May 19  2026 spur-06-auswahl.png
+-rw-r--r--   1 runner  staff  1805141 May 19  2026 spur-07-groesse.png
+-rw-r--r--   1 runner  staff    42342 May 19  2026 spur-08-abgelegt.png
