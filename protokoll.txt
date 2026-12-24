@@ -1,2 +1,9 @@
 
 == [0 s] Rechner
+Thu Dec 24 00:41:59 UTC 2026 26.7.3 x86_64 4 Kerne
+Xcode 26.6 Build version 17F113 
+iOS 26.2 (26.2 - 23C54) - com.apple.CoreSimulator.SimRuntime.iOS-26-2
+iOS 26.4 (26.4.1 - 23E254a) - com.apple.CoreSimulator.SimRuntime.iOS-26-4
+iOS 26.5 (26.5 - 23F77) - com.apple.CoreSimulator.SimRuntime.iOS-26-5
+
+== [23 s] Simulator anlegen
