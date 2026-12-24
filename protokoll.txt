@@ -39,3 +39,8 @@ App ist drauf
   [1458 s] statistik
   [1478 s] schlange-marine
   [1500 s] belohnung
+  [1554 s] tanne
+  [1573 s] graphit
+  [1593 s] pflaume-dunkel
+
+== [1599 s] Fertig
