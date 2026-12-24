@@ -38,3 +38,11 @@ Test Suite 'Bedienung.xctest' passed at 2026-05-19 09:44:53.930.
 Test Suite 'Selected tests' passed at 2026-05-19 09:44:53.934.
 
 == [1146 s] Fertig
+total 17048
+drwxr-xr-x  7 runner  staff      224 May 19  2026 .
+drwxr-xr-x  5 runner  staff      160 Dec 24 01:41 ..
+-rw-r--r--  1 runner  staff  2460223 May 19  2026 insel.png
+-rw-r--r--@ 1 runner  staff   544210 Dec 24 01:55 probe.png
+-rw-r--r--  1 runner  staff   457263 May 19  2026 sperre-app.png
+-rw-r--r--  1 runner  staff  2640063 May 19  2026 sperre-erlaubt.png
+-rw-r--r--  1 runner  staff  2621087 May 19  2026 sperre.png
