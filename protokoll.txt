@@ -31,3 +31,7 @@ App ist drauf
   [1178 s] eintrag-tanne
   [1200 s] arbeit
   [1222 s] schlange
+  [1291 s] tanne-dunkel
+  [1312 s] pflaume
+  [1333 s] graphit-dunkel
+  [1354 s] dunkel
