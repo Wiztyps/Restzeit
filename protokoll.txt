@@ -23,3 +23,5 @@ Sprache des iPhones: en-US
 App ist drauf
 
 == [737 s] Erster Start
+
+== [797 s] testSperrbildschirm
