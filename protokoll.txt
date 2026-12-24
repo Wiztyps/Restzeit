@@ -21,3 +21,5 @@ Sprache des iPhones: de-DE
 App ist drauf
 
 == [997 s] Erster Start
+
+== [1047 s] Aufnehmen
