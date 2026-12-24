@@ -23,3 +23,7 @@ App ist drauf
 == [544 s] Erster Start
 
 == [594 s] Aufnehmen
+  [610 s] widgets
+  [630 s] widgets-2
+  [650 s] widgets-tanne
+  [668 s] widgets-dunkel
