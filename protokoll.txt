@@ -42,3 +42,6 @@ App ist drauf
   [1408 s] listen-tanne
   [1428 s] kalender-tanne-dunkel
   [1448 s] schlange-marine
+  [1501 s] belohnung
+
+== [1508 s] Fertig
