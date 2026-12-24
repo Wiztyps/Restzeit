@@ -91,6 +91,9 @@ Store verweisen darauf. Deshalb zuerst umziehen, die Adressen bleiben dabei glei
 Macht Claude nach deinem Ja: `version-1.1` nach `main` übernehmen. Der Push startet einmal „IPA bauen“. Bei einem privaten Repository
 zählt das auf die kostenlosen Minuten, deshalb den Ablauf danach auf *nur von Hand* umstellen.
 
+Vom Bildermachen sind 16 Zweige übrig, deren Namen mit `store-bilder` oder `roh` anfangen. Sie stören nicht, und alles Wichtige daraus
+liegt im Zweig `werkstatt`. Löschen kannst nur du: auf github.com im Repository auf **Branches** und jeweils auf den Papierkorb.
+
 ## Offene Kleinigkeiten
 
 - Dein Name steht in der Fußzeile der drei Webseiten. In der Datenschutzerklärung muss er stehen, in der Fußzeile nicht.
