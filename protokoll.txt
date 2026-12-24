@@ -13,3 +13,6 @@ iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-26-5 305E5A19-2554-44AC-AC6
 kayu.restzeit 
 
 == [76 s] Bedienung bauen
+/var/folders/sc/k_jj0cw97xl3c58x9snpn7480000gn/T/tmp.24ewTcuy4b/ui/Build/Products/Bedienung_iphonesimulator26.5-x86_64.xctestrun
+
+== [530 s] Auf den Simulator warten
