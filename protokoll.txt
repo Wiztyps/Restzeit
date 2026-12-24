@@ -27,3 +27,6 @@ App ist drauf
   [630 s] widgets-2
   [650 s] widgets-tanne
   [668 s] widgets-dunkel
+  [720 s] widgets-3
+
+== [726 s] Fertig
