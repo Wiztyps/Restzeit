@@ -4,7 +4,7 @@ name: Store-Bilder
 
 on:
   push:
-    branches: [store-bilder-3]
+    branches: [store-bilder-4]
 
 permissions:
   contents: write
@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         sprache: [de, en]
-        teil: [seiten, widgets]
+        teil: [seiten]
     # Macs mit Apple-Chip hat GitHub oft nicht frei, Intel-Macs schon.
     runs-on: macos-26-intel
     timeout-minutes: 120
@@ -30,5 +30,5 @@ jobs:
       - name: Aufnehmen und ablegen
         env:
           ABLAGE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
-          ZWEIG: roh-${{ matrix.sprache }}-${{ matrix.teil }}
+          ZWEIG: roh4-${{ matrix.sprache }}-${{ matrix.teil }}
         run: bash .github/store-bilder/aufnehmen.sh "$RUNNER_TEMP/aus" "${{ matrix.sprache }}" "${{ matrix.teil }}"

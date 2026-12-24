@@ -63,6 +63,9 @@ APP="$TMP/app/Build/Products/Debug-iphonesimulator/Restzeit.app"
 KENNUNG="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
 echo "$KENNUNG $(codesign -d --entitlements - "$APP" 2>/dev/null | grep -a -o 'group[.a-z]*' | sort -u | tr '\n' ' ')"
 
+# Die fertige App mit ablegen, dann muss ein weiterer Durchgang sie nicht noch einmal bauen.
+[ "$TEIL" = seiten ] && ditto -c -k --keepParent "$APP" "$AUS/app.zip" && ls -la "$AUS/app.zip"
+
 LAUF=""
 if [ "$TEIL" = widgets ]; then
     schritt "Bedienung bauen"
@@ -82,7 +85,7 @@ case "$WERT" in
        xcrun simctl shutdown "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1; echo "neu gestartet mit $KUERZEL" ;;
 esac
 xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active \
-    --cellularBars 4 --batteryState charged --batteryLevel 100
+    --cellularBars 4 --batteryState discharging --batteryLevel 100
 xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true >/dev/null 2>&1
 xcrun simctl install "$UDID" "$APP" && echo "App ist drauf"
 starten() { xcrun simctl launch --terminate-running-process "$UDID" "$KENNUNG" -sprache "$SPRACHE" "$@" >/dev/null 2>&1 || echo "  startet nicht: $*"; }
@@ -105,23 +108,21 @@ alles -bild alles
 schreiben -bild schreiben
 listen -bild listen
 kalender -bild kalender
-statistik -bild statistik
-eintrag -bild eintrag
+statistik-pflaume -bild statistik -farbe pflaume
+eintrag-tanne -bild eintrag -farbe tanne
 arbeit -bild arbeit
 schlange -bild schlange
-eintrag-tanne -bild eintrag -farbe tanne
-statistik-pflaume -bild statistik -farbe pflaume
 tanne-dunkel -bild alles -farbe tanne -aussehen dunkel
 pflaume -bild alles -farbe pflaume
 graphit-dunkel -bild alles -farbe graphit -aussehen dunkel
 dunkel -bild dunkel
-tanne -bild alles -farbe tanne
-pflaume-dunkel -bild alles -farbe pflaume -aussehen dunkel
-graphit -bild alles -farbe graphit
-listen-tanne -bild listen -farbe tanne
-kalender-tanne-dunkel -bild kalender -farbe tanne -aussehen dunkel
+eintrag -bild eintrag
+statistik -bild statistik
 schlange-marine -bild schlange -farbe hannahmarine
 belohnung -bild belohnung
+tanne -bild alles -farbe tanne
+graphit -bild alles -farbe graphit
+pflaume-dunkel -bild alles -farbe pflaume -aussehen dunkel
 LISTE
 else
     for TEST in testWidgets testSperrbildschirm; do

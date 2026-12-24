@@ -40,11 +40,7 @@ struct OverviewScreen: View {
                 content(now: timeline.date)
             }
             .navigationTitle(workspacesEnabled ? workspace.title : AppInfo.name)
-            .searchable(
-                text: $searchText,
-                placement: .navigationBarDrawer(displayMode: .automatic),
-                prompt: L("Einträge durchsuchen", "Search entries")
-            )
+            .modifier(OverviewSearch(text: $searchText))
             .toolbar { toolbarContent }
             .navigationDestination(for: Route.self) { RouteDestination(route: $0) }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -420,5 +416,22 @@ private struct OverviewEmptyState: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(theme.page.ignoresSafeArea())
+    }
+}
+
+/// Nur im Zweig für die Store-Bilder: Suchfeld auf den Bildern eingeklappt.
+private struct OverviewSearch: ViewModifier {
+    @Binding var text: String
+
+    func body(content: Content) -> some View {
+        if ScreenshotMode.showsSearch {
+            content.searchable(
+                text: $text,
+                placement: .navigationBarDrawer(displayMode: .automatic),
+                prompt: L("Einträge durchsuchen", "Search entries")
+            )
+        } else {
+            content
+        }
     }
 }

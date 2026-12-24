@@ -22,11 +22,14 @@ enum ScreenshotMode {
     /// `nil` im normalen Betrieb.
     static let page = argument("bild").flatMap { Page(rawValue: $0) }
 
+    /// iOS 26 zeigt das Suchfeld gleich beim Öffnen, iOS 27 erst beim Ziehen. Auf den Bildern bleibt es eingeklappt.
+    static var showsSearch: Bool { page == nil }
+
     private static var isPlayful: Bool { page == .schlange || page == .belohnung }
 
     /// Text im Schreibfeld, damit zu sehen ist, was die App daraus erkennt.
     static var quickEntryText: String? {
-        page == .schreiben ? L("Zahnarzt am Donnerstag um 10 Uhr in der Kantstraße", "Dentist on Thursday at 10 am on Main Street") : nil
+        page == .schreiben ? L("Pizza Freitag 19 Uhr, Kantstr. 5", "Pizza Friday 7 pm, 5 Main St") : nil
     }
 
     /// Vor dem ersten Bild: Einführung und Angebote überspringen, Aussehen und Ansicht festlegen.
@@ -97,7 +100,7 @@ enum ScreenshotMode {
         }
         let personal = list(L("Persönlich", "Personal"), "#7A4FC3", "heart.fill")
         let household = list(L("Haushalt", "Household"), "#1F8A5B", "house.fill")
-        let finance = list(L("Finanzen", "Finances"), "#B4690E", "eurosign.circle.fill")
+        let finance = list(L("Finanzen", "Finances"), "#B4690E", L("eurosign.circle.fill", "dollarsign.circle.fill"))
         let car = list(L("Auto", "Car"), "#2A7AB8", "car.fill")
         let health = list(L("Gesundheit", "Health"), "#C2305E", "cross.case.fill")
 
