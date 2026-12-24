@@ -42,3 +42,11 @@ Test Suite 'Bedienung.xctest' passed at 2026-05-19 09:45:29.802.
 Test Suite 'Selected tests' passed at 2026-05-19 09:45:29.804.
 
 == [1624 s] testSperrbildschirm
+.github/store-bilder/aufnehmen.sh: line 29: 30418 Terminated: 15          ( sleep 420; kill "$PID" ) > /dev/null 2>&1
+  Ergebnis: 0
+BILD insel
+BILD sperre
+Test Case '-[Bedienung.Aufnahmen testSperrbildschirm]' passed (74.628 seconds).
+Test Suite 'Aufnahmen' passed at 2026-05-19 09:43:38.177.
+Test Suite 'Bedienung.xctest' passed at 2026-05-19 09:43:38.183.
+Test Suite 'Selected tests' passed at 2026-05-19 09:43:38.191.
