@@ -10,3 +10,6 @@ iOS 26.5 (26.5 - 23F77) - com.apple.CoreSimulator.SimRuntime.iOS-26-5
 iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-26-5 305E5A19-2554-44AC-AC66-68F01CF9D621
 
 == [18 s] Fertige App holen
+kayu.restzeit 
+
+== [76 s] Bedienung bauen
