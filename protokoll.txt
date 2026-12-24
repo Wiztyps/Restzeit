@@ -30,3 +30,12 @@ App ist drauf
   [1222 s] widgets-3
 
 == [1228 s] Fertig
+total 3224
+drwxr-xr-x  8 runner  staff     256 May 19  2026 .
+drwxr-xr-x  6 runner  staff     192 Dec 24 01:40 ..
+-rw-r--r--@ 1 runner  staff  541784 Dec 24 01:42 probe.png
+-rw-r--r--@ 1 runner  staff  221170 May 19  2026 widgets-2.png
+-rw-r--r--@ 1 runner  staff  221170 May 19  2026 widgets-3.png
+-rw-r--r--@ 1 runner  staff  220914 May 19  2026 widgets-dunkel.png
+-rw-r--r--@ 1 runner  staff  220548 May 19  2026 widgets-tanne.png
+-rw-r--r--@ 1 runner  staff  220370 May 19  2026 widgets.png
