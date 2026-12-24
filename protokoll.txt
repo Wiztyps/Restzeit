@@ -14,3 +14,10 @@ kayu.restzeit
 -rw-r--r--  1 runner  staff  10084011 Dec 24 01:40 /Users/runner/work/_temp/aus/app.zip
 
 == [979 s] Auf den Simulator warten
+	Finished
+
+gestartet nach 354 s
+Sprache des iPhones: de-DE
+App ist drauf
+
+== [1022 s] Erster Start
