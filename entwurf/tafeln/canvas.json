@@ -1,0 +1,585 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-22T09:53:48Z"
+ },
+ "title": "Taskpilot 1.1 - neue Widgets, vier Farbthemen",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "neu-alles-auf-heute.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Überfälliges mit einem Tipp auf heute"
+  },
+  "neu-verschieben.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Lange drücken, dann Verschieben"
+  },
+  "neu-sperrbildschirm.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Sperrbildschirm: Countdown und zwei Tasten"
+  },
+  "neu-mitteilungen.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Countdown: Aus, Mit Mitteilung oder Alle Termine"
+  },
+  "neu-kontrollzentrum.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Kontrollzentrum: zwei Tasten"
+  },
+  "neu-suche.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Suche auf dem iPhone"
+  },
+  "neu-arbeitstage.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Arbeit: nur Arbeitstage zählen"
+  },
+  "neu-arbeitstage-einstellen.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Einstellungen, Listen: Arbeitstage und Feiertage"
+  },
+  "neu-fokus.dc.html": {
+   "x": 3760,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Ein iPhone-Fokus schaltet um"
+  },
+  "neu-geloescht.dc.html": {
+   "x": 4230,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Zuletzt gelöscht, 30 Tage lang"
+  },
+  "wechsel.dc.html": {
+   "x": 0,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Zum Ausprobieren: oben auf Alles und Listen tippen",
+   "is_interactive": true
+  },
+  "ansicht-alles.dc.html": {
+   "x": 470,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Alles"
+  },
+  "ansicht-listen.dc.html": {
+   "x": 940,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Listen"
+  },
+  "widgets-hell.dc.html": {
+   "x": 0,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Anstehend und Überblick, hell"
+  },
+  "widget-zeit.dc.html": {
+   "x": 470,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Ablaufende Zeit und Countdown, hell"
+  },
+  "widgets-dunkel.dc.html": {
+   "x": 940,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Anstehend und Überblick, dunkel"
+  },
+  "widget-zeit-dunkel.dc.html": {
+   "x": 1410,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Ablaufende Zeit und Countdown, dunkel"
+  },
+  "widget-sperre.dc.html": {
+   "x": 1880,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Sperrbildschirm"
+  },
+  "widget-farben.dc.html": {
+   "x": 2350,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "In allen vier Farbthemen"
+  },
+  "Main.dc.html": {
+   "x": 0,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Marine, hell (Standard)"
+  },
+  "farbe-tanne-hell.dc.html": {
+   "x": 470,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Tanne, hell"
+  },
+  "farbe-pflaume-hell.dc.html": {
+   "x": 940,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Pflaume, hell"
+  },
+  "farbe-graphit-hell.dc.html": {
+   "x": 1410,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Graphit, hell"
+  },
+  "farbe-marine-dunkel.dc.html": {
+   "x": 0,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Marine, dunkel (Standard)"
+  },
+  "farbe-tanne-dunkel.dc.html": {
+   "x": 470,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Tanne, dunkel"
+  },
+  "farbe-pflaume-dunkel.dc.html": {
+   "x": 940,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Pflaume, dunkel"
+  },
+  "farbe-graphit-dunkel.dc.html": {
+   "x": 1410,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Graphit, dunkel"
+  },
+  "alle-listen.dc.html": {
+   "x": 0,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Alle Listen zusammen"
+  },
+  "ohne-termin.dc.html": {
+   "x": 470,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Viele Aufgaben ohne Termin"
+  },
+  "eintrag.dc.html": {
+   "x": 940,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Eintrag im Detail"
+  },
+  "verbinden.dc.html": {
+   "x": 1410,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Einmal verbinden, danach von selbst"
+  },
+  "kalender.dc.html": {
+   "x": 1880,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Kalender: Monat, darunter die weiteren Tage"
+  },
+  "kalender-liste.dc.html": {
+   "x": 2350,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Kalender: Liste, nur Termine"
+  },
+  "statistik.dc.html": {
+   "x": 2820,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Statistik"
+  },
+  "statistik-dunkel.dc.html": {
+   "x": 3290,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Statistik, dunkel"
+  },
+  "einstellungen-start.dc.html": {
+   "x": 0,
+   "y": 7200,
+   "w": 390,
+   "h": 844,
+   "title": "Hauptseite"
+  },
+  "ausblenden.dc.html": {
+   "x": 470,
+   "y": 7200,
+   "w": 390,
+   "h": 844,
+   "title": "Listen: bearbeiten, ein- und ausblenden"
+  },
+  "einstellungen-kalender.dc.html": {
+   "x": 940,
+   "y": 7200,
+   "w": 390,
+   "h": 844,
+   "title": "Kalender und Erinnerungen"
+  },
+  "einstellungen.dc.html": {
+   "x": 1410,
+   "y": 7200,
+   "w": 390,
+   "h": 844,
+   "title": "Einstellungen, Darstellung"
+  },
+  "symbol-vergleich.dc.html": {
+   "x": 0,
+   "y": 8400,
+   "w": 390,
+   "h": 844,
+   "title": "Drei zur Wahl"
+  },
+  "symbol-1-treppe.dc.html": {
+   "x": 470,
+   "y": 8400,
+   "w": 390,
+   "h": 844,
+   "title": "Treppe"
+  },
+  "symbol-2-haken.dc.html": {
+   "x": 940,
+   "y": 8400,
+   "w": 390,
+   "h": 844,
+   "title": "Uhr"
+  },
+  "symbol-spielmodus.dc.html": {
+   "x": 1410,
+   "y": 8400,
+   "w": 390,
+   "h": 844,
+   "title": "Schlange"
+  },
+  "privat-zeit.dc.html": {
+   "x": 0,
+   "y": 9600,
+   "w": 390,
+   "h": 844,
+   "title": "Privat"
+  },
+  "arbeit-zeit.dc.html": {
+   "x": 470,
+   "y": 9600,
+   "w": 390,
+   "h": 844,
+   "title": "Arbeit"
+  },
+  "hannahconda-schlange.dc.html": {
+   "x": 0,
+   "y": 10800,
+   "w": 390,
+   "h": 844,
+   "title": "Schlange, hell"
+  },
+  "hannahconda-belohnung.dc.html": {
+   "x": 470,
+   "y": 10800,
+   "w": 390,
+   "h": 844,
+   "title": "Belohnungen, ohne Regeln"
+  },
+  "hannahconda-dunkel.dc.html": {
+   "x": 940,
+   "y": 10800,
+   "w": 390,
+   "h": 844,
+   "title": "Schlange, dunkel"
+  },
+  "hannahconda-freischalten.dc.html": {
+   "x": 1410,
+   "y": 10800,
+   "w": 390,
+   "h": 844,
+   "title": "Beim Freischalten, einmalig"
+  },
+  "hannahconda-marine.dc.html": {
+   "x": 1880,
+   "y": 10800,
+   "w": 390,
+   "h": 844,
+   "title": "Schlange in Marine, hell"
+  },
+  "hannahconda-marine-dunkel.dc.html": {
+   "x": 2350,
+   "y": 10800,
+   "w": 390,
+   "h": 844,
+   "title": "Schlange in Marine, dunkel"
+  },
+  "hannahconda-farbwahl.dc.html": {
+   "x": 2820,
+   "y": 10800,
+   "w": 390,
+   "h": 844,
+   "title": "Farbwahl: Pink oder Marine"
+  },
+  "hannahconda-regeln.dc.html": {
+   "x": 3290,
+   "y": 10800,
+   "w": 390,
+   "h": 844,
+   "title": "Punkteregeln, jetzt unter „Mehr“"
+  },
+  "einfuehrung-1.dc.html": {
+   "x": 0,
+   "y": 12000,
+   "w": 390,
+   "h": 844,
+   "title": "Seite 1"
+  },
+  "einfuehrung-2.dc.html": {
+   "x": 470,
+   "y": 12000,
+   "w": 390,
+   "h": 844,
+   "title": "Seite 2"
+  },
+  "einfuehrung-3.dc.html": {
+   "x": 940,
+   "y": 12000,
+   "w": 390,
+   "h": 844,
+   "title": "Seite 3"
+  },
+  "einfuehrung-4.dc.html": {
+   "x": 1410,
+   "y": 12000,
+   "w": 390,
+   "h": 844,
+   "title": "Seite 4"
+  },
+  "einfuehrung-start.dc.html": {
+   "x": 1880,
+   "y": 12000,
+   "w": 390,
+   "h": 844,
+   "title": "Start"
+  },
+  "einfuehrung-dunkel.dc.html": {
+   "x": 2350,
+   "y": 12000,
+   "w": 390,
+   "h": 844,
+   "title": "Seite 1, dunkel"
+  },
+  "neu-in-11.dc.html": {
+   "x": 2820,
+   "y": 12000,
+   "w": 390,
+   "h": 844,
+   "title": "Nach dem Update: einmal „Neu in 1.1“"
+  },
+  "neu-in-11-dunkel.dc.html": {
+   "x": 3290,
+   "y": 12000,
+   "w": 390,
+   "h": 844,
+   "title": "Neu in 1.1, dunkel"
+  }
+ },
+ "order": [
+  "neu-alles-auf-heute.dc.html",
+  "neu-verschieben.dc.html",
+  "neu-sperrbildschirm.dc.html",
+  "neu-mitteilungen.dc.html",
+  "neu-kontrollzentrum.dc.html",
+  "neu-suche.dc.html",
+  "neu-arbeitstage.dc.html",
+  "neu-arbeitstage-einstellen.dc.html",
+  "neu-fokus.dc.html",
+  "neu-geloescht.dc.html",
+  "wechsel.dc.html",
+  "ansicht-alles.dc.html",
+  "ansicht-listen.dc.html",
+  "widgets-hell.dc.html",
+  "widget-zeit.dc.html",
+  "widgets-dunkel.dc.html",
+  "widget-zeit-dunkel.dc.html",
+  "widget-sperre.dc.html",
+  "widget-farben.dc.html",
+  "Main.dc.html",
+  "farbe-tanne-hell.dc.html",
+  "farbe-pflaume-hell.dc.html",
+  "farbe-graphit-hell.dc.html",
+  "farbe-marine-dunkel.dc.html",
+  "farbe-tanne-dunkel.dc.html",
+  "farbe-pflaume-dunkel.dc.html",
+  "farbe-graphit-dunkel.dc.html",
+  "alle-listen.dc.html",
+  "ohne-termin.dc.html",
+  "eintrag.dc.html",
+  "verbinden.dc.html",
+  "kalender.dc.html",
+  "kalender-liste.dc.html",
+  "statistik.dc.html",
+  "statistik-dunkel.dc.html",
+  "einstellungen-start.dc.html",
+  "ausblenden.dc.html",
+  "einstellungen-kalender.dc.html",
+  "einstellungen.dc.html",
+  "symbol-vergleich.dc.html",
+  "symbol-1-treppe.dc.html",
+  "symbol-2-haken.dc.html",
+  "symbol-spielmodus.dc.html",
+  "privat-zeit.dc.html",
+  "arbeit-zeit.dc.html",
+  "hannahconda-schlange.dc.html",
+  "hannahconda-belohnung.dc.html",
+  "hannahconda-dunkel.dc.html",
+  "hannahconda-freischalten.dc.html",
+  "hannahconda-marine.dc.html",
+  "hannahconda-marine-dunkel.dc.html",
+  "hannahconda-farbwahl.dc.html",
+  "hannahconda-regeln.dc.html",
+  "einfuehrung-1.dc.html",
+  "einfuehrung-2.dc.html",
+  "einfuehrung-3.dc.html",
+  "einfuehrung-4.dc.html",
+  "einfuehrung-start.dc.html",
+  "einfuehrung-dunkel.dc.html",
+  "neu-in-11.dc.html",
+  "neu-in-11-dunkel.dc.html"
+ ],
+ "notes": {
+  "row1": {
+   "x": 0,
+   "y": -250,
+   "text": "Neu dazu: schneller verschieben, zurückholen, Arbeitstage, Sperrbildschirm",
+   "kind": "title1",
+   "maxW": 4620
+  },
+  "row2": {
+   "x": 0,
+   "y": 950,
+   "text": "Alles und Listen: verschieden, aber gleich hoch",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "row3": {
+   "x": 0,
+   "y": 2150,
+   "text": "Widgets, neu gestaltet",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "row4": {
+   "x": 0,
+   "y": 3350,
+   "text": "Vier Farbthemen, hell",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row5": {
+   "x": 0,
+   "y": 4550,
+   "text": "Vier Farbthemen, dunkel",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row6": {
+   "x": 0,
+   "y": 5750,
+   "text": "Weitere Ansichten",
+   "kind": "title1",
+   "maxW": 3680
+  },
+  "row7": {
+   "x": 0,
+   "y": 6950,
+   "text": "Einstellungen: jedes Thema nur einmal",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row8": {
+   "x": 0,
+   "y": 8150,
+   "text": "App-Symbol: drei zur Wahl",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row9": {
+   "x": 0,
+   "y": 9350,
+   "text": "Privat und Arbeit: gleicher Aufbau, andere Farben",
+   "kind": "title1",
+   "maxW": 860
+  },
+  "row10": {
+   "x": 0,
+   "y": 10550,
+   "text": "Hannahconda Beta",
+   "kind": "title1",
+   "maxW": 3680
+  },
+  "row11": {
+   "x": 0,
+   "y": 11750,
+   "text": "Einführung für neue Nutzer, „Neu in 1.1“ nach dem Update",
+   "kind": "title1",
+   "maxW": 3680
+  }
+ },
+ "designSystems": []
+}

@@ -1,0 +1,34 @@
+# Nimmt die App für den App Store auf: im Simulator, deutsch und englisch, mit Beispieldaten.
+# Die Aufnahmen landen in den Zweigen „roh-<Sprache>-<Teil>“, schon während der Arbeit.
+name: Store-Bilder
+
+on:
+  push:
+    branches: [store-bilder]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: store-bilder-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  aufnehmen:
+    strategy:
+      fail-fast: false
+      matrix:
+        sprache: [de, en]
+        teil: [seiten] # dazu bei Bedarf: widgets (Bedienung des Home- und Sperrbildschirms)
+    # Macs mit Apple-Chip hat GitHub oft nicht frei, Intel-Macs schon.
+    runs-on: macos-26-intel
+    timeout-minutes: 120
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Aufnehmen und ablegen
+        env:
+          ABLAGE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+          ZWEIG: roh-${{ matrix.sprache }}-${{ matrix.teil }}
+        run: bash .github/store-bilder/aufnehmen.sh "$RUNNER_TEMP/aus" "${{ matrix.sprache }}" "${{ matrix.teil }}"

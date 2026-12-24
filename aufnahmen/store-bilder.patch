@@ -1,0 +1,2060 @@
+diff --git a/.github/store-bilder/aufnehmen.sh b/.github/store-bilder/aufnehmen.sh
+new file mode 100755
+index 0000000..5b61218
+--- /dev/null
++++ b/.github/store-bilder/aufnehmen.sh
+@@ -0,0 +1,144 @@
++#!/bin/bash
++# Aufnahmen für den App Store auf einem Mac bei GitHub: aufnehmen.sh <Zielordner> <de|en> <seiten|widgets>
++# Ergebnis: <Ziel>/<Sprache>/*.png und <Ziel>/protokoll.txt. Ist ABLAGE gesetzt, landet jeder Zwischenstand gleich im Zweig ZWEIG.
++set -uo pipefail
++AUS="$1"; SPRACHE="$2"; TEIL="$3"; mkdir -p "$AUS/$SPRACHE"
++exec > >(tee -a "$AUS/protokoll.txt") 2>&1
++HIER="$(cd "$(dirname "$0")" && pwd)"; WURZEL="$(cd "$HIER/../.." && pwd)"; TMP="$(mktemp -d)"; ORDNER="$AUS/$SPRACHE"
++cd "$WURZEL"
++if [ "$SPRACHE" = de ]; then KUERZEL=de-DE; REGION=de_DE; TASTEN="de_DE@sw=QWERTZ-German;hw=Automatic"; else KUERZEL=en-US; REGION=en_US; TASTEN="en_US@sw=QWERTY;hw=Automatic"; fi
++
++monoton() { python3 -c 'import time; print(int(time.monotonic()))'; }
++START="$(monoton)"
++ablegen() {
++    [ -n "${ABLAGE:-}" ] || return 0
++    ( cd "$AUS" && { [ -d .git ] || { git init -q -b "$ZWEIG"; git config user.name Claude; git config user.email noreply@anthropic.com; }; } \
++        && git add -A && git commit -q -m "$1" && git push -q --force "$ABLAGE" "HEAD:refs/heads/$ZWEIG" ) >/dev/null 2>&1
++}
++schritt() { echo; echo "== [$(( $(monoton) - START )) s] $*"; sleep 1; ablegen "$*"; }
++
++# --- Uhr -----------------------------------------------------------------------------------------------------------
++# Die Bilder sollen an einem ruhigen Dienstag im Mai um 9:41 Uhr entstehen, nicht nachts an Weihnachten. Mit falscher Uhr verliert
++# GitHub aber die Verbindung zum Rechner. Deshalb gilt die Zielzeit nur für die Sekunden rund um jede Aufnahme.
++ZIELZEIT="2026-05-19 09:41:10"
++VERSTELLT=""
++uhr_stellen() {
++    ECHT="$(date +%s)"; MONO="$(monoton)"
++    sudo date "$(date -j -f '%Y-%m-%d %H:%M:%S' "$ZIELZEIT" '+%m%d%H%M%Y.%S')" >/dev/null && VERSTELLT=1
++}
++uhr_zurueck() {
++    [ -n "$VERSTELLT" ] || return 0
++    sudo date "$(date -r $(( ECHT + $(monoton) - MONO )) '+%m%d%H%M%Y.%S')" >/dev/null; VERSTELLT=""
++}
++trap uhr_zurueck EXIT
++
++schritt "Rechner"
++sudo systemsetup -settimezone Europe/Berlin >/dev/null 2>&1; sudo systemsetup -setusingnetworktime off >/dev/null 2>&1
++echo "$(date) $(sw_vers -productVersion) $(uname -m) $(sysctl -n hw.ncpu) Kerne"
++XCODE="$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)"
++[ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
++xcodebuild -version | tr '\n' ' '; echo; xcrun simctl list runtimes | grep -i ios
++
++schritt "Simulator anlegen"
++LAUFZEIT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["identifier"].split(".")[-1].startswith("iOS")]; r.sort(key=lambda x:[int(n) for n in x["version"].split(".")]); print(r[-1]["identifier"] if r else "")')"
++UDID=""
++for GERAET in iPhone-18-Pro iPhone-17-Pro iPhone-16-Pro; do
++    UDID="$(xcrun simctl create "Store" "com.apple.CoreSimulator.SimDeviceType.$GERAET" "$LAUFZEIT" 2>/dev/null)" && [ -n "$UDID" ] && break
++    UDID=""
++done
++echo "$GERAET $LAUFZEIT $UDID"
++[ -n "$UDID" ] || exit 1
++EINSTELLUNGEN="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences"; mkdir -p "$EINSTELLUNGEN"
++plist() { printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>%s</dict></plist>\n' "$2" >"$EINSTELLUNGEN/$1.plist"; }
++plist .GlobalPreferences "<key>AppleLanguages</key><array><string>$KUERZEL</string></array><key>AppleLocale</key><string>$REGION</string><key>AppleKeyboards</key><array><string>$TASTEN</string><string>emoji@sw=Emoji</string></array>"
++plist com.apple.keyboard.ContinuousPath "<key>KeyboardContinuousPathEnabled</key><false/>"
++# Der Start dauert beim ersten Mal lange, das Bauen auch: beides gleichzeitig.
++( xcrun simctl bootstatus "$UDID" -b >"$TMP/start.log" 2>&1; echo "gestartet nach $(( $(monoton) - START )) s" >>"$TMP/start.log" ) & STARTER=$!
++
++schritt "App bauen"
++SPAREN=(COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf ONLY_ACTIVE_ARCH=YES)
++xcodebuild build -project Restzeit.xcodeproj -scheme Restzeit -configuration Debug -destination "platform=iOS Simulator,id=$UDID" \
++    -derivedDataPath "$TMP/app" "${SPAREN[@]}" >"$TMP/app.log" 2>&1 || { grep -E "error:" "$TMP/app.log" | sort -u | head -30; tail -20 "$TMP/app.log"; ablegen "Bauen gescheitert"; exit 1; }
++APP="$TMP/app/Build/Products/Debug-iphonesimulator/Restzeit.app"
++KENNUNG="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
++echo "$KENNUNG $(codesign -d --entitlements - "$APP" 2>/dev/null | grep -a -o 'group[.a-z]*' | sort -u | tr '\n' ' ')"
++
++# Die fertige App mit ablegen, dann muss ein weiterer Durchgang sie nicht noch einmal bauen.
++[ "$TEIL" = seiten ] && ditto -c -k --keepParent "$APP" "$AUS/app.zip" && ls -la "$AUS/app.zip"
++
++LAUF=""
++if [ "$TEIL" = widgets ]; then
++    schritt "Bedienung bauen"
++    xcodebuild build-for-testing -project "$HIER/bedienung/Bedienung.xcodeproj" -scheme Bedienung -destination "platform=iOS Simulator,id=$UDID" \
++        -derivedDataPath "$TMP/ui" "${SPAREN[@]}" >"$TMP/ui.log" 2>&1 || { grep -E "error:" "$TMP/ui.log" | sort -u | head; tail -15 "$TMP/ui.log"; }
++    LAUF="$(ls "$TMP"/ui/Build/Products/*.xctestrun 2>/dev/null | head -1)"; echo "${LAUF:-keine Bedienung}"
++fi
++
++schritt "Auf den Simulator warten"
++wait "$STARTER"; tail -3 "$TMP/start.log"
++WERT="$(xcrun simctl spawn "$UDID" defaults read "Apple Global Domain" AppleLanguages 2>/dev/null | tr -d '\n ()"')"; echo "Sprache des iPhones: $WERT"
++case "$WERT" in
++    "$KUERZEL"*) ;;
++    *) xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array "$KUERZEL"
++       xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string "$REGION"
++       xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleKeyboards -array "$TASTEN" "emoji@sw=Emoji"
++       xcrun simctl shutdown "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1; echo "neu gestartet mit $KUERZEL" ;;
++esac
++xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active \
++    --cellularBars 4 --batteryState discharging --batteryLevel 100
++xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true >/dev/null 2>&1
++xcrun simctl install "$UDID" "$APP" && echo "App ist drauf"
++starten() { xcrun simctl launch --terminate-running-process "$UDID" "$KENNUNG" -sprache "$SPRACHE" "$@" >/dev/null 2>&1 || echo "  startet nicht: $*"; }
++foto() { xcrun simctl io "$UDID" screenshot --type=png --mask=ignored "$1" >/dev/null 2>&1 || xcrun simctl io "$UDID" screenshot "$1" >/dev/null 2>&1; }
++schritt "Erster Start"
++starten -bild alles; sleep 40; foto "$ORDNER/probe.png"; ablegen "Probe"
++
++if [ "$TEIL" = seiten ]; then
++    schritt "Aufnehmen"
++    N=0
++    while read -r NAME ZEILE <&3; do
++        [ -n "$NAME" ] || continue
++        uhr_stellen
++        # shellcheck disable=SC2086
++        starten $ZEILE; sleep 11; foto "$ORDNER/$NAME.png"
++        uhr_zurueck; N=$((N + 1)); echo "  [$(( $(monoton) - START )) s] $NAME"
++        sleep 6; [ $((N % 4)) -eq 0 ] && { ablegen "$N Seiten"; sleep 30; }
++    done 3<<LISTE
++alles -bild alles
++schreiben -bild schreiben
++listen -bild listen
++kalender -bild kalender
++statistik-pflaume -bild statistik -farbe pflaume
++eintrag-tanne -bild eintrag -farbe tanne
++arbeit -bild arbeit
++schlange -bild schlange
++widgets -bild widgets
++tanne-dunkel -bild alles -farbe tanne -aussehen dunkel
++pflaume -bild alles -farbe pflaume
++graphit-dunkel -bild alles -farbe graphit -aussehen dunkel
++dunkel -bild dunkel
++eintrag -bild eintrag
++statistik -bild statistik
++schlange-marine -bild schlange -farbe hannahmarine
++belohnung -bild belohnung
++tanne -bild alles -farbe tanne
++graphit -bild alles -farbe graphit
++pflaume-dunkel -bild alles -farbe pflaume -aussehen dunkel
++LISTE
++else
++    # testWidgets legt Widgets auf den Home-Bildschirm. Auf den Intel-Macs stürzt der dabei ab, dort hilft die Seite „widgets“.
++    for TEST in testWidgets testSperrbildschirm; do
++        [ -n "$LAUF" ] || break
++        schritt "$TEST"
++        uhr_stellen
++        TEST_RUNNER_SPRACHE="$SPRACHE" TEST_RUNNER_ORDNER="$ORDNER" TEST_RUNNER_KENNUNG="$KENNUNG" \
++            xcodebuild test-without-building -xctestrun "$LAUF" -destination "platform=iOS Simulator,id=$UDID" -collect-test-diagnostics never \
++            -only-testing:"Bedienung/Aufnahmen/$TEST" >"$TMP/$TEST.log" 2>&1 &
++        PID=$!; ( sleep 420; kill "$PID" ) >/dev/null 2>&1 & WACHE=$!
++        wait "$PID"; ERGEBNIS=$?; kill "$WACHE" 2>/dev/null
++        uhr_zurueck; echo "  Ergebnis: $ERGEBNIS"
++        grep -E "BILD|error:|failed|passed" "$TMP/$TEST.log" | cut -c1-700 | head -60
++        ablegen "$TEST"; sleep 60
++    done
++fi
++schritt "Fertig"; ls -la "$ORDNER"; ablegen "Fertig"
+diff --git a/.github/store-bilder/bedienung/Aufnahmen.swift b/.github/store-bilder/bedienung/Aufnahmen.swift
+new file mode 100644
+index 0000000..9a3054c
+--- /dev/null
++++ b/.github/store-bilder/bedienung/Aufnahmen.swift
+@@ -0,0 +1,91 @@
++import XCTest
++
++/// Bedient den Home-Bildschirm des Simulators: legt zwei Widgets ab und nimmt sie auf, dazu den Sperrbildschirm.
++@MainActor
++final class Aufnahmen: XCTestCase {
++    private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
++    private func wert(_ name: String) -> String { ProcessInfo.processInfo.environment[name] ?? "" }
++    private var app: XCUIApplication { XCUIApplication(bundleIdentifier: wert("KENNUNG")) }
++    private var nummer = 0
++
++    override func setUp() async throws { continueAfterFailure = true }
++
++    private func foto(_ name: String) {
++        let ordner = URL(fileURLWithPath: wert("ORDNER"))
++        let ziel = ordner.appendingPathComponent(name + ".png")
++        do { try XCUIScreen.main.screenshot().pngRepresentation.write(to: ziel); print("BILD \(name)") } catch { print("BILD fehlt \(name): \(error)") }
++    }
++    /// Zwischenstand zum Nachsehen, falls etwas hakt.
++    private func spur(_ name: String) { nummer += 1; foto("spur-\(String(format: "%02d", nummer))-\(name)") }
++
++    private func starten(_ bild: String) {
++        let app = app
++        app.launchArguments = ["-bild", bild, "-sprache", wert("SPRACHE")]
++        app.launch()
++        Thread.sleep(forTimeInterval: 9)
++    }
++    private func knopf(_ namen: [String], warten: TimeInterval = 6) -> XCUIElement? {
++        let treffer = home.buttons.matching(NSPredicate(format: "label IN %@ OR identifier IN %@", namen, namen)).firstMatch
++        return treffer.waitForExistence(timeout: warten) ? treffer : nil
++    }
++
++    func testWidgets() throws {
++        starten("alles")
++        XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)
++        spur("home")
++        widget(seite: 1)   // Ablaufende Zeit, mittel
++        widget(seite: 7)   // Anstehend, groß
++        if let fertig = knopf(["Fertig", "Done"]) { fertig.tap() }
++        Thread.sleep(forTimeInterval: 2)
++        XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 3)
++        foto("widgets")
++    }
++
++    /// Die Galerie zeigt je Widget erst klein, dann mittel, dann groß, in der Reihenfolge des Bundles.
++    private func widget(seite: Int) {
++        if knopf(["Bearbeiten", "Edit"], warten: 1) == nil {
++            home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.76)).press(forDuration: 2.2)
++            Thread.sleep(forTimeInterval: 1.5)
++        }
++        spur("bearbeiten")
++        guard let bearbeiten = knopf(["Bearbeiten", "Edit"]) else { print("BILD kein Bearbeiten"); print("BILD \(home.buttons.allElementsBoundByIndex.prefix(40).map(\.label))"); return }
++        bearbeiten.tap(); Thread.sleep(forTimeInterval: 1)
++        spur("menue")
++        guard let neu = knopf(["Widget hinzufügen", "Add Widget"]) else { print("BILD kein Hinzufügen"); return }
++        neu.tap(); Thread.sleep(forTimeInterval: 3)
++        spur("galerie")
++        let suche = home.searchFields.firstMatch
++        guard suche.waitForExistence(timeout: 8) else { print("BILD keine Suche"); return }
++        suche.tap(); Thread.sleep(forTimeInterval: 1); suche.typeText("Taskpilot"); Thread.sleep(forTimeInterval: 3)
++        spur("suche")
++        let treffer = home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Taskpilot' AND NOT (elementType IN {45, 49})"))
++        print("BILD Treffer \(treffer.allElementsBoundByIndex.prefix(12).map { "\($0.elementType.rawValue):\($0.label):\($0.frame)" })")
++        // Der Eintrag in der Trefferliste steht unter dem Suchfeld.
++        let unten = treffer.allElementsBoundByIndex.first { $0.isHittable && $0.frame.minY > suche.frame.maxY && $0.frame.height < 200 }
++        if let unten { unten.tap() } else { home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.27)).tap() }
++        Thread.sleep(forTimeInterval: 2.5)
++        spur("auswahl")
++        for _ in 0..<seite {
++            home.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).press(forDuration: 0.05, thenDragTo: home.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.5)))
++            Thread.sleep(forTimeInterval: 0.9)
++        }
++        spur("groesse")
++        guard let hin = knopf(["Widget hinzufügen", "Add Widget", " Widget hinzufügen", " Add Widget"]) else {
++            print("BILD kein Knopf: \(home.buttons.allElementsBoundByIndex.map(\.label))"); return
++        }
++        hin.tap(); Thread.sleep(forTimeInterval: 2.5)
++        spur("abgelegt")
++    }
++
++    func testSperrbildschirm() throws {
++        starten("sperre")
++        XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 3)
++        foto("insel")
++        let taste = NSSelectorFromString("pressLockButton")
++        guard XCUIDevice.shared.responds(to: taste) else { print("BILD keine Seitentaste"); return }
++        _ = XCUIDevice.shared.perform(taste); Thread.sleep(forTimeInterval: 2)
++        _ = XCUIDevice.shared.perform(taste); Thread.sleep(forTimeInterval: 3)
++        foto("sperre")
++        for name in ["Erlauben", "Allow", "Immer erlauben", "Always Allow"] where home.buttons[name].exists { home.buttons[name].tap(); Thread.sleep(forTimeInterval: 2); foto("sperre-erlaubt"); break }
++    }
++}
+diff --git a/.github/store-bilder/bedienung/Bedienung.xcodeproj/project.pbxproj b/.github/store-bilder/bedienung/Bedienung.xcodeproj/project.pbxproj
+new file mode 100644
+index 0000000..d069dcc
+--- /dev/null
++++ b/.github/store-bilder/bedienung/Bedienung.xcodeproj/project.pbxproj
+@@ -0,0 +1,23 @@
++// !$*UTF8*$!
++{
++	archiveVersion = 1;
++	classes = {
++	};
++	objectVersion = 56;
++	objects = {
++		A1B2C3D4E5F6000000000001 /* Aufnahmen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000002 /* Aufnahmen.swift */; };
++		A1B2C3D4E5F6000000000002 /* Aufnahmen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aufnahmen.swift; sourceTree = "<group>"; };
++		A1B2C3D4E5F6000000000003 /* Bedienung.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Bedienung.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
++		A1B2C3D4E5F6000000000004 = {isa = PBXGroup; children = (A1B2C3D4E5F6000000000002 /* Aufnahmen.swift */, A1B2C3D4E5F6000000000005 /* Products */, ); sourceTree = "<group>"; };
++		A1B2C3D4E5F6000000000005 /* Products */ = {isa = PBXGroup; children = (A1B2C3D4E5F6000000000003 /* Bedienung.xctest */, ); name = Products; sourceTree = "<group>"; };
++		A1B2C3D4E5F6000000000006 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1B2C3D4E5F6000000000001 /* Aufnahmen.swift in Sources */, ); runOnlyForDeploymentPostprocessing = 0; };
++		A1B2C3D4E5F6000000000007 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
++		A1B2C3D4E5F6000000000008 /* Bedienung */ = {isa = PBXNativeTarget; buildConfigurationList = A1B2C3D4E5F6000000000009; buildPhases = (A1B2C3D4E5F6000000000006 /* Sources */, A1B2C3D4E5F6000000000007 /* Frameworks */, ); buildRules = (); dependencies = (); name = Bedienung; productName = Bedienung; productReference = A1B2C3D4E5F6000000000003 /* Bedienung.xctest */; productType = "com.apple.product-type.bundle.ui-testing"; };
++		A1B2C3D4E5F600000000000A /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2600; TargetAttributes = {A1B2C3D4E5F6000000000008 = {CreatedOnToolsVersion = 26.0; }; }; }; buildConfigurationList = A1B2C3D4E5F600000000000B; compatibilityVersion = "Xcode 14.0"; developmentRegion = de; hasScannedForEncodings = 0; knownRegions = (de, en, Base, ); mainGroup = A1B2C3D4E5F6000000000004; productRefGroup = A1B2C3D4E5F6000000000005 /* Products */; projectDirPath = ""; projectRoot = ""; targets = (A1B2C3D4E5F6000000000008 /* Bedienung */, ); };
++		A1B2C3D4E5F600000000000C /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 18.0; SUPPORTED_PLATFORMS = "iphonesimulator iphoneos"; SWIFT_VERSION = 5.0; ENABLE_TESTABILITY = YES; ONLY_ACTIVE_ARCH = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; DEBUG_INFORMATION_FORMAT = dwarf; COMPILER_INDEX_STORE_ENABLE = NO; CLANG_ENABLE_MODULES = YES; ALWAYS_SEARCH_USER_PATHS = NO; }; name = Debug; };
++		A1B2C3D4E5F600000000000D /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = kayu.restzeit.bedienung; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; CODE_SIGN_STYLE = Automatic; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks", ); }; name = Debug; };
++		A1B2C3D4E5F600000000000B /* Projekt */ = {isa = XCConfigurationList; buildConfigurations = (A1B2C3D4E5F600000000000C /* Debug */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
++		A1B2C3D4E5F6000000000009 /* Ziel */ = {isa = XCConfigurationList; buildConfigurations = (A1B2C3D4E5F600000000000D /* Debug */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
++	};
++	rootObject = A1B2C3D4E5F600000000000A /* Project object */;
++}
+diff --git a/.github/store-bilder/bedienung/Bedienung.xcodeproj/xcshareddata/xcschemes/Bedienung.xcscheme b/.github/store-bilder/bedienung/Bedienung.xcodeproj/xcshareddata/xcschemes/Bedienung.xcscheme
+new file mode 100644
+index 0000000..ecaecbc
+--- /dev/null
++++ b/.github/store-bilder/bedienung/Bedienung.xcodeproj/xcshareddata/xcschemes/Bedienung.xcscheme
+@@ -0,0 +1,14 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<Scheme LastUpgradeVersion="2600" version="1.7">
++   <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
++      <BuildActionEntries>
++         <BuildActionEntry buildForTesting="YES" buildForRunning="NO" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A1B2C3D4E5F6000000000008" BuildableName="Bedienung.xctest" BlueprintName="Bedienung" ReferencedContainer="container:Bedienung.xcodeproj"></BuildableReference></BuildActionEntry>
++      </BuildActionEntries>
++   </BuildAction>
++   <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES">
++      <Testables>
++         <TestableReference skipped="NO" parallelizable="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A1B2C3D4E5F6000000000008" BuildableName="Bedienung.xctest" BlueprintName="Bedienung" ReferencedContainer="container:Bedienung.xcodeproj"></BuildableReference></TestableReference>
++      </Testables>
++   </TestAction>
++   <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" allowLocationSimulation="YES"></LaunchAction>
++</Scheme>
+diff --git a/.github/workflows/store-bilder.yml b/.github/workflows/store-bilder.yml
+new file mode 100644
+index 0000000..b82878f
+--- /dev/null
++++ b/.github/workflows/store-bilder.yml
+@@ -0,0 +1,34 @@
++# Nimmt die App für den App Store auf: im Simulator, deutsch und englisch, mit Beispieldaten.
++# Die Aufnahmen landen in den Zweigen „roh-<Sprache>-<Teil>“, schon während der Arbeit.
++name: Store-Bilder
++
++on:
++  push:
++    branches: [store-bilder]
++
++permissions:
++  contents: write
++
++concurrency:
++  group: store-bilder-${{ github.ref_name }}
++  cancel-in-progress: true
++
++jobs:
++  aufnehmen:
++    strategy:
++      fail-fast: false
++      matrix:
++        sprache: [de, en]
++        teil: [seiten] # dazu bei Bedarf: widgets (Bedienung des Home- und Sperrbildschirms)
++    # Macs mit Apple-Chip hat GitHub oft nicht frei, Intel-Macs schon.
++    runs-on: macos-26-intel
++    timeout-minutes: 120
++    steps:
++      - name: Code holen
++        uses: actions/checkout@v4
++
++      - name: Aufnehmen und ablegen
++        env:
++          ABLAGE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
++          ZWEIG: roh-${{ matrix.sprache }}-${{ matrix.teil }}
++        run: bash .github/store-bilder/aufnehmen.sh "$RUNNER_TEMP/aus" "${{ matrix.sprache }}" "${{ matrix.teil }}"
+diff --git a/App/Bild/BildRunningTime.swift b/App/Bild/BildRunningTime.swift
+new file mode 100644
+index 0000000..d6d0564
+--- /dev/null
++++ b/App/Bild/BildRunningTime.swift
+@@ -0,0 +1,464 @@
++#if DEBUG
++// Nur im Zweig für die Store-Bilder: Kopie aus Widgets/RunningTimeWidget.swift, damit die App ihre Widgets selbst zeigen kann.
++import AppIntents
++import RestzeitCore
++import SwiftUI
++import WidgetKit
++
++// „Ablaufende Zeit“: Die Tage stehen als Striche auf einer Skala, im großen Widget als Kalenderblatt. Vergangenes
++// verblasst, daneben zählen Stunden, Minuten und Sekunden live herunter. Die Uhr läuft in iOS selbst weiter, ein
++// neuer Timeline-Eintrag kommt nur, wenn ein Strich wechselt.
++
++// MARK: - Timeline
++
++struct RunningTimeEntry: TimelineEntry {
++    enum Content {
++        /// Läuft noch: Zeitpunkt, auf den gezählt wird.
++        case running(WidgetItem, target: Date)
++        /// Zeit ist um (überfällig, heute oder vorbei).
++        case finished(WidgetItem)
++        /// Gewählter Eintrag hat keinen Termin.
++        case undated(WidgetItem)
++        case message(WidgetMessageView.Reason)
++    }
++
++    let date: Date
++    let content: Content
++    let style: CountdownStyle
++    var relevance: TimelineEntryRelevance?
++}
++
++struct RunningTimeProvider: AppIntentTimelineProvider {
++    func placeholder(in context: Context) -> RunningTimeEntry {
++        LanguageChoice.apply()
++        return entry(for: WidgetData.placeholderItem(), at: .now, style: .days)
++    }
++
++    func snapshot(for configuration: RunningTimeWidgetIntent, in context: Context) async -> RunningTimeEntry {
++        let snapshot = WidgetData.snapshot()
++        if context.isPreview && snapshot.items.isEmpty {
++            return placeholder(in: context)
++        }
++        return entry(for: configuration, at: .now, snapshot: snapshot)
++    }
++
++    func timeline(for configuration: RunningTimeWidgetIntent, in context: Context) async -> Timeline<RunningTimeEntry> {
++        let now = Date.now
++        let snapshot = WidgetData.snapshot()
++        let first = entry(for: configuration, at: now, snapshot: snapshot)
++        var dates = [now]
++        if case .running(_, let target) = first.content {
++            dates = RunningTimePlanner.refreshDates(now: now, due: target, calendar: WidgetData.calendar)
++        } else if case .finished(let item) = first.content {
++            dates = WidgetData.entryDates(for: [item], now: now)
++        }
++        let entries = [first] + dates.dropFirst().map { entry(for: configuration, at: $0, snapshot: snapshot) }
++        return Timeline(entries: entries, policy: .atEnd)
++    }
++
++    private func entry(for configuration: RunningTimeWidgetIntent, at date: Date, snapshot: WidgetSnapshot) -> RunningTimeEntry {
++        let style = snapshot.countdownStyle
++        guard AppGroup.isAvailable else {
++            return RunningTimeEntry(date: date, content: .message(.unavailable), style: style)
++        }
++        if let selected = configuration.item {
++            guard let item = snapshot.items.first(where: { $0.id == selected.id }) else {
++                return RunningTimeEntry(date: date, content: .message(.missing), style: style)
++            }
++            return entry(for: item, at: date, style: style)
++        }
++        guard let item = RunningTimePlanner.defaultItem(in: snapshot, now: date, calendar: WidgetData.calendar) else {
++            return RunningTimeEntry(date: date, content: .message(.empty), style: style)
++        }
++        return entry(for: item, at: date, style: style)
++    }
++
++    func entry(for item: WidgetItem, at date: Date, style: CountdownStyle) -> RunningTimeEntry {
++        let calendar = WidgetData.calendar
++        let content: RunningTimeEntry.Content
++        if !item.schedule.hasDueDate {
++            content = .undated(item)
++        } else if let target = RunningTimePlanner.target(for: item.schedule, now: date, calendar: calendar), target > date {
++            content = .running(item, target: target)
++        } else {
++            content = .finished(item)
++        }
++        return RunningTimeEntry(date: date, content: content, style: style, relevance: WidgetData.relevance(for: item, now: date))
++    }
++}
++
++// MARK: - Widget
++
++struct RunningTimeWidget: Widget {
++    static let kind = "RunningTimeWidget"
++
++    var body: some WidgetConfiguration {
++        AppIntentConfiguration(kind: Self.kind, intent: RunningTimeWidgetIntent.self, provider: RunningTimeProvider()) { entry in
++            RunningTimeWidgetView(entry: entry)
++        }
++        .configurationDisplayName("Ablaufende Zeit")
++        .description("Ein Strich je Tag: Vergangenes verblasst, die Stunden zählen live herunter.")
++        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
++    }
++}
++
++struct RunningTimeWidgetView: View {
++    @Environment(\.bildFamilie) private var family
++    let entry: RunningTimeEntry
++
++    var body: some View {
++        let _ = LanguageChoice.apply()
++        content
++            .widgetURL(link)
++            .widgetStyle(.main)
++    }
++
++    private var link: URL {
++        switch entry.content {
++        case .running(let item, _), .finished(let item), .undated(let item): return AppFormat.url(for: item.id)
++        case .message(.empty): return WidgetLinks.newItem
++        case .message: return WidgetLinks.overview
++        }
++    }
++
++    @ViewBuilder
++    private var content: some View {
++        switch entry.content {
++        case .message(let reason):
++            WidgetMessageView(reason: reason, onMain: true)
++        case .running(let item, let target):
++            layout(RunningTimeState(item: item, now: entry.date, style: entry.style, target: target))
++        case .finished(let item), .undated(let item):
++            layout(RunningTimeState(item: item, now: entry.date, style: entry.style, target: nil))
++        }
++    }
++
++    @ViewBuilder
++    private func layout(_ state: RunningTimeState) -> some View {
++        switch family {
++        case .accessoryCircular: EmptyView()
++        case .accessoryRectangular: RunningLockScreenView(state: state)
++        case .accessoryInline: Label("\(state.info.item.title) · \(state.info.shortText)", systemImage: "timer")
++        case .systemMedium: RunningMediumView(state: state)
++        case .systemLarge: RunningLargeView(state: state)
++        default: RunningSmallView(state: state)
++        }
++    }
++}
++
++/// Alles, was die Ansichten brauchen.
++private struct RunningTimeState {
++    let info: CountdownInfo
++    /// `nil`, wenn die Zeit um ist oder der Eintrag keinen Termin hat.
++    let target: Date?
++
++    init(item: WidgetItem, now: Date, style: CountdownStyle, target: Date?) {
++        // Hier läuft die echte Zeit, auch am Wochenende. Arbeitstage zählt das Widget „Countdown“.
++        var item = item
++        item.workdaysRaw = nil
++        info = CountdownInfo(item: item, now: now, style: style)
++        self.target = target
++    }
++
++    func scale(limit: Int) -> TimeScale {
++        RunningTimePlanner.scale(for: info.item.schedule, now: info.now, calendar: WidgetData.calendar, limit: limit)
++    }
++
++    var grid: TimeGrid? {
++        guard info.state != .unscheduled else { return nil }
++        let calendar = WidgetData.calendar
++        return TimeGrid(due: info.due, created: info.item.schedule.intervalStart(now: info.now, calendar: calendar), now: info.now, calendar: calendar)
++    }
++
++    /// Ganze Tage und Ende des laufenden Tagesabschnitts.
++    var split: (days: Int, dayEnd: Date)? {
++        target.flatMap { RunningTimePlanner.split(now: info.now, due: $0) }
++    }
++
++    /// „So., 3. Januar“ bzw. mit Uhrzeit.
++    var date: String { info.dateText }
++}
++
++// MARK: - Teile
++
++/// „12 Tage“ und darunter oder rechts daneben die laufende Uhr.
++private struct RunningClock: View {
++    @Environment(\.theme) private var theme
++    let state: RunningTimeState
++    let size: CGFloat
++    var isInline = false
++
++    var body: some View {
++        if let split = state.split {
++            if split.days == 0 {
++                // Letzter Tag: Die Uhr selbst ist die Hauptsache.
++                timer(until: split.dayEnd, alignment: .leading)
++                    .font(.system(size: size * 0.8, weight: .semibold))
++                    .foregroundStyle(theme.onMain)
++            } else if isInline {
++                HStack(alignment: .firstTextBaseline, spacing: 10) {
++                    days(split.days)
++                        .layoutPriority(1)
++                    timer(until: split.dayEnd, alignment: .trailing)
++                        .font(.system(size: size * 0.48, weight: .medium))
++                        .foregroundStyle(theme.onMain)
++                }
++            } else {
++                VStack(alignment: .leading, spacing: -1) {
++                    days(split.days)
++                    timer(until: split.dayEnd, alignment: .leading)
++                        .font(.subheadline.weight(.medium))
++                        .foregroundStyle(theme.onMain.opacity(0.88))
++                }
++            }
++        } else {
++            VStack(alignment: .leading, spacing: 0) {
++                Text(state.info.state == .unscheduled ? AppText.noDate : state.info.shortText)
++                    .font(.system(size: size * 0.6, weight: .semibold))
++                    .foregroundStyle(theme.onMain)
++                    .lineLimit(1)
++                    .minimumScaleFactor(0.5)
++                if state.info.state == .overdue {
++                    Text(L("Zeit ist um", "Time is up"))
++                        .font(.subheadline.weight(.medium))
++                        .foregroundStyle(theme.signal)
++                }
++            }
++        }
++    }
++
++    private func days(_ count: Int) -> some View {
++        HStack(alignment: .firstTextBaseline, spacing: 5) {
++            Text(verbatim: "\(count)")
++                .font(.system(size: size, weight: .semibold))
++                .monospacedDigit()
++                .foregroundStyle(theme.onMain)
++            Text(AppText.unit(.day, count: count))
++                .font(.subheadline.weight(.medium))
++                .foregroundStyle(theme.onMain.opacity(0.78))
++        }
++        .lineLimit(1)
++        .minimumScaleFactor(0.6)
++    }
++
++    private func timer(until end: Date, alignment: TextAlignment) -> some View {
++        Text(timerInterval: state.info.now...end, countsDown: true)
++            .monospacedDigit()
++            .lineLimit(1)
++            .minimumScaleFactor(0.5)
++            .multilineTextAlignment(alignment)
++            .frame(maxWidth: .infinity, alignment: alignment == .leading ? .leading : .trailing)
++    }
++}
++
++/// Skala auf der Farbfläche, der laufende Tag in der Signalfarbe.
++private struct RunningScale: View {
++    @Environment(\.theme) private var theme
++    let state: RunningTimeState
++    let limit: Int
++
++    var body: some View {
++        if state.info.state != .unscheduled {
++            TimeScaleView(scale: state.scale(limit: limit), color: theme.onMain, current: theme.signal)
++                .widgetAccentable()
++        }
++    }
++}
++
++/// Titel links, Termin rechts.
++private struct RunningTitle: View {
++    @Environment(\.theme) private var theme
++    let state: RunningTimeState
++
++    var body: some View {
++        HStack(alignment: .firstTextBaseline, spacing: 10) {
++            Text(state.info.item.title)
++                .font(.headline)
++                .foregroundStyle(theme.onMain)
++                .frame(maxWidth: .infinity, alignment: .leading)
++            Text(state.date)
++                .font(.footnote)
++                .foregroundStyle(theme.onMain.opacity(0.75))
++                .layoutPriority(1)
++        }
++        .lineLimit(1)
++    }
++}
++
++/// Kalenderblatt bis zum Termin: Was noch bleibt, ist hinterlegt.
++private struct RemainingDays: View {
++    @Environment(\.widgetRenderingMode) private var mode
++    @Environment(\.theme) private var theme
++    let grid: TimeGrid
++
++    var body: some View {
++        VStack(spacing: 4) {
++            if grid.unit == .day {
++                HStack(spacing: 4) {
++                    ForEach(weekdays, id: \.self) { name in
++                        Text(name)
++                            .font(.caption2.weight(.medium))
++                            .foregroundStyle(theme.onMain.opacity(0.65))
++                            .frame(maxWidth: .infinity)
++                    }
++                }
++            }
++            ForEach(grid.rows.indices, id: \.self) { row in
++                HStack(spacing: 4) {
++                    ForEach(grid.rows[row].indices, id: \.self) { column in
++                        field(grid.rows[row][column])
++                    }
++                }
++            }
++        }
++        .accessibilityHidden(true)
++    }
++
++    private var weekdays: [String] {
++        let calendar = WidgetData.calendar
++        let names = calendar.shortStandaloneWeekdaySymbols
++        let first = calendar.firstWeekday - 1
++        return Array(names[first...] + names[..<first])
++    }
++
++    private func field(_ cell: TimeGrid.Cell) -> some View {
++        ZStack {
++            background(of: cell)
++            if let day = cell.day {
++                Text(verbatim: "\(day)")
++                    .font(.system(size: 13, weight: cell.state == .due || cell.state == .now ? .bold : .medium))
++                    .monospacedDigit()
++                    .foregroundStyle(textColor(of: cell))
++            }
++        }
++        .frame(maxWidth: .infinity, maxHeight: .infinity)
++    }
++
++    @ViewBuilder
++    private func background(of cell: TimeGrid.Cell) -> some View {
++        let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
++        switch cell.state {
++        case .due where mode == .fullColor: shape.fill(theme.onMain)
++        // Einfarbig getönt wäre die Zahl auf der vollen Fläche nicht zu sehen.
++        case .due: shape.strokeBorder(theme.onMain, lineWidth: 2.5)
++        case .now: shape.strokeBorder(theme.signal, lineWidth: 1.5)
++        case .ahead: shape.fill(theme.onMain.opacity(0.24))
++        case .past where cell.day == nil: shape.fill(theme.onMain.opacity(0.09))
++        case .past, .outside: Color.clear
++        }
++    }
++
++    private func textColor(of cell: TimeGrid.Cell) -> Color {
++        switch cell.state {
++        case .due where mode == .fullColor: return theme.main
++        case .due, .now, .ahead: return theme.onMain
++        case .past: return theme.onMain.opacity(0.5)
++        case .outside: return theme.onMain.opacity(0.28)
++        }
++    }
++}
++
++// MARK: - Größen
++
++private struct RunningSmallView: View {
++    @Environment(\.theme) private var theme
++    let state: RunningTimeState
++
++    var body: some View {
++        // Ein langer Titel bekommt die Zeile des Datums.
++        ViewThatFits(in: .vertical) {
++            layout(showsDate: !state.date.isEmpty)
++            layout(showsDate: false)
++        }
++    }
++
++    private func layout(showsDate: Bool) -> some View {
++        VStack(alignment: .leading, spacing: 0) {
++            Text(state.info.item.title)
++                .font(.subheadline.weight(.semibold))
++                .foregroundStyle(theme.onMain)
++                .lineLimit(2)
++            if showsDate {
++                Text(state.date)
++                    .font(.caption)
++                    .foregroundStyle(theme.onMain.opacity(0.75))
++                    .lineLimit(1)
++                    .minimumScaleFactor(0.8)
++            }
++            Spacer(minLength: 2)
++            RunningClock(state: state, size: 40)
++            RunningScale(state: state, limit: 36)
++                .frame(height: 15)
++                .padding(.top, 7)
++        }
++        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
++    }
++}
++
++private struct RunningMediumView: View {
++    let state: RunningTimeState
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 0) {
++            RunningTitle(state: state)
++            Spacer(minLength: 2)
++            RunningClock(state: state, size: 48, isInline: true)
++            RunningScale(state: state, limit: 60)
++                .frame(height: 18)
++                .padding(.top, 8)
++        }
++        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
++    }
++}
++
++private struct RunningLargeView: View {
++    let state: RunningTimeState
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 0) {
++            RunningTitle(state: state)
++            RunningClock(state: state, size: 52, isInline: true)
++                .padding(.top, 6)
++            if let grid = state.grid {
++                RemainingDays(grid: grid)
++                    .padding(.top, 12)
++            }
++        }
++        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
++    }
++}
++
++/// Sperrbildschirm: Titel, laufende Uhr, Skala.
++private struct RunningLockScreenView: View {
++    let state: RunningTimeState
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 1) {
++            Text(state.info.item.title)
++                .font(.headline)
++                .lineLimit(1)
++                .widgetAccentable()
++            if let split = state.split {
++                HStack(alignment: .firstTextBaseline, spacing: 4) {
++                    if split.days > 0 {
++                        Text(AppText.days(split.days))
++                            .fixedSize()
++                    }
++                    Text(timerInterval: state.info.now...split.dayEnd, countsDown: true)
++                        .multilineTextAlignment(.leading)
++                        .frame(maxWidth: .infinity, alignment: .leading)
++                }
++                .monospacedDigit()
++                .lineLimit(1)
++                TimeScaleView(scale: state.scale(limit: 36), color: .white)
++                    .frame(height: 13)
++                    .padding(.top, 3)
++            } else {
++                Text(state.info.phrase)
++                    .lineLimit(1)
++            }
++        }
++        .frame(maxWidth: .infinity, alignment: .leading)
++    }
++}
++#endif
+diff --git a/App/Bild/BildSupport.swift b/App/Bild/BildSupport.swift
+new file mode 100644
+index 0000000..5888430
+--- /dev/null
++++ b/App/Bild/BildSupport.swift
+@@ -0,0 +1,447 @@
++#if DEBUG
++// Nur im Zweig für die Store-Bilder: Kopie aus Widgets/WidgetSupport.swift, damit die App ihre Widgets selbst zeigen kann.
++import AppIntents
++import RestzeitCore
++import SwiftUI
++import WidgetKit
++
++// MARK: - Daten
++
++/// Zugriff auf den Schnappschuss, den die App in den App-Group-Container schreibt.
++enum WidgetData {
++    static var calendar: Calendar { AppFormat.calendar }
++
++    /// Schnappschuss inklusive noch nicht übernommener Häkchen und geteilter Einträge.
++    /// Stellt nebenbei die Sprache ein, in der alle Texte des Widgets entstehen.
++    static func snapshot() -> WidgetSnapshot {
++        LanguageChoice.apply()
++        return SharedStore.currentSnapshot()
++    }
++
++    /// Zeitpunkte für Timeline-Einträge (jetzt, Mitternacht, Termine mit Uhrzeit).
++    static func entryDates(for items: [WidgetItem], now: Date) -> [Date] {
++        let dates = WidgetTimelinePlanner.refreshDates(for: items, now: now, calendar: calendar)
++        return dates.isEmpty ? [now] : dates
++    }
++
++    /// Relevanz für Smart Stacks: Fälliges und Überfälliges nach oben.
++    static func relevance(for item: WidgetItem?, now: Date) -> TimelineEntryRelevance? {
++        guard let item else { return nil }
++        switch item.schedule.state(now: now, calendar: calendar) {
++        case .overdue: return TimelineEntryRelevance(score: 80)
++        case .today: return TimelineEntryRelevance(score: 100)
++        case .upcoming:
++            let days = item.schedule.dayDelta(now: now, calendar: calendar)
++            return TimelineEntryRelevance(score: days <= 1 ? 60 : (days <= 7 ? 30 : 5))
++        case .unscheduled: return TimelineEntryRelevance(score: 2)
++        case .past, .completed: return TimelineEntryRelevance(score: 1)
++        }
++    }
++
++    /// Beispiel für Vorschauen in der Widget-Galerie.
++    static func placeholderItem(now: Date = .now) -> WidgetItem {
++        let due = calendar.date(byAdding: .day, value: 13, to: calendar.noon(of: now)) ?? now
++        let created = calendar.date(byAdding: .day, value: -27, to: now) ?? now
++        return WidgetItem(
++            id: UUID(uuidString: "00000000-0000-0000-0000-000000000001") ?? UUID(),
++            title: L("Urlaub am Meer", "Holiday by the sea"),
++            symbolName: "beach.umbrella.fill",
++            colorHex: "#2A7AB8",
++            categoryID: nil,
++            isPinned: true,
++            schedule: ItemSchedule(kind: .event, dueDate: due, createdAt: created)
++        )
++    }
++
++    static func placeholderList(now: Date = .now) -> [WidgetItem] {
++        let noon = calendar.noon(of: now)
++        func day(_ offset: Int) -> Date { calendar.date(byAdding: .day, value: offset, to: noon) ?? now }
++        // Tage ab heute, dazu die volle Stunde, sonst ganztägig.
++        let entries: [(String, String, String, ItemKind, Int, Int?)] = [
++            (L("Wasserfilter wechseln", "Change water filter"), "drop.fill", "#1F8A5B", .task, -2, nil),
++            (L("Pflanzen gießen", "Water the plants"), "leaf.fill", "#1F8A5B", .task, 0, nil),
++            (L("Geburtstag Anna", "Anna's birthday"), "gift.fill", "#C2305E", .event, 3, nil),
++            (L("Zahnarzt-Kontrolle", "Dental check-up"), "cross.case.fill", "#C2305E", .event, 4, 10),
++            (L("Rauchmelder testen", "Test smoke detectors"), "smoke.fill", "#1F8A5B", .task, 9, nil),
++            (L("Urlaub am Meer", "Holiday by the sea"), "beach.umbrella.fill", "#2A7AB8", .event, 13, nil),
++            (L("Konzert Stadthalle", "Concert at the city hall"), "music.note", "#5042CE", .event, 21, 20),
++            (L("Steuererklärung", "Tax return"), "doc.text.fill", "#B4690E", .task, 40, nil)
++        ]
++        return entries.enumerated().map { index, entry in
++            WidgetItem(
++                id: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012ld", index + 10)) ?? UUID(),
++                title: entry.0,
++                symbolName: entry.1,
++                colorHex: entry.2,
++                categoryID: nil,
++                isPinned: false,
++                schedule: ItemSchedule(
++                    kind: entry.3, dueDate: entry.5.map { calendar.date(on: day(entry.4), hour: $0, minute: 0) } ?? day(entry.4),
++                    isAllDay: entry.5 == nil, createdAt: day(entry.4 - 30)
++                )
++            )
++        }
++    }
++}
++
++/// Das Wann in schmalen Spalten: Tag und Uhrzeit, jeweils nur, wenn sie etwas sagen.
++struct WhenText {
++    var day: String?
++    var time: String?
++
++    /// Beides zusammen steht übereinander. So bleibt die Spalte schmal, und dem Titel fehlt kein Platz.
++    var isStacked: Bool { day != nil && time != nil }
++}
++
++/// Fertig berechnete Texte eines Eintrags zu einem Zeitpunkt.
++struct CountdownInfo {
++    let item: WidgetItem
++    let now: Date
++    let state: DueState
++    let dayDelta: Int
++    let due: Date
++    let badge: CountdownBadgeText
++    let phrase: String
++    /// Datum für einzelne Einträge, leer ohne Termin.
++    let dateText: String
++    let ruleText: String?
++    let progress: Double?
++
++    init(item: WidgetItem, now: Date, style: CountdownStyle) {
++        let calendar = WidgetData.calendar
++        let schedule = item.schedule
++        self.item = item
++        self.now = now
++        state = schedule.state(now: now, calendar: calendar)
++        due = schedule.effectiveDueDate(now: now, calendar: calendar)
++        dayDelta = schedule.hasDueDate ? schedule.dayDelta(now: now, calendar: calendar) : 0
++        badge = Countdown.badge(for: schedule, now: now, calendar: calendar, workdays: item.workdays)
++        phrase = Countdown.phrase(for: schedule, now: now, calendar: calendar, style: style, workdays: item.workdays)
++        dateText = schedule.hasDueDate ? AppFormat.listDate(due, isAllDay: schedule.isAllDay, now: now) : ""
++        ruleText = schedule.rule.isRepeating ? AppText.ruleDescription(schedule.rule) : nil
++        progress = schedule.progress(now: now, calendar: calendar)
++    }
++
++    /// Aufgaben, die noch offen sind, lassen sich abhaken.
++    var canComplete: Bool { item.schedule.kind == .task && !item.schedule.isCompleted }
++
++    /// Termin mit Uhrzeit, der heute noch kommt: laufender Countdown statt Tageszahl.
++    var showsTimer: Bool { state == .today && !item.schedule.isAllDay && due > now }
++
++    /// Wert und Einheit für Listenzeilen: „12 Tage“, „Morgen“, „17:00“, „−3 Tage“.
++    var short: CountdownBadgeText {
++        switch state {
++        case .today:
++            return CountdownBadgeText(value: item.schedule.isAllDay ? L("Heute", "Today") : AppFormat.dates.time(due), unit: "")
++        case .upcoming where dayDelta == 1:
++            return CountdownBadgeText(value: L("Morgen", "Tomorrow"), unit: "")
++        case .overdue where dayDelta == 0:
++            // Heute mit Uhrzeit, aber schon vorbei
++            return CountdownBadgeText(value: AppFormat.dates.time(due), unit: "")
++        default:
++            return badge
++        }
++    }
++
++    /// Dasselbe als ein Text.
++    var shortText: String { short.unit.isEmpty ? short.value : "\(short.value) \(short.unit)" }
++
++    /// Sehr kurzer Wert für kleine Flächen: „12“, „Heute“, „−3“, „20:00“.
++    var compactValue: String {
++        state == .today && !item.schedule.isAllDay ? AppFormat.dates.time(due) : badge.value
++    }
++
++    /// Einheit dazu. „Arbeitstage“ wäre auf dem runden Widget nicht zu lesen.
++    var compactUnit: String { countsWorkdays ? L("AT", "WD") : badge.unit }
++
++    /// Die Zahl steht für Arbeitstage.
++    private var countsWorkdays: Bool { item.workdays != nil && state == .upcoming && dayDelta > 1 }
++
++    /// Linke Spalte in Listen, das Wann: „Do. 24.“ in den nächsten Tagen, sonst „31. Dez.“, mit Uhrzeit darunter.
++    /// Steht rechts schon „Heute“ oder „Morgen“, genügt die Uhrzeit.
++    var when: WhenText {
++        guard item.schedule.hasDueDate else { return WhenText(day: "-") }
++        let time = item.schedule.isAllDay ? nil : AppFormat.dates.time(due)
++        if time != nil && (dayDelta == 0 || isTomorrow) { return WhenText(time: time) }
++        return WhenText(day: (0...6).contains(dayDelta) ? AppFormat.weekdayAndDay(due) : AppFormat.compactDate(due), time: time)
++    }
++
++    private var isTomorrow: Bool { state == .upcoming && dayDelta == 1 }
++
++    /// Für die schmalen Zeilen auf dem Sperrbildschirm. Mit Uhrzeit in den nächsten Tagen „Do. 14:00“, sonst wie `shortText`.
++    var glance: String {
++        guard state == .upcoming, !item.schedule.isAllDay, dayDelta <= 6 else { return shortText }
++        return AppFormat.weekdayAndTime(due)
++    }
++
++    /// Rechte Spalte, das Wie-lange-noch: „Heute“, „Morgen“, „12 Tage“, „−3 Tage“.
++    var remaining: CountdownBadgeText {
++        if state == .unscheduled { return CountdownBadgeText(value: "", unit: "") }
++        if dayDelta == 0 { return CountdownBadgeText(value: L("Heute", "Today"), unit: "") }
++        return isTomorrow ? CountdownBadgeText(value: L("Morgen", "Tomorrow"), unit: "") : badge
++    }
++
++    /// Beides in einer kurzen Zeile für das kleine Widget: „3 Tage überfällig“, „Heute, 17:00“, „In 2 Tagen, 14:00“.
++    var line: String {
++        let time = item.schedule.isAllDay ? "" : ", " + AppFormat.dates.time(due)
++        switch state {
++        case .overdue where dayDelta < 0: return L("\(AppText.days(-dayDelta)) überfällig", "\(AppText.days(-dayDelta)) overdue")
++        case .overdue: return L("Seit heute überfällig", "Overdue since today")
++        case .today: return L("Heute", "Today") + time
++        case .upcoming where dayDelta == 1: return L("Morgen", "Tomorrow") + time
++        case .upcoming where countsWorkdays: return shortText + time
++        case .upcoming: return L("In \(dayDelta) Tagen", "In \(dayDelta) days") + time
++        default: return phrase
++        }
++    }
++
++    /// Skala passend zur Tageszahl: ein Strich je Tag, der noch bleibt.
++    func scale(limit: Int) -> TimeScale {
++        let start = item.schedule.intervalStart(now: now, calendar: WidgetData.calendar)
++        if let region = item.workdays, let scale = RunningTimePlanner.workdayScale(
++            for: item.schedule, since: start, now: now, calendar: WidgetData.calendar, limit: limit, region: region
++        ) { return scale }
++        return TimeScale(
++            remaining: TimeInterval(max(0, dayDelta)) * 86_400, elapsed: now.timeIntervalSince(start), limit: limit, usesHours: false
++        )
++    }
++}
++
++// MARK: - Bausteine
++
++/// Kreis zum Abhaken (Aufgabe) oder senkrechter Balken (Ereignis), beides in der Farbe der Liste.
++struct WidgetMark: View {
++    let item: WidgetItem
++    let size: CGFloat
++
++    var body: some View {
++        if item.schedule.kind == .task {
++            Button(intent: CompleteItemIntent(itemID: item.id)) {
++                Circle()
++                    .strokeBorder(Color.list(item.colorHex), lineWidth: 1.5)
++                    .frame(width: size, height: size)
++                    .contentShape(Rectangle().inset(by: -8))
++            }
++            .buttonStyle(.plain)
++            .widgetAccentable()
++            .accessibilityLabel(L("„\(item.title)“ als erledigt markieren", "Mark “\(item.title)” as done"))
++        } else {
++            RoundedRectangle(cornerRadius: 1.75)
++                .fill(Color.list(item.colorHex))
++                .frame(width: 3.5, height: size)
++                .frame(width: size)
++                .widgetAccentable()
++                .accessibilityHidden(true)
++        }
++    }
++}
++
++/// Kopfzeile: links der Titel, rechts eine Angabe.
++struct WidgetHeader: View {
++    @Environment(\.theme) private var theme
++    let title: String
++    let detail: String
++
++    var body: some View {
++        HStack(alignment: .firstTextBaseline, spacing: 8) {
++            Text(title)
++                .font(.subheadline.weight(.semibold))
++                .foregroundStyle(theme.ink)
++                .widgetAccentable()
++            Spacer(minLength: 0)
++            Text(detail)
++                .font(.caption)
++                .monospacedDigit()
++                .foregroundStyle(theme.ink2)
++        }
++        .lineLimit(1)
++        .accessibilityElement(children: .combine)
++    }
++}
++
++/// Feine Trennlinie. Durchscheinend, damit sie auch auf der getönten Startseite zurücktritt.
++struct WidgetRule: View {
++    @Environment(\.theme) private var theme
++
++    var body: some View {
++        Rectangle()
++            .fill(theme.ink.opacity(0.14))
++            .frame(height: 1)
++            .accessibilityHidden(true)
++    }
++}
++
++/// Rechte Spalte in Listen: Zahl kräftig, Einheit klein.
++struct WidgetValue: View {
++    @Environment(\.theme) private var theme
++    let info: CountdownInfo
++
++    var body: some View {
++        let value = info.remaining
++        HStack(alignment: .firstTextBaseline, spacing: 3) {
++            Text(value.value)
++                .font(.subheadline.weight(.semibold))
++                .foregroundStyle(theme.tint(info.state))
++            if !value.unit.isEmpty {
++                Text(value.unit)
++                    .font(.caption)
++                    .foregroundStyle(info.state == .overdue ? theme.over : theme.ink2)
++            }
++        }
++        .monospacedDigit()
++        .lineLimit(1)
++    }
++}
++
++/// Große Zahl mit Einheit oder laufender Countdown für heutige Termine mit Uhrzeit.
++struct CountdownValueView: View {
++    @Environment(\.theme) private var theme
++    let info: CountdownInfo
++    let valueSize: CGFloat
++
++    var body: some View {
++        if info.showsTimer {
++            Text(timerInterval: info.now...info.due, countsDown: true)
++                .font(.system(size: valueSize * 0.8, weight: .semibold))
++                .monospacedDigit()
++                .foregroundStyle(theme.accent)
++                .lineLimit(1)
++                .minimumScaleFactor(0.5)
++        } else if info.state == .unscheduled {
++            Text(AppText.noDate)
++                .font(.headline)
++                .foregroundStyle(theme.ink2)
++        } else {
++            HStack(alignment: .firstTextBaseline, spacing: 4) {
++                Text(info.badge.value)
++                    .font(.system(size: info.badge.unit.isEmpty ? valueSize * 0.8 : valueSize, weight: .semibold))
++                    .monospacedDigit()
++                    .foregroundStyle(theme.tint(info.state))
++                    .lineLimit(1)
++                    .minimumScaleFactor(0.5)
++                if !info.badge.unit.isEmpty {
++                    Text(info.badge.unit)
++                        .font(.subheadline.weight(.medium))
++                        .foregroundStyle(theme.ink2)
++                        .lineLimit(1)
++                }
++            }
++        }
++    }
++}
++
++/// Hinweis statt Inhalt (keine Einträge, kein Zugriff …).
++struct WidgetMessageView: View {
++    enum Reason {
++        /// Es gibt nichts Offenes.
++        case empty
++        /// Der gewählte Eintrag ist erledigt oder gelöscht.
++        case missing
++        /// Keine App Group – Widgets sehen keine Daten.
++        case unavailable
++    }
++
++    @Environment(\.bildFamilie) private var family
++    @Environment(\.theme) private var theme
++    let reason: Reason
++    /// Auf der Farbfläche statt auf der Karte.
++    var onMain = false
++
++    var body: some View {
++        switch family {
++        case .accessoryInline:
++            Label(title, systemImage: symbol)
++        case .accessoryCircular:
++            ZStack {
++                AccessoryWidgetBackground()
++                Image(systemName: symbol)
++                    .font(.title3)
++            }
++        case .accessoryRectangular:
++            VStack(alignment: .leading, spacing: 2) {
++                Label(title, systemImage: symbol)
++                    .font(.headline)
++                    .widgetAccentable()
++                Text(message)
++                    .font(.caption)
++                    .lineLimit(2)
++            }
++            .frame(maxWidth: .infinity, alignment: .leading)
++        default:
++            VStack(alignment: .leading, spacing: 5) {
++                Text(title)
++                    .font(.headline)
++                    .foregroundStyle(onMain ? theme.onMain : theme.ink)
++                    .lineLimit(2)
++                Text(message)
++                    .font(.caption)
++                    .foregroundStyle(onMain ? theme.onMain.opacity(0.8) : theme.ink2)
++                    .lineLimit(5)
++            }
++            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
++        }
++    }
++
++    private var symbol: String {
++        switch reason {
++        case .empty: return "checkmark.circle"
++        case .missing: return "questionmark.circle"
++        case .unavailable: return "square.grid.2x2"
++        }
++    }
++
++    private var title: String {
++        switch reason {
++        case .empty: return L("Alles erledigt", "All done")
++        case .missing: return L("Nicht gefunden", "Not found")
++        case .unavailable: return L("Widget einrichten", "Set up widget")
++        }
++    }
++
++    private var message: String {
++        switch reason {
++        case .empty: return L("Tippe, um etwas einzutragen.", "Tap to add an entry.")
++        case .missing: return L("Der Eintrag ist erledigt oder gelöscht. Halte das Widget gedrückt, um einen anderen zu wählen.",
++                                "This entry is done or deleted. Touch and hold the widget to choose another.")
++        case .unavailable: return L("Wie das geht, steht in der App unter Einstellungen, Hilfe und Info.", "The app explains how in Settings, Help and info.")
++        }
++    }
++}
++
++enum WidgetBackdrop {
++    /// Kartenfarbe
++    case card
++    /// Leitfarbe des Themas
++    case main
++}
++
++private struct WidgetStyle: ViewModifier {
++    let backdrop: WidgetBackdrop
++
++    func body(content: Content) -> some View {
++        let theme = AppTheme.selected
++        content
++            .environment(\.theme, theme)
++            .environment(\.locale, AppFormat.locale)
++            .fontDesign(theme.fontDesign)
++            // Mehr Schrift als Fläche: Darüber bliebe von jeder Zeile nur der Anfang.
++            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
++            // Auf dem Sperrbildschirm und der getönten Startseite lässt iOS den Hintergrund weg.
++            .containerBackground(for: .widget) {
++                backdrop == .main ? theme.main : theme.card
++            }
++    }
++}
++
++extension View {
++    /// Farben, Sprache und Hintergrund, passend zum Farbthema der App.
++    func widgetStyle(_ backdrop: WidgetBackdrop = .card) -> some View {
++        modifier(WidgetStyle(backdrop: backdrop))
++    }
++}
++
++enum WidgetLinks {
++    static let overview = URL(string: "restzeit://overview")!
++    static let newItem = URL(string: "restzeit://new")!
++}
++#endif
+diff --git a/App/Bild/BildUpcoming.swift b/App/Bild/BildUpcoming.swift
+new file mode 100644
+index 0000000..135cfc2
+--- /dev/null
++++ b/App/Bild/BildUpcoming.swift
+@@ -0,0 +1,349 @@
++#if DEBUG
++// Nur im Zweig für die Store-Bilder: Kopie aus Widgets/UpcomingWidget.swift, damit die App ihre Widgets selbst zeigen kann.
++import AppIntents
++import RestzeitCore
++import SwiftUI
++import WidgetKit
++
++// MARK: - Timeline
++
++struct UpcomingEntry: TimelineEntry {
++    let date: Date
++    let title: String
++    let items: [WidgetItem]
++    let style: CountdownStyle
++    let isAvailable: Bool
++    var relevance: TimelineEntryRelevance?
++}
++
++struct UpcomingProvider: AppIntentTimelineProvider {
++    func placeholder(in context: Context) -> UpcomingEntry {
++        LanguageChoice.apply()
++        return UpcomingEntry(
++            date: .now, title: L("Anstehend", "Coming up"),
++            items: WidgetData.placeholderList(), style: .days, isAvailable: true
++        )
++    }
++
++    func snapshot(for configuration: UpcomingWidgetIntent, in context: Context) async -> UpcomingEntry {
++        let snapshot = WidgetData.snapshot()
++        if context.isPreview && snapshot.items.isEmpty {
++            return placeholder(in: context)
++        }
++        return entry(for: configuration, at: .now, snapshot: snapshot)
++    }
++
++    func timeline(for configuration: UpcomingWidgetIntent, in context: Context) async -> Timeline<UpcomingEntry> {
++        let now = Date.now
++        let snapshot = WidgetData.snapshot()
++        let relevant = items(for: configuration, at: now, snapshot: snapshot)
++        let entries = WidgetData.entryDates(for: relevant, now: now).map {
++            entry(for: configuration, at: $0, snapshot: snapshot)
++        }
++        return Timeline(entries: entries, policy: .atEnd)
++    }
++
++    private func items(for configuration: UpcomingWidgetIntent, at date: Date, snapshot: WidgetSnapshot) -> [WidgetItem] {
++        snapshot.upcoming(
++            now: date,
++            calendar: WidgetData.calendar,
++            categoryID: configuration.category?.id,
++            filter: configuration.kind.coreFilter
++        )
++    }
++
++    private func entry(for configuration: UpcomingWidgetIntent, at date: Date, snapshot: WidgetSnapshot) -> UpcomingEntry {
++        let category = snapshot.category(for: configuration.category?.id)
++        let title: String
++        switch (category, configuration.kind) {
++        case (let category?, _): title = category.name
++        case (nil, .tasks): title = L("Aufgaben", "Tasks")
++        case (nil, .events): title = L("Ereignisse", "Events")
++        case (nil, .all): title = L("Anstehend", "Coming up")
++        }
++        let list = items(for: configuration, at: date, snapshot: snapshot)
++        return UpcomingEntry(
++            date: date,
++            title: title,
++            // Eine Aufgabe ohne Termin ist immer dabei, sonst verdrängen viele Kalendertermine sie ganz.
++            items: WidgetListPlanner.arranged(list, now: date, calendar: WidgetData.calendar, undated: 1),
++            style: snapshot.countdownStyle,
++            isAvailable: AppGroup.isAvailable,
++            relevance: WidgetData.relevance(for: list.first, now: date)
++        )
++    }
++}
++
++// MARK: - Widget
++
++struct UpcomingWidget: Widget {
++    static let kind = "UpcomingWidget"
++
++    var body: some WidgetConfiguration {
++        AppIntentConfiguration(kind: Self.kind, intent: UpcomingWidgetIntent.self, provider: UpcomingProvider()) { entry in
++            UpcomingWidgetView(entry: entry)
++        }
++        .configurationDisplayName("Anstehend")
++        .description("Die nächsten Einträge als Liste, auf Wunsch nur eine Liste, nur Aufgaben oder nur Ereignisse.")
++        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
++    }
++}
++
++struct UpcomingWidgetView: View {
++    @Environment(\.bildFamilie) private var family
++    let entry: UpcomingEntry
++
++    var body: some View {
++        let _ = LanguageChoice.apply()
++        content
++            .widgetURL(entry.isAvailable && entry.items.isEmpty ? WidgetLinks.newItem : WidgetLinks.overview)
++            .widgetStyle()
++    }
++
++    @ViewBuilder
++    private var content: some View {
++        if !entry.isAvailable {
++            WidgetMessageView(reason: .unavailable)
++        } else if family == .accessoryRectangular {
++            RectangularListView(entry: entry)
++        } else if entry.items.isEmpty {
++            WidgetMessageView(reason: .empty)
++        } else {
++            VStack(alignment: .leading, spacing: 0) {
++                WidgetHeader(title: entry.title, detail: detail)
++                switch family {
++                case .systemLarge: LargeList(entry: entry)
++                case .systemMedium: MediumList(entry: entry)
++                default: SmallList(entry: entry)
++                }
++            }
++            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
++        }
++    }
++
++    private var detail: String {
++        switch family {
++        case .systemLarge: return AppFormat.fullDay(entry.date, now: entry.date)
++        case .systemMedium: return L("\(entry.items.count) offen", "\(entry.items.count) open")
++        default: return "\(entry.items.count)"
++        }
++    }
++}
++
++// MARK: - Listen
++//
++// Wie ein Terminblatt: links wann, in der Mitte was, rechts wie lange noch. Alle Zeilen einer Größe sind gleich
++// hoch. Wie viele hineinpassen, ergibt sich aus der Höhe des Widgets und der eingestellten Schriftgröße.
++
++private struct LargeList: View {
++    let entry: UpcomingEntry
++    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 27
++    /// Trennlinie mit Luft darüber und darunter.
++    private let gap: CGFloat = 13
++
++    var body: some View {
++        GeometryReader { proxy in
++            let groups = WidgetListPlanner.fitting(
++                WidgetListPlanner.groups(entry.items, now: entry.date, calendar: WidgetData.calendar, undated: undatedRows(in: proxy.size.height)),
++                height: proxy.size.height, header: gap, row: rowHeight
++            )
++            let rowSize = height(for: groups, in: proxy.size.height)
++            VStack(spacing: 0) {
++                ForEach(groups) { group in
++                    WidgetRule().frame(height: gap)
++                    ForEach(group.items) { item in
++                        WidgetListRow(info: CountdownInfo(item: item, now: entry.date, style: entry.style), height: rowSize)
++                    }
++                }
++            }
++        }
++        .padding(.top, 2)
++    }
++
++    /// Drei Zeilen für Aufgaben ohne Termin, mehr nur, wenn die Termine das Widget nicht füllen.
++    private func undatedRows(in total: CGFloat) -> Int {
++        let dated = entry.items.filter(\.schedule.hasDueDate).count
++        return max(3, Int(total / rowHeight) - dated - 4)
++    }
++
++    /// Zeilen wachsen ein wenig, damit unten kein Loch bleibt.
++    private func height(for groups: [WidgetGroup], in total: CGFloat) -> CGFloat {
++        let rows = CGFloat(groups.reduce(0) { $0 + $1.items.count })
++        guard rows > 0 else { return rowHeight }
++        return min(rowHeight * 1.2, (total - CGFloat(groups.count) * gap) / rows)
++    }
++}
++
++private struct MediumList: View {
++    let entry: UpcomingEntry
++    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 23
++    /// Mit Tag und Uhrzeit in zwei Zeilen untereinander. Enger wäre nicht zu sehen, was zusammengehört.
++    @ScaledMetric(relativeTo: .subheadline) private var stackedHeight: CGFloat = 26
++
++    var body: some View {
++        VStack(spacing: 0) {
++            WidgetRule().padding(.top, 6)
++            GeometryReader { proxy in
++                let infos = entry.items.prefix(4).map { CountdownInfo(item: $0, now: entry.date, style: entry.style) }
++                let row = zip(infos, infos.dropFirst()).contains { $0.when.isStacked && $1.when.isStacked } ? stackedHeight : rowHeight
++                let count = max(1, min(infos.count, Int(proxy.size.height / row)))
++                VStack(spacing: 0) {
++                    ForEach(infos.prefix(count), id: \.item.id) { info in
++                        WidgetListRow(info: info, height: min(row * 1.2, proxy.size.height / CGFloat(max(3, count))))
++                    }
++                }
++            }
++            .padding(.top, 4)
++        }
++    }
++}
++
++/// Zeile für mittlere und große Widgets.
++private struct WidgetListRow: View {
++    @Environment(\.theme) private var theme
++    let info: CountdownInfo
++    let height: CGFloat
++    @ScaledMetric(relativeTo: .subheadline) private var markSize: CGFloat = 16
++    /// Feste Breite, damit Kreise und Titel untereinander stehen.
++    @ScaledMetric(relativeTo: .caption) private var whenWidth: CGFloat = 48
++
++    var body: some View {
++        HStack(spacing: 7) {
++            WhenColumn(when: info.when, isOverdue: info.state == .overdue)
++                .frame(width: whenWidth, alignment: .leading)
++            WidgetMark(item: info.item, size: markSize)
++            Link(destination: AppFormat.url(for: info.item.id)) {
++                HStack(spacing: 8) {
++                    Text(info.item.title)
++                        .font(.subheadline.weight(.medium))
++                        .foregroundStyle(theme.ink)
++                        .lineLimit(1)
++                        .frame(maxWidth: .infinity, alignment: .leading)
++                    WidgetValue(info: info)
++                        .fixedSize()
++                }
++                .frame(maxHeight: .infinity)
++                .contentShape(Rectangle())
++            }
++        }
++        .frame(height: height)
++        .accessibilityElement(children: .contain)
++    }
++}
++
++/// Tag grau, Uhrzeit dunkel. Hat ein Eintrag beides, steht die Uhrzeit unter dem Tag.
++private struct WhenColumn: View {
++    @Environment(\.theme) private var theme
++    let when: WhenText
++    let isOverdue: Bool
++    /// Wächst im selben Verhältnis wie die Zeilenhöhe.
++    @ScaledMetric(relativeTo: .subheadline) private var stackedSize: CGFloat = 11
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: -1.5) {
++            if let day = when.day {
++                Text(day)
++                    .font(when.isStacked ? .system(size: stackedSize) : .caption)
++                    .foregroundStyle(isOverdue ? theme.over : theme.ink2)
++            }
++            if let time = when.time {
++                Text(time)
++                    .font(when.isStacked ? .system(size: stackedSize, weight: .medium) : .caption.weight(.medium))
++                    .foregroundStyle(isOverdue ? theme.over : theme.ink)
++            }
++        }
++        .monospacedDigit()
++        .lineLimit(1)
++        .minimumScaleFactor(0.8)
++        .accessibilityElement(children: .combine)
++    }
++}
++
++/// Kleines Widget: Balken in der Farbe der Liste, Titel, darunter wie lange noch.
++private struct SmallList: View {
++    @Environment(\.theme) private var theme
++    let entry: UpcomingEntry
++    @ScaledMetric(relativeTo: .footnote) private var rowHeight: CGFloat = 32
++
++    var body: some View {
++        VStack(spacing: 0) {
++            WidgetRule().padding(.top, 6)
++            GeometryReader { proxy in
++                let count = max(1, min(entry.items.count, 3, Int(proxy.size.height / rowHeight)))
++                VStack(alignment: .leading, spacing: 0) {
++                    ForEach(entry.items.prefix(count)) { item in
++                        row(CountdownInfo(item: item, now: entry.date, style: entry.style))
++                            .frame(height: min(rowHeight * 1.15, proxy.size.height / CGFloat(max(count, 3))))
++                    }
++                }
++            }
++            .padding(.top, 3)
++        }
++    }
++
++    private func row(_ info: CountdownInfo) -> some View {
++        HStack(spacing: 8) {
++            RoundedRectangle(cornerRadius: 1.5)
++                .fill(Color.list(info.item.colorHex))
++                .frame(width: 3)
++                .padding(.vertical, 3)
++                .widgetAccentable()
++            VStack(alignment: .leading, spacing: 0) {
++                Text(info.item.title)
++                    .font(.footnote.weight(.medium))
++                    .foregroundStyle(theme.ink)
++                    .lineLimit(1)
++                Text(info.line)
++                    .font(.caption)
++                    .monospacedDigit()
++                    .foregroundStyle(lineColor(info.state))
++                    .lineLimit(1)
++                    .minimumScaleFactor(0.85)
++            }
++        }
++        .accessibilityElement(children: .combine)
++    }
++
++    private func lineColor(_ state: DueState) -> Color {
++        switch state {
++        case .overdue: return theme.over
++        case .today: return theme.accent
++        default: return theme.ink2
++        }
++    }
++}
++
++/// Sperrbildschirm: bis zu drei Einträge in Kurzform.
++private struct RectangularListView: View {
++    let entry: UpcomingEntry
++
++    var body: some View {
++        if entry.items.isEmpty {
++            WidgetMessageView(reason: .empty)
++        } else {
++            VStack(alignment: .leading, spacing: 1) {
++                ForEach(entry.items.prefix(3)) { item in
++                    let info = CountdownInfo(item: item, now: entry.date, style: entry.style)
++                    HStack(spacing: 4) {
++                        Image(systemName: info.item.symbolName)
++                            .font(.caption)
++                            .frame(width: 14)
++                            .widgetAccentable()
++                        Text(info.item.title)
++                            .lineLimit(1)
++                        Spacer(minLength: 4)
++                        if info.state != .unscheduled {
++                            Text(info.glance)
++                                .fontWeight(.semibold)
++                                .lineLimit(1)
++                                .layoutPriority(1)
++                        }
++                    }
++                    .font(.subheadline)
++                }
++            }
++            .frame(maxWidth: .infinity, alignment: .leading)
++        }
++    }
++}
++#endif
+diff --git a/App/Bild/WidgetStage.swift b/App/Bild/WidgetStage.swift
+new file mode 100644
+index 0000000..119cbfc
+--- /dev/null
++++ b/App/Bild/WidgetStage.swift
+@@ -0,0 +1,62 @@
++#if DEBUG
++import RestzeitCore
++import SwiftData
++import SwiftUI
++import WidgetKit
++
++/// Nur im Zweig für die Store-Bilder: die echten Widgets mit den Beispieldaten in Originalgröße, an derselben Stelle
++/// wie auf dem Home-Bildschirm eines iPhone Pro.
++struct WidgetStage: View {
++    @Query private var items: [CountdownItem]
++    @Query private var categories: [ItemCategory]
++    private let now = Date.now
++
++    var body: some View {
++        let snapshot = DerivedData.snapshot(items: items, categories: categories)
++        let theme = AppTheme.selected
++        Color.white
++            .overlay(alignment: .topLeading) {
++                ZStack(alignment: .topLeading) {
++                    if let trip = snapshot.items.first(where: { $0.title == L("Urlaub am Gardasee", "Trip to Lake Garda") }) {
++                        frame(RunningTimeWidgetView(entry: RunningTimeProvider().entry(for: trip, at: now, style: snapshot.countdownStyle)),
++                              family: .systemMedium, height: 494.0 / 3, color: theme.main)
++                            .offset(x: 79.0 / 3, y: 269.0 / 3)
++                    }
++                    frame(UpcomingWidgetView(entry: upcoming(in: snapshot)), family: .systemLarge, height: 1094.0 / 3, color: theme.card)
++                        .offset(x: 79.0 / 3, y: 873.0 / 3)
++                }
++            }
++            .ignoresSafeArea()
++    }
++
++    private func upcoming(in snapshot: WidgetSnapshot) -> UpcomingEntry {
++        let calendar = WidgetData.calendar
++        let list = snapshot.upcoming(now: now, calendar: calendar, categoryID: nil, filter: UpcomingWidgetIntent().kind.coreFilter)
++        return UpcomingEntry(
++            date: now, title: L("Anstehend", "Coming up"),
++            items: WidgetListPlanner.arranged(list, now: now, calendar: calendar, undated: 1),
++            style: snapshot.countdownStyle, isAvailable: true
++        )
++    }
++
++    private func frame(_ widget: some View, family: WidgetFamily, height: CGFloat, color: Color) -> some View {
++        widget
++            .environment(\.bildFamilie, family)
++            .padding(18)
++            .frame(width: 1048.0 / 3, height: height)
++            .background(color)
++    }
++}
++
++private struct BildFamilieKey: EnvironmentKey {
++    static let defaultValue = WidgetFamily.systemMedium
++}
++
++extension EnvironmentValues {
++    /// `widgetFamily` lässt sich außerhalb eines Widgets nicht setzen.
++    var bildFamilie: WidgetFamily {
++        get { self[BildFamilieKey.self] }
++        set { self[BildFamilieKey.self] = newValue }
++    }
++}
++#endif
+diff --git a/App/RestzeitApp.swift b/App/RestzeitApp.swift
+index 405d4f4..48d450c 100644
+--- a/App/RestzeitApp.swift
++++ b/App/RestzeitApp.swift
+@@ -20,8 +20,13 @@ struct RestzeitApp: App {
+         WindowGroup {
+             Group {
+                 if let container {
+-                    RootView()
+-                        .modelContainer(container)
++                    if ScreenshotMode.page == .widgets {
++                        WidgetStage()
++                            .modelContainer(container)
++                    } else {
++                        RootView()
++                            .modelContainer(container)
++                    }
+                 } else {
+                     // Der letzte Stand steht sofort da, während die Datenbank im Hintergrund öffnet.
+                     LaunchPreview()
+diff --git a/App/Services/DerivedData.swift b/App/Services/DerivedData.swift
+index c45b6cb..bd66ec4 100644
+--- a/App/Services/DerivedData.swift
++++ b/App/Services/DerivedData.swift
+@@ -30,7 +30,7 @@ enum DerivedData {
+ 
+     private static var lastSnapshot: WidgetSnapshot?
+ 
+-    static func writeWidgetSnapshot(items: [CountdownItem], categories: [ItemCategory]) {
++    static func snapshot(items: [CountdownItem], categories: [ItemCategory]) -> WidgetSnapshot {
+         let workdays = AppSettings.workdays
+         let widgetItems = items
+             .filter { !$0.isCompleted }
+@@ -50,7 +50,7 @@ enum DerivedData {
+         let widgetCategories = categories.map {
+             WidgetCategory(id: $0.id, name: $0.name, colorHex: $0.colorHex, symbolName: $0.symbolName)
+         }
+-        var snapshot = WidgetSnapshot(
++        return WidgetSnapshot(
+             generatedAt: .now,
+             countdownStyle: AppFormat.countdownStyle,
+             items: widgetItems,
+@@ -58,6 +58,10 @@ enum DerivedData {
+             styleID: "\(AppTheme.selected.id.rawValue)-\(L10n.language.rawValue)",
+             hiddenLists: AppSettings.hiddenLists.raw
+         )
++    }
++
++    static func writeWidgetSnapshot(items: [CountdownItem], categories: [ItemCategory]) {
++        var snapshot = Self.snapshot(items: items, categories: categories)
+         // Hat sich nichts geändert, brauchen Widgets auch nicht neu zu laden (spart Akku und Startzeit).
+         if var last = lastSnapshot {
+             last.generatedAt = snapshot.generatedAt
+diff --git a/App/Services/ScreenshotMode.swift b/App/Services/ScreenshotMode.swift
+index 416f504..49107de 100644
+--- a/App/Services/ScreenshotMode.swift
++++ b/App/Services/ScreenshotMode.swift
+@@ -5,45 +5,69 @@ import SwiftData
+ 
+ /// Bilder für den App Store: startet die App mit Beispieldaten gleich auf einer bestimmten Seite.
+ ///
+-/// Nur in Builds aus Xcode. „Store-Bilder aufnehmen.command“ ruft die App dafür im Simulator mit „-bild <Seite>“ und
+-/// „-sprache de“ oder „-sprache en“ auf. Die Datenbank liegt dabei nur im Arbeitsspeicher, echte Einträge bleiben unberührt.
++/// Nur in Builds aus Xcode. „Store-Bilder aufnehmen.command“ ruft die App dafür im Simulator auf mit
++/// „-bild <Seite>“, „-sprache de|en“ und auf Wunsch „-farbe <Farbthema>“ und „-aussehen dunkel“.
++/// Die Datenbank liegt dabei nur im Arbeitsspeicher, echte Einträge bleiben unberührt.
+ enum ScreenshotMode {
+     enum Page: String {
+         case alles, schreiben, listen, kalender, statistik, eintrag, dunkel, arbeit
++        /// Spielmodus, dafür mit Punktestand und Belohnungen.
++        case schlange, belohnung
++        /// Dazu ein Termin in gut einer Stunde, damit der Countdown auf dem Sperrbildschirm läuft.
++        case sperre
++        /// Die Widgets selbst, ohne Home-Bildschirm.
++        case widgets
+     }
+ 
++    private static func argument(_ name: String) -> String? { UserDefaults.standard.string(forKey: name) }
++
+     /// `nil` im normalen Betrieb.
+-    static let page = UserDefaults.standard.string(forKey: "bild").flatMap { Page(rawValue: $0) }
++    static let page = argument("bild").flatMap { Page(rawValue: $0) }
++
++    /// iOS 26 zeigt das Suchfeld gleich beim Öffnen, iOS 27 erst beim Ziehen. Auf den Bildern bleibt es eingeklappt.
++    static var showsSearch: Bool { page == nil }
++
++    private static var isPlayful: Bool { page == .schlange || page == .belohnung }
+ 
+     /// Text im Schreibfeld, damit zu sehen ist, was die App daraus erkennt.
+     static var quickEntryText: String? {
+-        page == .schreiben ? L("Zahnarzt am 12. Januar 10 Uhr in der Kantstraße", "Dentist on January 12 at 10 am on Main Street") : nil
++        page == .schreiben ? L("Pizza Freitag 19 Uhr, Kantstr. 5", "Pizza Friday 7 pm, 5 Main St") : nil
+     }
+ 
+     /// Vor dem ersten Bild: Einführung und Angebote überspringen, Aussehen und Ansicht festlegen.
+     static func prepare() {
+         guard let page else { return }
+         let defaults = AppSettings.defaults
++        let color = argument("farbe").flatMap(ThemeID.init(rawValue:))
++        let isDark = page == .dunkel || argument("aussehen") == "dunkel"
+         defaults.set(true, forKey: SettingsKey.hasOnboarded)
+         defaults.set(News.version, forKey: SettingsKey.newsSeen)
+         defaults.set(true, forKey: SettingsKey.connectOffered)
+-        defaults.set(UserDefaults.standard.string(forKey: "sprache") ?? LanguageChoice.system.rawValue, forKey: SharedKey.language)
+-        defaults.set((page == .dunkel ? AppearanceChoice.dark : .light).rawValue, forKey: SettingsKey.appearance)
++        defaults.set(argument("sprache") ?? LanguageChoice.system.rawValue, forKey: SharedKey.language)
++        defaults.set((isDark ? AppearanceChoice.dark : .light).rawValue, forKey: SettingsKey.appearance)
++        defaults.set((color.flatMap { ThemeID.selectable.contains($0) ? $0 : nil } ?? .standard).rawValue, forKey: SharedKey.colorTheme)
+         defaults.set((page == .listen ? OverviewMode.lists : .all).rawValue, forKey: SettingsKey.startMode)
+         defaults.set(page == .arbeit, forKey: SettingsKey.workspacesEnabled)
+         defaults.set((page == .arbeit ? Workspace.work : .personal).rawValue, forKey: SettingsKey.workspace)
++        defaults.set(isPlayful, forKey: SettingsKey.hannahUnlocked)
++        defaults.set(isPlayful, forKey: SharedKey.hannahActive)
++        defaults.set((color == .hannahmarine ? ThemeID.hannahmarine : .hannahconda).rawValue, forKey: SharedKey.hannahColor)
++        defaults.set((page == .sperre ? CountdownScope.all : .off).rawValue, forKey: SettingsKey.countdownScope)
++        defaults.removeObject(forKey: SettingsKey.shownCountdowns)
+     }
+ 
+     /// Sobald die Datenbank offen ist.
+     @MainActor
+     static func fill(_ context: ModelContext) {
+         guard let page else { return }
+-        SampleData.insert(into: context)
++        insertHome(into: context, page: page)
+         if page == .arbeit { insertWork(into: context) }
+         let router = AppRouter.shared
+         switch page {
+-        case .alles, .listen, .dunkel, .arbeit:
++        case .alles, .listen, .dunkel, .arbeit, .schlange, .sperre, .widgets:
+             break
++        case .belohnung:
++            router.selectedTab = .rewards
+         case .kalender:
+             router.selectedTab = .calendar
+         case .statistik:
+@@ -60,6 +84,110 @@ enum ScreenshotMode {
+         }
+     }
+ 
++    /// Einträge für zu Hause: gut gefüllt, mit genug Verlauf für die Statistik. Die Uhrzeiten setzen einen Vormittag voraus.
++    @MainActor
++    private static func insertHome(into context: ModelContext, page: Page) {
++        let calendar = AppFormat.calendar
++        let now = Date.now
++        let today = calendar.noon(of: now)
++        func day(_ offset: Int) -> Date { calendar.date(byAdding: .day, value: offset, to: today) ?? today }
++        func time(_ offset: Int, _ hour: Int, _ minute: Int = 0) -> Date { calendar.date(on: day(offset), hour: hour, minute: minute) }
++
++        var order = 0
++        func list(_ name: String, _ hex: String, _ symbol: String) -> ItemCategory {
++            let created = ItemCategory(name: name, colorHex: hex, symbolName: symbol, sortOrder: order)
++            order += 1
++            context.insert(created)
++            return created
++        }
++        let personal = list(L("Persönlich", "Personal"), "#7A4FC3", "heart.fill")
++        let household = list(L("Haushalt", "Household"), "#1F8A5B", "house.fill")
++        let finance = list(L("Finanzen", "Finances"), "#B4690E", L("eurosign.circle.fill", "dollarsign.circle.fill"))
++        let car = list(L("Auto", "Car"), "#2A7AB8", "car.fill")
++        let health = list(L("Gesundheit", "Health"), "#C2305E", "cross.case.fill")
++
++        /// `done`: Erledigungen als (Termin vor so vielen Tagen, Tage Verspätung).
++        func add(
++            _ title: String, _ schedule: ItemSchedule, _ symbol: String, _ list: ItemCategory,
++            _ details: EntryDetails = EntryDetails(), pinned: Bool = false, done: [(ago: Int, late: Int)] = []
++        ) {
++            let item = CountdownItem(title: title, schedule: schedule, symbolName: symbol, isPinned: pinned)
++            item.details = details
++            context.insert(item)
++            item.category = list
++            for entry in done {
++                let record = CompletionRecord(completedAt: day(entry.late - entry.ago), dueDate: day(-entry.ago))
++                context.insert(record)
++                record.item = item
++            }
++        }
++        func weekly(_ next: Int, every interval: Int = 1, unit: IntervalUnit = .week) -> ItemSchedule {
++            // Der Anker muss auf demselben Rhythmus liegen wie der Termin.
++            ItemSchedule(kind: .task, dueDate: day(next), rule: RepeatRule(mode: .fixed, interval: interval, unit: unit),
++                         anchorDate: calendar.adding(unit, value: -(unit == .year ? 2 : 12) * interval, to: day(next)))
++        }
++        func after(_ next: Int, months: Int, last: Int) -> ItemSchedule {
++            ItemSchedule(kind: .task, dueDate: day(next), rule: RepeatRule(mode: .afterCompletion, interval: months, unit: .month),
++                         anchorDate: day(next), lastCompletedAt: day(-last))
++        }
++
++        add(L("Urlaub am Gardasee", "Trip to Lake Garda"), ItemSchedule(kind: .event, dueDate: day(46)), "beach.umbrella.fill", personal,
++            EntryDetails(durationMinutes: 10 * 1440), pinned: true)
++
++        if page == .sperre {
++            let departure = Date(timeIntervalSinceReferenceDate: ((now.timeIntervalSinceReferenceDate + 84 * 60) / 300).rounded() * 300)
++            add(L("Zug nach München", "Train to Munich"), ItemSchedule(kind: .event, dueDate: departure, isAllDay: false), "tram.fill", personal,
++                EntryDetails(location: L("Gleis 7", "Platform 7"), durationMinutes: 240))
++        }
++
++        // Überfällig und heute
++        add(L("Wasserfilter wechseln", "Change the water filter"), after(-3, months: 2, last: 64), "drop.fill", household, done: [(65, 1)])
++        add(L("Pflanzen gießen", "Water the plants"), weekly(0), "leaf.fill", household,
++            done: [(7, 0), (14, 0), (21, 0), (28, 0), (35, 1), (42, 0), (49, 2), (56, 0)])
++        add(L("Paket abholen", "Pick up the parcel"), ItemSchedule(kind: .task, dueDate: time(0, 18), isAllDay: false), "shippingbox.fill", personal)
++        add(L("Kino mit Lea", "Movie night with Lea"), ItemSchedule(kind: .event, dueDate: time(0, 20, 15), isAllDay: false), "popcorn.fill", personal,
++            EntryDetails(location: L("Filmpalast", "Grand Cinema"), durationMinutes: 130))
++
++        // Ohne Termin
++        add(L("Fotos sortieren", "Sort photos"), .unscheduled(kind: .task, createdAt: now), "camera.fill", personal,
++            EntryDetails(checklist: Checklist.encode([
++                ChecklistEntry(text: L("Doppelte löschen", "Delete duplicates"), isDone: true),
++                ChecklistEntry(text: L("Album für den Sommer anlegen", "Create an album for the summer")),
++                ChecklistEntry(text: L("Abzüge bestellen", "Order prints"))
++            ])))
++        add(L("Fahrrad zur Werkstatt", "Take the bike in for repair"), .unscheduled(kind: .task, createdAt: now.addingTimeInterval(-60)), "bicycle", personal)
++
++        // Die nächsten Tage
++        add(L("Friseur", "Haircut"), ItemSchedule(kind: .event, dueDate: time(1, 17, 30), isAllDay: false), "scissors", personal, EntryDetails(durationMinutes: 45))
++        add(L("Laufen gehen", "Go for a run"), weekly(1, every: 3, unit: .day), "figure.run", health,
++            done: [(2, 0), (5, 0), (8, 0), (11, 0), (14, 1), (17, 0), (20, 0), (23, 0), (26, 0), (29, 0), (32, 0), (35, 2), (38, 0), (41, 1), (44, 0), (47, 0), (50, 0), (53, 1), (56, 0)])
++        add(L("Müll rausbringen", "Take out the trash"), weekly(2), "trash.fill", household,
++            done: [(5, 0), (12, 0), (19, 0), (26, 0), (33, 0), (40, 0), (47, 0), (54, 0)])
++        add(L("Geschenk für Anna kaufen", "Buy a present for Anna"), ItemSchedule(kind: .task, dueDate: day(3)), "gift.fill", personal, EntryDetails(priority: .high))
++        add(L("Grillen bei Max", "Barbecue at Max's"), ItemSchedule(kind: .event, dueDate: time(4, 16), isAllDay: false), "flame.fill", personal, EntryDetails(durationMinutes: 300))
++        add(L("Konzert in der Stadthalle", "Concert at the town hall"), ItemSchedule(kind: .event, dueDate: time(11, 20), isAllDay: false), "music.note", personal,
++            EntryDetails(location: L("Stadthalle", "Town hall"), durationMinutes: 150))
++        add(L("Rauchmelder testen", "Test the smoke detectors"), weekly(12, unit: .year), "smoke.fill", household)
++        add(L("Miete überweisen", "Pay the rent"), weekly(13, unit: .month), "eurosign.circle.fill", finance, EntryDetails(priority: .high),
++            done: [(18, 0), (48, 0), (79, 0)])
++        add(L("Geburtstag Anna", "Anna's birthday"),
++            ItemSchedule(kind: .event, dueDate: day(23), rule: RepeatRule(mode: .fixed, interval: 1, unit: .year),
++                         anchorDate: calendar.adding(.year, value: -35, to: day(23))), "gift.fill", personal)
++        add(L("Ölwechsel", "Oil change"), after(65, months: 12, last: 300), "car.fill", car, done: [(305, 5), (668, 0)])
++        add(L("Reisepass verlängern", "Renew the passport"), ItemSchedule(kind: .task, dueDate: day(73)), "person.text.rectangle.fill", personal)
++        add(L("Zahnarzt-Kontrolle", "Dental check-up"), after(96, months: 6, last: 86), "cross.case.fill", health, done: [(86, 0)])
++
++        guard isPlayful else { return ItemActions.save(context) }
++        for (ago, amount, title) in [(1, 15, L("Laufen gehen", "Go for a run")), (2, 15, L("Müll rausbringen", "Take out the trash")), (3, 30, L("5 in Folge", "5 in a row")),
++                                     (4, 15, L("Pflanzen gießen", "Water the plants")), (5, 45, L("Bad geputzt", "Bathroom cleaned"))] {
++            context.insert(PointEntry(date: day(-ago), amount: amount, title: title, kind: .task, referenceID: nil))
++        }
++        context.insert(RewardItem(name: L("Pizzaabend", "Pizza night"), cost: 150, symbolName: "fork.knife"))
++        context.insert(RewardItem(name: L("Ausschlafen", "Sleep in"), cost: 80, symbolName: "bed.double.fill"))
++        context.insert(RewardItem(name: L("Neues Buch", "New book"), cost: 250, symbolName: "book.fill"))
++        ItemActions.save(context)
++    }
++
+     /// Einträge für den Bereich „Arbeit“.
+     @MainActor
+     private static func insertWork(into context: ModelContext) {
+diff --git a/App/Views/Overview/OverviewScreen.swift b/App/Views/Overview/OverviewScreen.swift
+index 7c7b1d6..da03bee 100644
+--- a/App/Views/Overview/OverviewScreen.swift
++++ b/App/Views/Overview/OverviewScreen.swift
+@@ -40,11 +40,7 @@ struct OverviewScreen: View {
+                 content(now: timeline.date)
+             }
+             .navigationTitle(workspacesEnabled ? workspace.title : AppInfo.name)
+-            .searchable(
+-                text: $searchText,
+-                placement: .navigationBarDrawer(displayMode: .automatic),
+-                prompt: L("Einträge durchsuchen", "Search entries")
+-            )
++            .modifier(OverviewSearch(text: $searchText))
+             .toolbar { toolbarContent }
+             .navigationDestination(for: Route.self) { RouteDestination(route: $0) }
+             .safeAreaInset(edge: .bottom, spacing: 0) {
+@@ -422,3 +418,20 @@ private struct OverviewEmptyState: View {
+         .background(theme.page.ignoresSafeArea())
+     }
+ }
++
++/// Nur im Zweig für die Store-Bilder: Suchfeld auf den Bildern eingeklappt.
++private struct OverviewSearch: ViewModifier {
++    @Binding var text: String
++
++    func body(content: Content) -> some View {
++        if ScreenshotMode.showsSearch {
++            content.searchable(
++                text: $text,
++                placement: .navigationBarDrawer(displayMode: .automatic),
++                prompt: L("Einträge durchsuchen", "Search entries")
++            )
++        } else {
++            content
++        }
++    }
++}
+diff --git a/Restzeit.xcodeproj/project.pbxproj b/Restzeit.xcodeproj/project.pbxproj
+index d91e2bd..5a2c8b6 100644
+--- a/Restzeit.xcodeproj/project.pbxproj
++++ b/Restzeit.xcodeproj/project.pbxproj
+@@ -84,9 +84,13 @@
+ 		A4D83582481AD09BAC454CCC /* ThemePalettes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF561B467D6B3448D5BF6329 /* ThemePalettes.swift */; };
+ 		A4F0B210C3CCCCE5C5311872 /* SummaryWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7C66C1DBEF3863E88BD4C65 /* SummaryWidget.swift */; };
+ 		A708AE3089C87A79F639E53F /* ScreenshotMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B3105093B3D668668051238 /* ScreenshotMode.swift */; };
++		A77517CB08DC4B0DC703E52C /* BildRunningTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0BAB4399FFD0C59D52737AB /* BildRunningTime.swift */; };
++		AAD1F6C255B28E2A9D364E68 /* BildSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DDCB296EA69DFA68AE756AF /* BildSupport.swift */; };
+ 		AB3D3E7C680BB53FD2194D1F /* OverviewHead.swift in Sources */ = {isa = PBXBuildFile; fileRef = B112367971B507C1318BCB6B /* OverviewHead.swift */; };
+ 		AC9F040A2FA0FBFF262F6448 /* AppFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7464457195FA0F3D8E47C4C /* AppFormat.swift */; };
+ 		AF58A5C642813C784AAC726C /* ConnectOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DB856B2C0A44D7A00606C73 /* ConnectOffer.swift */; };
++		B0E604DD4000BE37C92C9376 /* BildUpcoming.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52A7743CC3B941CC4D354903 /* BildUpcoming.swift */; };
++		B466906B0FF9EB58A43BCFEE /* WidgetStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7953E9F3326EACE390108A69 /* WidgetStage.swift */; };
+ 		B5574B9EB2B95ABEA1F9C68B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = EC3B9D95170547D1184D1F89 /* PrivacyInfo.xcprivacy */; };
+ 		BB4BA856CCC291F497426D9F /* LiveCountdownWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 575947717CE30FE3B5A5465E /* LiveCountdownWidget.swift */; };
+ 		BB62E4594A6991F07A88A9D1 /* TimeScaleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A77015E4841FB32958612FA /* TimeScaleView.swift */; };
+@@ -177,6 +181,7 @@
+ 		2572296DF95D3336ACBB3ECB /* CategoryEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryEditorView.swift; sourceTree = "<group>"; };
+ 		2931B4245057DA7011932152 /* PDFExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFExporter.swift; sourceTree = "<group>"; };
+ 		2D57D1E1C4BE781AA2019503 /* RestzeitWidgets-AppGroup.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "RestzeitWidgets-AppGroup.entitlements"; sourceTree = "<group>"; };
++		2DDCB296EA69DFA68AE756AF /* BildSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BildSupport.swift; sourceTree = "<group>"; };
+ 		2F02531563EE550EF6B3A007 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+ 		300F9D603BD11B7D05E39A83 /* EntryControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryControls.swift; sourceTree = "<group>"; };
+ 		31B75FB5CE74A8AB0118567B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+@@ -191,6 +196,7 @@
+ 		4E72338B292A0E41BF3A9B92 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+ 		4F95C68FC975252654D23C16 /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
+ 		526995C292D00E8A406AF77C /* RewardRulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RewardRulesView.swift; sourceTree = "<group>"; };
++		52A7743CC3B941CC4D354903 /* BildUpcoming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BildUpcoming.swift; sourceTree = "<group>"; };
+ 		54907416C110540A210F48F2 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+ 		54E0D63F2759C05BFEDB32CE /* PDFExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFExportSheet.swift; sourceTree = "<group>"; };
+ 		57288A368105CB21A1E965DB /* DerivedData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DerivedData.swift; sourceTree = "<group>"; };
+@@ -205,6 +211,7 @@
+ 		74193993B8E68BF6884EA1BE /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+ 		749AC354AA1729CB621F1C86 /* SampleData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleData.swift; sourceTree = "<group>"; };
+ 		7863AEB328C2EC650B49FEC4 /* TrashBin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashBin.swift; sourceTree = "<group>"; };
++		7953E9F3326EACE390108A69 /* WidgetStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetStage.swift; sourceTree = "<group>"; };
+ 		79DC18D6C23C09169004F686 /* Restzeit-AppGroup.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Restzeit-AppGroup.entitlements"; sourceTree = "<group>"; };
+ 		7A5421FDA43EDEAAC341C7DA /* SnakeBody.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnakeBody.swift; sourceTree = "<group>"; };
+ 		7ACC8EB2CACF6BAE3D6A2EE6 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+@@ -249,6 +256,7 @@
+ 		C92E16D8F5BE36B5C224058D /* UpcomingWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpcomingWidget.swift; sourceTree = "<group>"; };
+ 		C9E05EE26C4C4F442008A59D /* OverviewScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewScreen.swift; sourceTree = "<group>"; };
+ 		CB3FCA64396DBC71161A6F14 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
++		D0BAB4399FFD0C59D52737AB /* BildRunningTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BildRunningTime.swift; sourceTree = "<group>"; };
+ 		D243222B7738BD3D41FA8D43 /* FocusFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusFilter.swift; sourceTree = "<group>"; };
+ 		D335AF7FE44FC4DE49235E93 /* FilterViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterViews.swift; sourceTree = "<group>"; };
+ 		D5A2768B9F8AC042F99BC424 /* RestzeitWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestzeitWidgetBundle.swift; sourceTree = "<group>"; };
+@@ -457,6 +465,7 @@
+ 		8BDA9EB36DFD8457E84792CB /* App */ = {
+ 			isa = PBXGroup;
+ 			children = (
++				E4AB9336E60EA5BC8EF27BFB /* Bild */,
+ 				BE3374F90E299B3ED5AD2F3E /* Data */,
+ 				EB9B486CDF751C4063FFFEBF /* Entitlements */,
+ 				EC3D98786134D9D0E662A39B /* Intents */,
+@@ -580,6 +589,17 @@
+ 			path = Intents;
+ 			sourceTree = "<group>";
+ 		};
++		E4AB9336E60EA5BC8EF27BFB /* Bild */ = {
++			isa = PBXGroup;
++			children = (
++				D0BAB4399FFD0C59D52737AB /* BildRunningTime.swift */,
++				2DDCB296EA69DFA68AE756AF /* BildSupport.swift */,
++				52A7743CC3B941CC4D354903 /* BildUpcoming.swift */,
++				7953E9F3326EACE390108A69 /* WidgetStage.swift */,
++			);
++			path = Bild;
++			sourceTree = "<group>";
++		};
+ 		EA27EDBAA9B291E100B5DCCB /* Views */ = {
+ 			isa = PBXGroup;
+ 			children = (
+@@ -851,6 +871,9 @@
+ 				2E6EAA20BAF3D47F10E13F8E /* AppShortcuts.swift in Sources */,
+ 				5BA4272B428196C76610138B /* BackupService.swift in Sources */,
+ 				20320C750D10DAF246EC1B43 /* BackupView.swift in Sources */,
++				A77517CB08DC4B0DC703E52C /* BildRunningTime.swift in Sources */,
++				AAD1F6C255B28E2A9D364E68 /* BildSupport.swift in Sources */,
++				B0E604DD4000BE37C92C9376 /* BildUpcoming.swift in Sources */,
+ 				1179376432B96DAE766F86C6 /* CalendarImportService.swift in Sources */,
+ 				EC951F2341EB139AE3BD36F2 /* CalendarScreen.swift in Sources */,
+ 				D6A30ECDF14E28A2CA01F966 /* CategoryEditorView.swift in Sources */,
+@@ -914,6 +937,7 @@
+ 				15FA64051675A4D7C17A6036 /* TrashView.swift in Sources */,
+ 				769F4F9F706E6AD24CE62957 /* WidgetHelpView.swift in Sources */,
+ 				CA5E121A75B5D0695DA6128D /* WidgetIntents.swift in Sources */,
++				B466906B0FF9EB58A43BCFEE /* WidgetStage.swift in Sources */,
+ 			);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};

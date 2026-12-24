@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kontrollzentrum mit zwei Tasten</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=Geist+Mono:wght@400..700&amp;family=Inter:wght@400..900&amp;family=Nunito:wght@600..900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: linear-gradient(165deg, #5B6F86 0%, #34495F 45%, #1A2735 100%); color: #FFFFFF; padding: 62px 24px 0; font-family: Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+
+<div style="display: flex; justify-content: space-between; align-items: center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" style="display: block; flex: none"><path d="M12 5V19M5 12H19"></path></svg><span style="font: 560 15px/20px Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif; ; opacity: 0.9">Steuerelemente</span><span style="width: 28px"></span></div>
+<div style="margin-top: 26px; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 74px; gap: 14px">
+<span style="grid-column: span 2; grid-row: span 2; border-radius: 36px; background: rgba(255, 255, 255, 0.12)"></span><span style="grid-column: span 2; grid-row: span 2; border-radius: 36px; background: rgba(255, 255, 255, 0.12)"></span>
+<span style="grid-column: span 4; display: flex; align-items: center; gap: 14px; padding: 0 14px; border-radius: 37px; background: #FFFFFF; color: #15263B"><span style="flex: none; width: 46px; height: 46px; border-radius: 23px; background: #1C4172; display: grid; place-items: center"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="display: block; flex: none"><path d="M19 12.5V18A2 2 0 0 1 17 20H6A2 2 0 0 1 4 18V7A2 2 0 0 1 6 5H11.5M9.5 14.5L10 11.7L18 3.7A1.6 1.6 0 0 1 20.3 6L12.3 14Z"></path></svg></span><span><span style="display: block; font: 640 17px/22px Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif; ">Neuer Eintrag</span><span style="display: block; font: 450 13.5px/18px Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif; ; color: #5B6674">öffnet das Schreibfeld</span></span></span>
+<span style="grid-column: span 4; display: flex; align-items: center; gap: 14px; padding: 0 14px; border-radius: 37px; background: #FFFFFF; color: #15263B"><span style="flex: none; width: 46px; height: 46px; border-radius: 23px; background: #1C4172; display: grid; place-items: center"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="display: block; flex: none"><path d="M12 3A3 3 0 0 1 15 6V11A3 3 0 0 1 9 11V6A3 3 0 0 1 12 3ZM5.5 11A6.5 6.5 0 0 0 18.5 11M12 17.5V21"></path></svg></span><span><span style="display: block; font: 640 17px/22px Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif; ">Einsprechen</span><span style="display: block; font: 450 13.5px/18px Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif; ; color: #5B6674">öffnet es und hört gleich zu</span></span></span>
+<span style="grid-column: span 1; grid-row: span 2; border-radius: 32px; background: rgba(255, 255, 255, 0.12)"></span><span style="grid-column: span 1; grid-row: span 2; border-radius: 32px; background: rgba(255, 255, 255, 0.12)"></span><span style="grid-column: span 1; grid-row: span 1; border-radius: 37px; background: rgba(255, 255, 255, 0.12)"></span><span style="grid-column: span 1; grid-row: span 1; border-radius: 37px; background: rgba(255, 255, 255, 0.12)"></span><span style="grid-column: span 1; grid-row: span 1; border-radius: 37px; background: rgba(255, 255, 255, 0.12)"></span><span style="grid-column: span 1; grid-row: span 1; border-radius: 37px; background: rgba(255, 255, 255, 0.12)"></span>
+</div>
+<p style="margin: 30px 6px 0; font: 480 14.5px/21px Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif; ; opacity: 0.86">Hinzufügen: oben auf das Plus, dann „Steuerelement hinzufügen“ und Taskpilot wählen. In der schmalen Fassung steht nur das Symbol da.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
