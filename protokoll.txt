@@ -13,3 +13,10 @@ iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-26-5 372A3C18-D572-4278-80F
 kayu.restzeit 
 
 == [1072 s] Auf den Simulator warten
+	Finished
+
+gestartet nach 401 s
+Sprache des iPhones: en-US
+App ist drauf
+
+== [1135 s] Erster Start
