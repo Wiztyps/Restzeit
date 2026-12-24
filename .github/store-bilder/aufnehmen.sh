@@ -55,16 +55,15 @@ plist com.apple.keyboard.ContinuousPath "<key>KeyboardContinuousPathEnabled</key
 # Der Start dauert beim ersten Mal lange, das Bauen auch: beides gleichzeitig.
 ( xcrun simctl bootstatus "$UDID" -b >"$TMP/start.log" 2>&1; echo "gestartet nach $(( $(monoton) - START )) s" >>"$TMP/start.log" ) & STARTER=$!
 
-schritt "App bauen"
+schritt "Fertige App holen"
 SPAREN=(COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf ONLY_ACTIVE_ARCH=YES)
-xcodebuild build -project Restzeit.xcodeproj -scheme Restzeit -configuration Debug -destination "platform=iOS Simulator,id=$UDID" \
-    -derivedDataPath "$TMP/app" "${SPAREN[@]}" >"$TMP/app.log" 2>&1 || { grep -E "error:" "$TMP/app.log" | sort -u | head -30; tail -20 "$TMP/app.log"; ablegen "Bauen gescheitert"; exit 1; }
-APP="$TMP/app/Build/Products/Debug-iphonesimulator/Restzeit.app"
+curl -fsSL -o "$TMP/app.zip" "https://raw.githubusercontent.com/Wiztyps/Restzeit/roh5-en-seiten/app.zip" && ditto -x -k "$TMP/app.zip" "$TMP/app" || exit 1
+APP="$TMP/app/Restzeit.app"
 KENNUNG="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
 echo "$KENNUNG $(codesign -d --entitlements - "$APP" 2>/dev/null | grep -a -o 'group[.a-z]*' | sort -u | tr '\n' ' ')"
 
 # Die fertige App mit ablegen, dann muss ein weiterer Durchgang sie nicht noch einmal bauen.
-[ "$TEIL" = seiten ] && ditto -c -k --keepParent "$APP" "$AUS/app.zip" && ls -la "$AUS/app.zip"
+[ "$TEIL" = nie ] && ditto -c -k --keepParent "$APP" "$AUS/app.zip" && ls -la "$AUS/app.zip"
 
 LAUF=""
 if [ "$TEIL" = widgets ]; then
@@ -111,7 +110,7 @@ widgets-dunkel -bild widgets -aussehen dunkel
 widgets-3 -bild widgets
 LISTE
 else
-    for TEST in testWidgets testSperrbildschirm; do
+    for TEST in testSperrbildschirm; do
         [ -n "$LAUF" ] || break
         schritt "$TEST"
         uhr_stellen

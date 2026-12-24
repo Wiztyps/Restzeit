@@ -79,13 +79,17 @@ final class Aufnahmen: XCTestCase {
 
     func testSperrbildschirm() throws {
         starten("sperre")
-        XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 3)
+        Thread.sleep(forTimeInterval: 20)
+        foto("sperre-app")
+        for name in ["Erlauben", "Allow"] where home.buttons[name].exists { print("BILD Frage \(name)"); home.buttons[name].tap(); Thread.sleep(forTimeInterval: 8) }
+        XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 8)
         foto("insel")
         let taste = NSSelectorFromString("pressLockButton")
         guard XCUIDevice.shared.responds(to: taste) else { print("BILD keine Seitentaste"); return }
         _ = XCUIDevice.shared.perform(taste); Thread.sleep(forTimeInterval: 2)
-        _ = XCUIDevice.shared.perform(taste); Thread.sleep(forTimeInterval: 3)
+        _ = XCUIDevice.shared.perform(taste); Thread.sleep(forTimeInterval: 8)
         foto("sperre")
+        print("BILD Knöpfe \(home.buttons.allElementsBoundByIndex.prefix(20).map(\.label))")
         for name in ["Erlauben", "Allow", "Immer erlauben", "Always Allow"] where home.buttons[name].exists { home.buttons[name].tap(); Thread.sleep(forTimeInterval: 2); foto("sperre-erlaubt"); break }
     }
 }
