@@ -16,3 +16,10 @@ kayu.restzeit
 /var/folders/sc/k_jj0cw97xl3c58x9snpn7480000gn/T/tmp.n6a1EKjM4r/ui/Build/Products/Bedienung_iphonesimulator26.5-x86_64.xctestrun
 
 == [679 s] Auf den Simulator warten
+	Finished
+
+gestartet nach 387 s
+Sprache des iPhones: en-US
+App ist drauf
+
+== [737 s] Erster Start
