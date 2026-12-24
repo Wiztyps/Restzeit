@@ -25,3 +25,18 @@ App ist drauf
 == [1218 s] Erster Start
 
 == [1273 s] testWidgets
+.github/store-bilder/aufnehmen.sh: line 29: 22146 Terminated: 15          ( sleep 420; kill "$PID" ) > /dev/null 2>&1
+  Ergebnis: 65
+BILD spur-01-home
+BILD spur-02-bearbeiten
+BILD spur-03-menue
+BILD spur-04-galerie
+BILD spur-05-suche
+BILD Treffer ["44:Taskpilot:(211.33333333333326, 188.33333333333334, 72.33333333333331, 90.66666666666671)", "75:Taskpilot:(0.0, 218.33333333333334, 402.0, 71.99999999999997)", "48:Taskpilot:(90.33333333333333, 244.33333333333334, 72.00000000000001, 20.333333333333286)"]
+BILD spur-06-auswahl
+BILD spur-07-groesse
+BILD spur-08-abgelegt
+/Users/runner/work/Restzeit/Restzeit/.github/store-bilder/bedienung/Aufnahmen.swift:47: error: -[Bedienung.Aufnahmen testWidgets] : Failed to get matching snapshot: Application com.apple.springboard is not running
+Test Case '-[Bedienung.Aufnahmen testWidgets]' failed (187.529 seconds).
+Test Suite 'Bedienung.xctest' passed at 2026-05-19 09:45:29.802.
+Test Suite 'Selected tests' passed at 2026-05-19 09:45:29.804.
