@@ -35,3 +35,7 @@ App ist drauf
   [1312 s] pflaume
   [1333 s] graphit-dunkel
   [1354 s] dunkel
+  [1411 s] eintrag
+  [1432 s] statistik
+  [1453 s] schlange-marine
+  [1475 s] belohnung
